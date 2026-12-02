@@ -367,15 +367,41 @@ model CommunityTopic {
   posts               CommunityPost[]
   submissions         CommunityArtworkSubmission[]
   views               CommunityTopicView[]
+  boards              CommunityBoard[]
 
   @@index([status])
   @@index([startsAt])
+}
+
+// A board is a menu node. It can point at an existing topic so posts and submissions stay where they are.
+model CommunityBoard {
+  id          String           @id @default(cuid())
+  parentId    String?
+  parent      CommunityBoard?  @relation("CommunityBoardTree", fields: [parentId], references: [id], onDelete: Restrict)
+  children    CommunityBoard[] @relation("CommunityBoardTree")
+  topicId     String?          @unique
+  topic       CommunityTopic?  @relation(fields: [topicId], references: [id], onDelete: Restrict)
+  name        String
+  description String           @default("")
+  boardType   String
+  visibility  String           @default("PUBLIC")
+  writePolicy String           @default("ARTISTS")
+  status      String           @default("ACTIVE")
+  sortOrder   Int              @default(0)
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+  posts       CommunityPost[]
+
+  @@index([parentId, sortOrder])
+  @@index([status])
 }
 
 model CommunityPost {
   id          String             @id @default(cuid())
   topicId     String?
   topic       CommunityTopic?    @relation(fields: [topicId], references: [id], onDelete: Restrict)
+  boardId     String?
+  board       CommunityBoard?    @relation(fields: [boardId], references: [id], onDelete: Restrict)
   authorId    String
   authorName  String
   authorRole  String             // "artist" | "gallery"
@@ -394,6 +420,7 @@ model CommunityPost {
   @@index([category])
   @@index([authorId])
   @@index([topicId, createdAt])
+  @@index([boardId, createdAt])
 }
 
 model CommunityComment {

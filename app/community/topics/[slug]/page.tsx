@@ -9,9 +9,11 @@ export const dynamic = "force-dynamic";
 export default async function CommunityTopicPage({ params }: { params: { slug: string } }) {
   const topic = await prisma.communityTopic.findUnique({
     where: { slug: params.slug },
-    select: { status: true, visibility: true, submissionOpensAt: true, submissionDeadline: true },
+    select: { id: true, status: true, visibility: true, submissionOpensAt: true, submissionDeadline: true },
   });
   if (!topic) notFound();
+  const { topicBoardAllows } = await import("@/lib/community/boardStore");
+  if (!(await topicBoardAllows(topic.id, currentCommunityViewer()))) notFound();
   const access: TopicAccess = {
     status: topic.status as TopicAccess["status"],
     visibility: topic.visibility as TopicAccess["visibility"],

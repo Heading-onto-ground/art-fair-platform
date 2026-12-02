@@ -27,5 +27,8 @@ export default async function CommunityTopicPostPage({ params }: { params: { id:
     : null;
   if (access && !canReadTopic(access, viewer)) notFound();
   if (!canReadPost(post, access, viewer)) notFound();
+  const { boardAllows, topicBoardAllows } = await import("@/lib/community/boardStore");
+  if (!(await boardAllows(post.boardId, viewer))) notFound();
+  if (post.topicId && !(await topicBoardAllows(post.topicId, viewer))) notFound();
   return <PostScreen id={params.id} />;
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import AdminTopBar from "@/app/components/AdminTopBar";
 import { F, S } from "@/lib/design";
@@ -185,6 +186,7 @@ export default function AdminCommunityTopicsPage() {
     <>
       <AdminTopBar />
       <main style={{ maxWidth: 960, margin: "0 auto", padding: "32px 16px 80px" }}>
+        <p style={{ fontFamily: F, fontSize: 13 }}><Link href="/admin/community/boards">게시판 관리</Link></p>
         <h1 style={{ fontFamily: S, fontSize: 40, fontWeight: 400 }}>주제 관리</h1>
         <p style={{ fontFamily: F, fontSize: 14, color: "#4A4A4A" }}>
           주제는 관리자가 만듭니다. 작가 참여 신청은 없습니다. 새 주제의 기본 상태는 초안이며, 예시 주제를 자동으로 공개하지 않습니다.

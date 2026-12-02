@@ -28,6 +28,9 @@ async function readablePost(id: string) {
   } : null, viewer)) {
     return { viewer, post: null, topic };
   }
+  const { boardAllows, topicBoardAllows } = await import("@/lib/community/boardStore");
+  if (!(await boardAllows(post.boardId, viewer))) return { viewer, post: null, topic };
+  if (post.topicId && !(await topicBoardAllows(post.topicId, viewer))) return { viewer, post: null, topic };
   return { viewer, post, topic };
 }
 

@@ -6,9 +6,11 @@ import {
   canReadTopic,
   communityWriteLimit,
   completionRate,
+  communityAuthorIdentity,
   discussBlock,
   duplicateArtworkSubmission,
   nextTopicRejoinRate,
+  ownsCommunityRecord,
   resetCommunityWriteLimit,
   resolveNewArtworkFlags,
   sanitizeCommunityText,
@@ -187,5 +189,20 @@ describe("community topic policy", () => {
       submissionDeadline: "2026-06-01",
     });
     expect(bad.ok).toBe(false);
+  });
+});
+
+describe("community author identity", () => {
+  it("keeps the signed-in artist when an admin cookie is also present", () => {
+    const both = { userId: "artist-1", role: "artist" as const, isAdmin: true };
+    expect(communityAuthorIdentity(both, "Artist A")).toEqual({ authorId: "artist-1", authorName: "Artist A" });
+    expect(ownsCommunityRecord("artist-1", both)).toBe(true);
+    expect(ownsCommunityRecord("artist-2", both)).toBe(false);
+  });
+
+  it("names an admin-only session ROB and a member-only session from the profile", () => {
+    expect(communityAuthorIdentity(admin, "Ignored")).toEqual({ authorId: "admin", authorName: "ROB" });
+    expect(communityAuthorIdentity(artist, "Artist A")).toEqual({ authorId: "artist-1", authorName: "Artist A" });
+    expect(communityAuthorIdentity(outsider, "Nobody")).toBeNull();
   });
 });

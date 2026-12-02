@@ -351,3 +351,20 @@ export function artistPostKind(value: unknown): PostKind | null {
   if (kind === "ANNOUNCEMENT") return null;
   return isPostKind(kind) ? kind : null;
 }
+
+/** A signed-in member keeps their own id and name. ROB is only an admin with no member session. */
+export function communityAuthorIdentity(
+  viewer: CommunityViewer,
+  profileName?: string | null,
+): { authorId: string; authorName: string } | null {
+  if (viewer.userId) {
+    const name = profileName?.trim();
+    return { authorId: viewer.userId, authorName: name || "Artist" };
+  }
+  if (viewer.isAdmin) return { authorId: "admin", authorName: "ROB" };
+  return null;
+}
+
+export function ownsCommunityRecord(authorId: string, viewer: CommunityViewer): boolean {
+  return Boolean(viewer.userId) && viewer.userId === authorId;
+}

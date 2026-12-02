@@ -3,6 +3,8 @@ import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
 const sql = readFileSync(resolve(__dirname, "../prisma/sql/add-community-topics-v8.sql"), "utf8");
+const boardSql = readFileSync(resolve(__dirname, "../prisma/sql/add-community-boards-v8.sql"), "utf8");
+const notifySql = readFileSync(resolve(__dirname, "../prisma/sql/add-notify-community-preference.sql"), "utf8");
 
 describe("community schema migration", () => {
   it("only adds community structure and can be applied again", () => {
@@ -21,5 +23,24 @@ describe("community schema migration", () => {
     expect(sql).toContain(`"hidden" BOOLEAN NOT NULL DEFAULT false`);
     expect(sql).toContain(`"topicId" TEXT`);
     expect(sql).toContain(`"parentId" TEXT`);
+  });
+
+  it("adds hierarchical boards without removing existing posts", () => {
+    expect(boardSql).toContain(`CREATE TABLE IF NOT EXISTS "CommunityBoard"`);
+    expect(boardSql).toContain(`ADD COLUMN IF NOT EXISTS "boardId"`);
+    expect(boardSql).toContain("EXCEPTION WHEN duplicate_object THEN NULL");
+    expect(boardSql).not.toMatch(/\bDROP\s+(TABLE|COLUMN)\b/i);
+    expect(boardSql).not.toMatch(/\bDELETE\s+FROM\b/i);
+    expect(boardSql).not.toMatch(/\bTRUNCATE\b/i);
+    expect(boardSql).not.toContain("르비에포크");
+  });
+
+  it("adds the community notification preference without changing existing rows", () => {
+    expect(notifySql).toContain(`ADD COLUMN IF NOT EXISTS "notify_new_community_post" BOOLEAN NOT NULL DEFAULT FALSE`);
+    expect(notifySql).toContain(`ALTER TABLE "ArtistProfile"`);
+    expect(notifySql).toContain(`ALTER TABLE "GalleryProfile"`);
+    expect(notifySql).not.toMatch(/\bDROP\s+(TABLE|COLUMN)\b/i);
+    expect(notifySql).not.toMatch(/\bUPDATE\b/i);
+    expect(notifySql).not.toMatch(/\bDELETE\s+FROM\b/i);
   });
 });

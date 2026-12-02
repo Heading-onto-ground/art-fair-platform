@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
-import CommunityHome from "@/app/components/community/CommunityHome";
+import { Suspense } from "react";
+import BoardShell from "@/app/components/community/BoardShell";
 
 export const dynamic = "force-dynamic";
 
@@ -7,5 +8,9 @@ export default function CommunityPage({ searchParams }: { searchParams?: { cat?:
   if (searchParams?.cat) {
     redirect(`/community/board?cat=${encodeURIComponent(searchParams.cat)}`);
   }
-  return <CommunityHome />;
+  return (
+    <Suspense fallback={null}>
+      <BoardShell />
+    </Suspense>
+  );
 }

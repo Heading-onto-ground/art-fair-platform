@@ -13,8 +13,10 @@ import {
   communityWriteLimit,
   completionRate,
   discussBlock,
+  communityAuthorIdentity,
   duplicateArtworkSubmission,
   nextTopicRejoinRate,
+  ownsCommunityRecord,
   parseArtworkYear,
   REPORT_REASONS,
   resolveNewArtworkFlags,
@@ -207,7 +209,18 @@ export async function listTopics(viewer: CommunityViewer, scope: "active" | "arc
 }
 
 export async function listCommunityHome(viewer: CommunityViewer) {
-  const topics = await listTopics(viewer, "active");
+  const listedTopics = await listTopics(viewer, "active");
+  let topics = listedTopics;
+  try {
+    const { topicBoardAllows } = await import("@/lib/community/boardStore");
+    const allowed = [];
+    for (const topic of listedTopics) {
+      if (await topicBoardAllows(topic.id, viewer)) allowed.push(topic);
+    }
+    topics = allowed;
+  } catch {
+    topics = listedTopics;
+  }
   const topicIds = topics.map((topic) => topic.id);
   const [postRows, submissionRows] = await Promise.all([
     topicIds.length
@@ -310,6 +323,8 @@ function serializeSubmission(submission: {
 export async function getTopicDetail(slug: string, viewer: CommunityViewer) {
   const topic = await prisma.communityTopic.findUnique({ where: { slug } });
   if (!topic || !canReadTopic(topicAccess(topic), viewer)) return null;
+  const { topicBoardAllows } = await import("@/lib/community/boardStore");
+  if (!(await topicBoardAllows(topic.id, viewer))) return null;
   const [postRows, submissionRows, counts] = await Promise.all([
     prisma.communityPost.findMany({
       where: {
@@ -393,13 +408,18 @@ export async function createTopicPost(slug: string, viewer: CommunityViewer, bod
   if (!topic) throw new CommunityError(404, "topic not found");
   const block = discussBlock(topicAccess(topic), viewer);
   if (block) throw new CommunityError(block === "unauthorized" ? 401 : 403, block);
-  const actorId = viewer.userId || (viewer.isAdmin ? "admin" : "");
-  if (!actorId) throw new CommunityError(401, "unauthorized");
-  const kind = viewer.isAdmin && body.kind === "ANNOUNCEMENT"
+  const identity = communityAuthorIdentity(
+    viewer,
+    viewer.userId ? await authorName(viewer.userId) : null,
+  );
+  if (!identity) throw new CommunityError(401, "unauthorized");
+  const actorId = identity.authorId;
+  const adminOnly = Boolean(viewer.isAdmin && !viewer.userId);
+  const kind = adminOnly && body.kind === "ANNOUNCEMENT"
     ? "ANNOUNCEMENT"
     : artistPostKind(body.kind);
   if (!kind) throw new CommunityError(400, "invalid post type");
-  if (!viewer.isAdmin && viewer.role !== "artist") throw new CommunityError(403, "artists only");
+  if (!adminOnly && viewer.role !== "artist") throw new CommunityError(403, "artists only");
   const limit = communityWriteLimit(actorId, "post");
   if (!limit.allowed) throw new CommunityError(429, "too many requests");
   const title = sanitizeCommunityText(body.title, 160);
@@ -413,12 +433,12 @@ export async function createTopicPost(slug: string, viewer: CommunityViewer, bod
     if (!stored.ok) throw new CommunityError(400, stored.error);
     imageUrl = stored.url;
   }
-  const pinned = viewer.isAdmin && kind === "ANNOUNCEMENT" && body.pinned === true;
+  const pinned = adminOnly && kind === "ANNOUNCEMENT" && body.pinned === true;
   const post = await prisma.communityPost.create({
     data: {
       topicId: topic.id,
       authorId: actorId,
-      authorName: viewer.isAdmin ? "ROB" : await authorName(actorId),
+      authorName: identity.authorName,
       authorRole: viewer.role === "gallery" ? "gallery" : "artist",
       category: "general",
       kind,
@@ -460,8 +480,11 @@ export async function updateOwnPost(postId: string, viewer: CommunityViewer, bod
   if (!post || !canReadPost(post, post.topic ? topicAccess(post.topic) : null, viewer)) {
     throw new CommunityError(404, "not found");
   }
-  if (post.authorId !== viewer.userId && !viewer.isAdmin) throw new CommunityError(403, "forbidden");
-  if (post.topic && post.topic.status === "ARCHIVED" && !viewer.isAdmin) throw new CommunityError(403, "archived");
+  const { boardAllows, topicBoardAllows } = await import("@/lib/community/boardStore");
+  if (!(await boardAllows(post.boardId, viewer))) throw new CommunityError(404, "not found");
+  if (post.topicId && !(await topicBoardAllows(post.topicId, viewer))) throw new CommunityError(404, "not found");
+  if (!ownsCommunityRecord(post.authorId, viewer)) throw new CommunityError(403, "forbidden");
+  if (post.topic && post.topic.status === "ARCHIVED") throw new CommunityError(403, "archived");
   const title = body.title == null ? post.title : sanitizeCommunityText(body.title, 160);
   const content = body.content == null ? post.content : sanitizeCommunityText(body.content, 8000);
   if (!title || !content) throw new CommunityError(400, "title and content are required");
@@ -481,6 +504,9 @@ export async function deleteOwnPost(postId: string, viewer: CommunityViewer) {
   if (!viewer.userId) throw new CommunityError(401, "unauthorized");
   const post = await prisma.communityPost.findUnique({ where: { id: postId }, include: { topic: true } });
   if (!post) throw new CommunityError(404, "not found");
+  const { boardAllows, topicBoardAllows } = await import("@/lib/community/boardStore");
+  if (!(await boardAllows(post.boardId, viewer))) throw new CommunityError(404, "not found");
+  if (post.topicId && !(await topicBoardAllows(post.topicId, viewer))) throw new CommunityError(404, "not found");
   if (post.authorId !== viewer.userId) throw new CommunityError(403, "forbidden");
   if (post.topic && post.topic.status === "ARCHIVED") throw new CommunityError(403, "archived");
   await prisma.communityPost.delete({ where: { id: postId } });
@@ -491,14 +517,24 @@ export async function commentOnPost(postId: string, viewer: CommunityViewer, bod
   if (!post || !canReadPost(post, post.topic ? topicAccess(post.topic) : null, viewer)) {
     throw new CommunityError(404, "not found");
   }
+  const { boardAllows, topicBoardAllows } = await import("@/lib/community/boardStore");
+  if (!(await boardAllows(post.boardId, viewer))) throw new CommunityError(404, "not found");
+  if (post.topicId && !(await topicBoardAllows(post.topicId, viewer))) throw new CommunityError(404, "not found");
   if (post.topic) {
     const block = discussBlock(topicAccess(post.topic), viewer);
     if (block) throw new CommunityError(block === "unauthorized" ? 401 : 403, block);
   } else if (!viewer.userId) {
     throw new CommunityError(401, "unauthorized");
   }
-  const actorId = viewer.userId || (viewer.isAdmin ? "admin" : "");
-  if (!actorId) throw new CommunityError(401, "unauthorized");
+  const profile = viewer.userId
+    ? await prisma.artistProfile.findUnique({ where: { userId: viewer.userId }, select: { name: true } })
+    : null;
+  const gallery = viewer.userId && !profile
+    ? await prisma.galleryProfile.findUnique({ where: { userId: viewer.userId }, select: { name: true } })
+    : null;
+  const identity = communityAuthorIdentity(viewer, profile?.name || gallery?.name || "Member");
+  if (!identity) throw new CommunityError(401, "unauthorized");
+  const actorId = identity.authorId;
   const limit = communityWriteLimit(actorId, "comment");
   if (!limit.allowed) throw new CommunityError(429, "too many requests");
   const content = sanitizeCommunityText(body.content, 4000);
@@ -509,18 +545,12 @@ export async function commentOnPost(postId: string, viewer: CommunityViewer, bod
     const check = validateReplyParent(parent, postId);
     if (!check.ok) throw new CommunityError(400, check.error);
   }
-  const profile = viewer.userId
-    ? await prisma.artistProfile.findUnique({ where: { userId: viewer.userId }, select: { name: true } })
-    : null;
-  const gallery = viewer.userId && !profile
-    ? await prisma.galleryProfile.findUnique({ where: { userId: viewer.userId }, select: { name: true } })
-    : null;
   const comment = await prisma.communityComment.create({
     data: {
       postId,
       parentId,
       authorId: actorId,
-      authorName: viewer.isAdmin && !viewer.userId ? "ROB" : profile?.name || gallery?.name || "Member",
+      authorName: identity.authorName,
       authorRole: viewer.role === "gallery" ? "gallery" : "artist",
       content,
     },
@@ -558,8 +588,8 @@ export async function deleteOwnComment(postId: string, commentId: string, viewer
   if (!viewer.userId) throw new CommunityError(401, "unauthorized");
   const comment = await prisma.communityComment.findUnique({ where: { id: commentId }, include: { post: { include: { topic: true } } } });
   if (!comment || comment.postId !== postId) throw new CommunityError(404, "not found");
-  if (comment.authorId !== viewer.userId && !viewer.isAdmin) throw new CommunityError(403, "forbidden");
-  if (comment.post.topic?.status === "ARCHIVED" && !viewer.isAdmin) throw new CommunityError(403, "archived");
+  if (!ownsCommunityRecord(comment.authorId, viewer)) throw new CommunityError(403, "forbidden");
+  if (comment.post.topic?.status === "ARCHIVED") throw new CommunityError(403, "archived");
   await prisma.communityComment.delete({ where: { id: commentId } });
 }
 
