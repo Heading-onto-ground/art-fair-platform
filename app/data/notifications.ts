@@ -14,7 +14,12 @@ export type NotificationType =
   | "artwork_comment"
   | "new_follower"
   | "moment_reaction"
-  | "ritual_reminder";
+  | "ritual_reminder"
+  | "community_comment"
+  | "community_reply"
+  | "community_announcement"
+  | "community_deadline"
+  | "community_submission_status";
 
 export type Notification = {
   id: string;

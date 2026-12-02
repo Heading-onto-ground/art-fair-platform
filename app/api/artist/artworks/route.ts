@@ -312,6 +312,15 @@ export async function DELETE(req: NextRequest) {
     return NextResponse.json({ ok: false, error: "not found" }, { status: 404 });
   }
 
+  const archived = await prisma.communityArtworkSubmission.count({ where: { artworkId: id } });
+  if (archived > 0) {
+    return NextResponse.json({
+      ok: false,
+      error: "community_archive",
+      message: "This work is linked to a community topic. Withdraw the submission before deleting it.",
+    }, { status: 409 });
+  }
+
   await prisma.artwork.delete({ where: { id } });
   return NextResponse.json({ ok: true });
 }

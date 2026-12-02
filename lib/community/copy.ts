@@ -1,0 +1,195 @@
+export type CommunityCopy = {
+  community: string;
+  newPost: string;
+  topics: string;
+  discussions: string;
+  works: string;
+  archive: string;
+  currentTopic: string;
+  activeArtists: string;
+  discussionArtists: string;
+  submittedWorks: string;
+  recentDiscussion: string;
+  topicWorks: string;
+  write: string;
+  comment: string;
+  reply: string;
+  submitWork: string;
+  chooseExisting: string;
+  registerNew: string;
+  interpretation: string;
+  publicConsent: string;
+  addToPortfolio: string;
+  rights: string;
+  deadline: string;
+  report: string;
+  edit: string;
+  remove: string;
+  login: string;
+  loginHint: string;
+  emptyTopics: string;
+  earlierBoard: string;
+  noJoin: string;
+  question: string;
+  archived: string;
+  save: string;
+  cancelEdit: string;
+  withdraw: string;
+  announcement: string;
+  pinned: string;
+  medium: string;
+  year: string;
+  dimensions: string;
+  statement: string;
+  artist: string;
+  comments: string;
+  emptyPosts: string;
+  emptyWorks: string;
+  adminTopics: string;
+};
+
+const en: CommunityCopy = {
+  community: "Community",
+  newPost: "New post",
+  topics: "Topics",
+  discussions: "Discussions",
+  works: "Works",
+  archive: "Archive",
+  currentTopic: "Current project",
+  activeArtists: "Active artists",
+  discussionArtists: "Discussion artists",
+  submittedWorks: "Submitted works",
+  recentDiscussion: "Recent discussion",
+  topicWorks: "Works for this topic",
+  write: "Write",
+  comment: "Comment",
+  reply: "Reply",
+  submitWork: "Submit a work",
+  chooseExisting: "Choose an existing ROB work",
+  registerNew: "Register a new work",
+  interpretation: "Your reading of the topic",
+  publicConsent: "I agree to show this work to visitors outside the community",
+  addToPortfolio: "Also add this new work to my public portfolio",
+  rights: "Copyright stays with the artist. Submitting a work does not publish it to your portfolio and does not grant an external exhibition or reuse right.",
+  deadline: "Submission deadline",
+  report: "Report",
+  edit: "Edit",
+  remove: "Delete",
+  login: "Sign in",
+  loginHint: "A signed-in ROB artist can discuss and submit work without applying to the topic.",
+  emptyTopics: "No open topic yet. An admin opens the project. Artists do not apply to join.",
+  earlierBoard: "Earlier board",
+  noJoin: "No application. Write, share the process, and submit the work.",
+  question: "Question",
+  archived: "Archived topics",
+  save: "Save",
+  cancelEdit: "Cancel",
+  withdraw: "Withdraw submission",
+  announcement: "Announcement",
+  pinned: "Pinned",
+  medium: "Medium",
+  year: "Year",
+  dimensions: "Dimensions",
+  statement: "Work note",
+  artist: "Artist",
+  comments: "comments",
+  emptyPosts: "No posts on this topic yet.",
+  emptyWorks: "No works submitted for this topic yet.",
+  adminTopics: "Topic management",
+};
+
+const ko: CommunityCopy = {
+  community: "커뮤니티",
+  newPost: "새 글",
+  topics: "주제",
+  discussions: "토론",
+  works: "작품",
+  archive: "아카이브",
+  currentTopic: "이번 공동 작업 주제",
+  activeArtists: "활동 작가",
+  discussionArtists: "토론 작가",
+  submittedWorks: "제출 작품",
+  recentDiscussion: "최근 토론",
+  topicWorks: "주제 참여 작품",
+  write: "글 쓰기",
+  comment: "댓글",
+  reply: "답글",
+  submitWork: "작품 제출",
+  chooseExisting: "기존 ROB 작품에서 선택",
+  registerNew: "새 작품 등록",
+  interpretation: "이 주제에 대한 해석",
+  publicConsent: "커뮤니티 밖 방문자에게 이 작품을 공개하는 데 동의합니다",
+  addToPortfolio: "이 새 작품을 내 공개 포트폴리오에도 넣기",
+  rights: "저작권은 작가에게 있습니다. 작품 제출은 공개 포트폴리오 등록이 아니고, 외부 전시나 재사용 동의가 아닙니다.",
+  deadline: "제출 마감",
+  report: "신고",
+  edit: "수정",
+  remove: "삭제",
+  login: "로그인",
+  loginHint: "로그인한 ROB 작가는 주제에 따로 신청하지 않고 글을 쓰고 작품을 제출할 수 있습니다.",
+  emptyTopics: "아직 열린 주제가 없습니다. 주제는 관리자가 만들고, 작가는 신청 없이 열린 주제에서 이야기하고 작품을 제출합니다.",
+  earlierBoard: "이전 자유게시판",
+  noJoin: "신청 절차 없이 생각을 나누고, 작업을 공유하고, 작품을 모읍니다.",
+  question: "질문",
+  archived: "종료된 주제",
+  save: "저장",
+  cancelEdit: "취소",
+  withdraw: "제출 철회",
+  announcement: "공지",
+  pinned: "고정",
+  medium: "매체",
+  year: "연도",
+  dimensions: "크기",
+  statement: "작업 노트",
+  artist: "작가",
+  comments: "댓글",
+  emptyPosts: "아직 이 주제의 글이 없습니다.",
+  emptyWorks: "아직 제출된 작품이 없습니다.",
+  adminTopics: "주제 관리",
+};
+
+export function communityText(lang: string): CommunityCopy {
+  return lang === "ko" ? ko : en;
+}
+
+export function topicStatusLabel(status: string, lang: string): string {
+  const koLabels: Record<string, string> = {
+    DRAFT: "초안",
+    OPEN: "열림",
+    DISCUSSION: "토론",
+    CREATION: "제작",
+    SUBMISSION: "제출",
+    ARCHIVED: "아카이브",
+  };
+  const enLabels: Record<string, string> = {
+    DRAFT: "Draft",
+    OPEN: "Open",
+    DISCUSSION: "Discussion",
+    CREATION: "Making",
+    SUBMISSION: "Submission",
+    ARCHIVED: "Archived",
+  };
+  const table = lang === "ko" ? koLabels : enLabels;
+  return table[status] ?? status;
+}
+
+export function postKindLabel(kind: string, lang: string): string {
+  const koLabels: Record<string, string> = {
+    DISCUSSION: "토론",
+    QUESTION: "질문",
+    WORK_IN_PROGRESS: "작업 중",
+    ARTIST_STATEMENT: "작업 노트",
+    REFERENCE: "참고",
+    ANNOUNCEMENT: "공지",
+  };
+  const enLabels: Record<string, string> = {
+    DISCUSSION: "Discussion",
+    QUESTION: "Question",
+    WORK_IN_PROGRESS: "Work in progress",
+    ARTIST_STATEMENT: "Artist statement",
+    REFERENCE: "Reference",
+    ANNOUNCEMENT: "Announcement",
+  };
+  const table = lang === "ko" ? koLabels : enLabels;
+  return table[kind] ?? kind;
+}

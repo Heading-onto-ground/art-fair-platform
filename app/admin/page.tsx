@@ -304,6 +304,16 @@ export default function AdminHomePage() {
       href: "/admin/gallery-emails",
     },
     {
+      title: tr("Community topics", "커뮤니티 주제", "コミュニティ主題", "Sujets"),
+      description: tr(
+        "Open a topic project, change its status, and review community reports.",
+        "공동 작업 주제를 만들고 상태를 바꾸며 신고를 검토합니다.",
+        "共同制作の主題を作り、状態を変え、通報を確認します。",
+        "Ouvrez un sujet, changez son statut et relisez les signalements."
+      ),
+      href: "/admin/community/topics",
+    },
+    {
       title: tr("Community", "커뮤니티 관리", "コミュニティ管理", "Communauté"),
       description: tr(
         "Post comments as admin and delete any user comment.",

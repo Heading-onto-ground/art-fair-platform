@@ -6,6 +6,8 @@ import {
   serializePost,
   type PostCategory,
 } from "@/app/data/community";
+import { communityWriteLimit, sanitizeCommunityText, validateCommunityImage } from "@/lib/community/policy";
+import { storeArtworkImage } from "@/lib/artworkStorage";
 
 export const dynamic = "force-dynamic";
 
@@ -53,7 +55,14 @@ export async function POST(req: NextRequest) {
     const body = await req.json();
     const { category, title, content, imageUrl } = body;
 
-    if (!title?.trim() || !content?.trim()) {
+    const limit = communityWriteLimit(session.userId, "post");
+    if (!limit.allowed) {
+      return NextResponse.json({ error: "too many requests" }, { status: 429 });
+    }
+
+    const safeTitle = sanitizeCommunityText(title, 160);
+    const safeContent = sanitizeCommunityText(content, 8000);
+    if (!safeTitle || !safeContent) {
       return NextResponse.json(
         { error: "Title and content are required" },
         { status: 400 }
@@ -70,14 +79,23 @@ export async function POST(req: NextRequest) {
     const authorName =
       profile?.name || session.email || "Anonymous";
 
+    let storedImage: string | undefined;
+    if (typeof imageUrl === "string" && imageUrl.trim()) {
+      const image = validateCommunityImage(imageUrl);
+      if (!image.ok) return NextResponse.json({ error: image.error }, { status: 400 });
+      const stored = await storeArtworkImage(session.userId, image.value);
+      if (!stored.ok) return NextResponse.json({ error: stored.error }, { status: 400 });
+      storedImage = stored.url;
+    }
+
     const post = await createPost({
       authorId: session.userId,
       authorName,
       authorRole: session.role as "artist" | "gallery",
       category,
-      title: title.trim(),
-      content: content.trim(),
-      imageUrl: imageUrl?.trim() || undefined,
+      title: safeTitle,
+      content: safeContent,
+      imageUrl: storedImage,
     });
 
     return NextResponse.json({

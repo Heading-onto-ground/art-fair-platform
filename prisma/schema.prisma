@@ -131,6 +131,7 @@ model Artwork {
   collabInterests ArtworkCollabInterest[]
   comments    ArtworkComment[]
   images      ArtworkImage[]
+  communitySubmissions CommunityArtworkSubmission[]
 
   @@index([artistId])
   @@index([seriesId])
@@ -342,17 +343,49 @@ model Application {
 }
 
 // ========== 커뮤니티 시스템 ==========
+// Topic projects extend the existing post/comment tables.
+// There is no join-request or participation roster.
+
+model CommunityTopic {
+  id                  String                         @id @default(cuid())
+  slug                String                         @unique
+  title               String
+  description         String
+  question            String
+  coverImage          String?
+  startsAt            DateTime
+  discussionEndsAt    DateTime?
+  submissionOpensAt   DateTime?
+  submissionDeadline  DateTime?
+  participationNote   String?
+  allowedMedia        String?
+  visibility          String                         @default("ARTISTS")
+  status              String                         @default("DRAFT")
+  createdByEmail      String?
+  createdAt           DateTime                       @default(now())
+  updatedAt           DateTime                       @updatedAt
+  posts               CommunityPost[]
+  submissions         CommunityArtworkSubmission[]
+  views               CommunityTopicView[]
+
+  @@index([status])
+  @@index([startsAt])
+}
 
 model CommunityPost {
   id          String             @id @default(cuid())
+  topicId     String?
+  topic       CommunityTopic?    @relation(fields: [topicId], references: [id], onDelete: Restrict)
   authorId    String
   authorName  String
   authorRole  String             // "artist" | "gallery"
   category    String             @default("general")
+  kind        String             @default("DISCUSSION")
   title       String
   content     String
   imageUrl    String?
   pinned      Boolean            @default(false)
+  hidden      Boolean            @default(false)
   createdAt   DateTime           @default(now())
   updatedAt   DateTime           @updatedAt
   comments    CommunityComment[]
@@ -360,19 +393,26 @@ model CommunityPost {
 
   @@index([category])
   @@index([authorId])
+  @@index([topicId, createdAt])
 }
 
 model CommunityComment {
-  id          String        @id @default(cuid())
+  id          String             @id @default(cuid())
   postId      String
-  post        CommunityPost @relation(fields: [postId], references: [id], onDelete: Cascade)
+  post        CommunityPost      @relation(fields: [postId], references: [id], onDelete: Cascade)
+  parentId    String?
+  parent      CommunityComment?  @relation("CommunityCommentReplies", fields: [parentId], references: [id], onDelete: Cascade)
+  replies     CommunityComment[] @relation("CommunityCommentReplies")
   authorId    String
   authorName  String
   authorRole  String
   content     String
-  createdAt   DateTime      @default(now())
+  hidden      Boolean            @default(false)
+  createdAt   DateTime           @default(now())
+  updatedAt   DateTime           @updatedAt
 
   @@index([postId])
+  @@index([parentId])
 }
 
 model CommunityLike {
@@ -384,6 +424,52 @@ model CommunityLike {
 
   @@unique([postId, userId])
   @@index([postId])
+}
+
+model CommunityArtworkSubmission {
+  id             String         @id @default(cuid())
+  topicId        String
+  topic          CommunityTopic @relation(fields: [topicId], references: [id], onDelete: Restrict)
+  artworkId      String
+  artwork        Artwork        @relation(fields: [artworkId], references: [id], onDelete: Restrict)
+  artistUserId   String
+  interpretation String
+  year           Int?
+  dimensions     String?
+  publicConsent  Boolean        @default(false)
+  status         String         @default("SUBMITTED")
+  submittedAt    DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+
+  @@unique([topicId, artworkId])
+  @@index([topicId])
+  @@index([artistUserId])
+}
+
+model CommunityReport {
+  id         String    @id @default(cuid())
+  reporterId String
+  targetType String
+  targetId   String
+  reason     String
+  detail     String?
+  status     String    @default("OPEN")
+  adminNote  String?
+  createdAt  DateTime  @default(now())
+  reviewedAt DateTime?
+
+  @@index([status])
+  @@index([targetType, targetId])
+}
+
+model CommunityTopicView {
+  id        String         @id @default(cuid())
+  topicId   String
+  topic     CommunityTopic @relation(fields: [topicId], references: [id], onDelete: Cascade)
+  userId    String
+  viewedAt  DateTime       @default(now())
+
+  @@index([topicId, userId, viewedAt])
 }
 
 // ========== 알림 시스템 ==========

@@ -18,7 +18,7 @@ function allowsReturn(redirectTo: string, role: string | null | undefined) {
     return false;
   }
   if (redirectTo.startsWith("/pro/")) return true;
-  if (role === "artist" && (redirectTo.startsWith("/exhibitions") || redirectTo.startsWith("/artist"))) return true;
+  if (role === "artist" && (redirectTo.startsWith("/exhibitions") || redirectTo.startsWith("/artist") || redirectTo.startsWith("/community"))) return true;
   if (role === "gallery" && redirectTo.startsWith("/gallery")) return true;
   if (role === "curator" && redirectTo.startsWith("/curator")) return true;
   return false;

@@ -109,6 +109,10 @@ export async function getProfileByUserId(userId: string): Promise<Profile | null
     userId
   ).catch(() => null) as any[] | null;
   if (artists && artists[0]) return { ...artists[0], role: "artist" } as ArtistProfile;
+  // The notify column is added outside Prisma. A database created from the schema
+  // does not have it yet, and the query above then hides the whole artist profile.
+  const artist = await prisma.artistProfile.findUnique({ where: { userId } }).catch(() => null);
+  if (artist) return { ...artist, role: "artist", notify_new_community_post: false } as ArtistProfile;
   const gallery = await prisma.galleryProfile.findUnique({ where: { userId } });
   if (gallery) return { ...gallery, role: "gallery" } as GalleryProfile;
   const curator = await prisma.curatorProfile.findUnique({ where: { userId } });

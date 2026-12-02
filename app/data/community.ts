@@ -16,6 +16,7 @@ export type PostCategory =
 export type Comment = {
   id: string;
   postId: string;
+  parentId?: string | null;
   authorId: string;
   authorName: string;
   authorRole: "artist" | "gallery";
@@ -32,6 +33,9 @@ export type PostResponse = {
   title: string;
   content: string;
   imageUrl?: string;
+  topicId?: string | null;
+  kind?: string;
+  hidden?: boolean;
   pinned: boolean;
   likeCount: number;
   liked: boolean;
@@ -63,18 +67,20 @@ function seed() {
 
 export async function listPosts(category?: PostCategory): Promise<any[]> {
   await seed();
-  const where = category ? { category } : {};
+  const where = category
+    ? { category, topicId: null, hidden: false }
+    : { topicId: null, hidden: false };
   return prisma.communityPost.findMany({
     where,
     orderBy: [{ pinned: "desc" }, { createdAt: "desc" }],
-    include: { comments: { orderBy: { createdAt: "asc" } }, likes: true, _count: { select: { comments: true, likes: true } } },
+    include: { comments: { where: { hidden: false }, orderBy: { createdAt: "asc" } }, likes: true, _count: { select: { comments: true, likes: true } } },
   });
 }
 
 export async function getPost(id: string) {
   return prisma.communityPost.findUnique({
     where: { id },
-    include: { comments: { orderBy: { createdAt: "asc" } }, likes: true, _count: { select: { comments: true, likes: true } } },
+    include: { comments: { where: { hidden: false }, orderBy: { createdAt: "asc" } }, likes: true, _count: { select: { comments: true, likes: true } } },
   });
 }
 
@@ -126,6 +132,7 @@ export async function createPost(input: {
 
 export async function addComment(input: {
   postId: string;
+  parentId?: string | null;
   authorId: string;
   authorName: string;
   authorRole: "artist" | "gallery";
@@ -134,6 +141,7 @@ export async function addComment(input: {
   const comment = await prisma.communityComment.create({
     data: {
       postId: input.postId,
+      parentId: input.parentId ?? null,
       authorId: input.authorId,
       authorName: input.authorName,
       authorRole: input.authorRole,
@@ -164,6 +172,7 @@ export function serializePost(post: any, currentUserId?: string): PostResponse {
   const comments = (post.comments ?? []).map((c: any) => ({
     id: c.id,
     postId: c.postId,
+    parentId: c.parentId ?? null,
     authorId: c.authorId,
     authorName: c.authorName,
     authorRole: c.authorRole,
@@ -180,6 +189,9 @@ export function serializePost(post: any, currentUserId?: string): PostResponse {
     title: post.title,
     content: post.content,
     imageUrl: post.imageUrl ?? undefined,
+    topicId: post.topicId ?? null,
+    kind: post.kind ?? "DISCUSSION",
+    hidden: Boolean(post.hidden),
     pinned: post.pinned,
     likeCount,
     liked,

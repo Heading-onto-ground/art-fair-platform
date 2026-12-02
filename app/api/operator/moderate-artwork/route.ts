@@ -68,6 +68,10 @@ export async function POST(req: NextRequest) {
   if (!existing) return NextResponse.json({ error: "not found" }, { status: 404 });
 
   if (action === "delete") {
+    const archived = await prisma.communityArtworkSubmission.count({ where: { artworkId: id } });
+    if (archived > 0) {
+      return NextResponse.json({ error: "community_archive" }, { status: 409 });
+    }
     await prisma.artwork.delete({ where: { id } });
     return NextResponse.json({ ok: true, deleted: true });
   }
