@@ -47,6 +47,14 @@ describe("community topic policy", () => {
     expect(discussBlock(openTopic, { userId: "g1", role: "gallery" })).toBe("artists only");
     expect(discussBlock(openTopic, outsider)).toBe("unauthorized");
     expect(discussBlock({ status: "ARCHIVED", visibility: "PUBLIC" }, artist)).toBe("archived");
+    expect(discussBlock({ status: "ARCHIVED", visibility: "ARTISTS" }, admin)).toBe("archived");
+    expect(submissionBlock({ status: "ARCHIVED", visibility: "PUBLIC" }, artist, new Date("2026-12-02T00:00:00Z"))).toBe("submission closed");
+    expect(canReadTopic({ status: "OPEN", visibility: "ARTISTS" }, { userId: "gallery-1", role: "gallery" })).toBe(false);
+    expect(canReadSubmission(
+      { artistUserId: "artist-2", publicConsent: false, status: "SUBMITTED" },
+      { status: "OPEN", visibility: "ARTISTS" },
+      outsider,
+    )).toBe(false);
     expect(discussBlock({ status: "DRAFT", visibility: "PUBLIC" }, artist)).toBe("draft");
     expect(canReadTopic({ status: "DRAFT", visibility: "PUBLIC" }, outsider)).toBe(false);
     expect(canReadTopic({ status: "DRAFT", visibility: "ARTISTS" }, admin)).toBe(true);

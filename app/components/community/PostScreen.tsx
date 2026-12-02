@@ -61,14 +61,36 @@ export default function PostScreen({ id }: { id: string }) {
   }
 
   useEffect(() => {
-    load().catch(() => setError("load failed"));
+    let cancelled = false;
+    fetch(`/api/community/posts/${id}`, { credentials: "include" })
+      .then((res) => res.json().then((data) => ({ ok: res.ok, data })))
+      .then(({ ok, data }) => {
+        if (cancelled) return;
+        if (!ok) {
+          setError(data.error || "not found");
+          setPost(null);
+          return;
+        }
+        setPost(data.post);
+        setTopic(data.topic);
+        setTitle(data.post.title);
+        setContent(data.post.content);
+        setError("");
+      })
+      .catch(() => {
+        if (!cancelled) setError("load failed");
+      });
     fetch("/api/auth/me", { credentials: "include" })
       .then((res) => res.json())
       .then((data) => {
+        if (cancelled) return;
         setUserId(data.session?.userId ?? null);
         setRole(data.session?.role ?? null);
       })
       .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
   }, [id]);
 
   async function sendComment(event: React.FormEvent) {

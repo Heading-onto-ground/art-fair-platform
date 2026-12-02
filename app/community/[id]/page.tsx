@@ -2,10 +2,33 @@ import { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { getPost } from "@/app/data/community";
+import { prisma } from "@/lib/prisma";
+import { canReadPost, canReadTopic, type TopicAccess } from "@/lib/community/policy";
+import { currentCommunityViewer } from "@/lib/community/viewer";
 import { SITE_URL as SITE } from "@/lib/seo";
 
+async function visiblePost(id: string) {
+  const post = await getPost(id);
+  if (!post) return null;
+  const viewer = currentCommunityViewer();
+  const topic = post.topicId
+    ? await prisma.communityTopic.findUnique({ where: { id: post.topicId } })
+    : null;
+  const access: TopicAccess | null = topic
+    ? {
+        status: topic.status as TopicAccess["status"],
+        visibility: topic.visibility as TopicAccess["visibility"],
+        submissionOpensAt: topic.submissionOpensAt,
+        submissionDeadline: topic.submissionDeadline,
+      }
+    : null;
+  if (access && !canReadTopic(access, viewer)) return null;
+  if (!canReadPost(post, access, viewer)) return null;
+  return post;
+}
+
 export async function generateMetadata({ params }: { params: { id: string } }): Promise<Metadata> {
-  const post = await getPost(params.id);
+  const post = await visiblePost(params.id);
   if (!post) return {};
 
   const description = post.content.slice(0, 160).replace(/\n/g, " ");
@@ -32,7 +55,7 @@ export async function generateMetadata({ params }: { params: { id: string } }): 
 }
 
 export default async function CommunityPostPage({ params }: { params: { id: string } }) {
-  const post = await getPost(params.id);
+  const post = await visiblePost(params.id);
   if (!post) notFound();
 
   const F = "var(--font-inter), sans-serif";
@@ -75,8 +98,8 @@ export default async function CommunityPostPage({ params }: { params: { id: stri
         </div>
 
         <div style={{ paddingTop: 24, borderTop: "1px solid #E8E3DB", display: "flex", gap: 20, fontFamily: F, fontSize: 12, color: "#B0AAA2" }}>
-          <span>♡ {(post as any)._count?.likes ?? 0}</span>
-          <span>💬 {(post as any)._count?.comments ?? 0}</span>
+          <span>♡ {post._count?.likes ?? 0}</span>
+          <span>💬 {post._count?.comments ?? 0}</span>
         </div>
       </article>
 

@@ -166,7 +166,7 @@ export default function AdminCommunityPage() {
             커뮤니티 관리
           </h1>
           <p style={{ fontFamily: F, fontSize: 12, color: "#8A8580", marginTop: 6 }}>
-            "관리자" 이름으로 댓글을 달거나, 사용자 댓글을 삭제할 수 있습니다.
+            “관리자” 이름으로 댓글을 달거나, 사용자 댓글을 삭제할 수 있습니다.
           </p>
           <a href="/admin/community/topics" style={{ display: "inline-block", marginTop: 12, fontFamily: F, fontSize: 12, color: "#8B7355" }}>
             주제 관리로 이동

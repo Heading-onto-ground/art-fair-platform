@@ -4,7 +4,6 @@ import { type ChangeEvent, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useLanguage } from "@/lib/useLanguage";
 import { t } from "@/lib/translate";
-import { type SupportedLang } from "@/lib/translateApi";
 import TopBar from "@/app/components/TopBar";
 import { PostSkeleton } from "@/app/components/Skeleton";
 import { useFetch } from "@/lib/useFetch";
@@ -495,7 +494,7 @@ export default function CommunityPage() {
             </a>
           </div>
           <p style={{ fontFamily: F, fontSize: 11, color: "#B0AAA2", margin: 0 }}>
-            Core line: "You can reject paperwork. Not creation."
+            Core line: “You can reject paperwork. Not creation.”
           </p>
         </section>
 

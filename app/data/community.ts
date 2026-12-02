@@ -65,7 +65,7 @@ function seed() {
   return _seedPromise;
 }
 
-export async function listPosts(category?: PostCategory): Promise<any[]> {
+export async function listPosts(category?: PostCategory): Promise<SerializablePost[]> {
   await seed();
   const where = category
     ? { category, topicId: null, hidden: false }
@@ -74,7 +74,7 @@ export async function listPosts(category?: PostCategory): Promise<any[]> {
     where,
     orderBy: [{ pinned: "desc" }, { createdAt: "desc" }],
     include: { comments: { where: { hidden: false }, orderBy: { createdAt: "asc" } }, likes: true, _count: { select: { comments: true, likes: true } } },
-  });
+  }) as Promise<SerializablePost[]>;
 }
 
 export async function getPost(id: string) {
@@ -166,18 +166,49 @@ export async function toggleLike(postId: string, userId: string): Promise<boolea
   }
 }
 
-export function serializePost(post: any, currentUserId?: string): PostResponse {
+type SerializableComment = {
+  id: string;
+  postId: string;
+  parentId?: string | null;
+  authorId: string;
+  authorName: string;
+  authorRole: "artist" | "gallery" | string;
+  content: string;
+  createdAt: Date | number | string;
+};
+
+type SerializablePost = {
+  id: string;
+  authorId: string;
+  authorName: string;
+  authorRole: string;
+  category: string;
+  title: string;
+  content: string;
+  imageUrl?: string | null;
+  topicId?: string | null;
+  kind?: string | null;
+  hidden?: boolean | null;
+  pinned: boolean;
+  createdAt: Date | number | string;
+  updatedAt: Date | number | string;
+  likes?: { userId: string }[];
+  comments?: SerializableComment[];
+  _count?: { likes?: number; comments?: number };
+};
+
+export function serializePost(post: SerializablePost, currentUserId?: string): PostResponse {
   const likeCount = post._count?.likes ?? post.likes?.length ?? 0;
-  const liked = currentUserId ? (post.likes ?? []).some((l: any) => l.userId === currentUserId) : false;
-  const comments = (post.comments ?? []).map((c: any) => ({
-    id: c.id,
-    postId: c.postId,
-    parentId: c.parentId ?? null,
-    authorId: c.authorId,
-    authorName: c.authorName,
-    authorRole: c.authorRole,
-    content: c.content,
-    createdAt: c.createdAt instanceof Date ? c.createdAt.getTime() : Number(c.createdAt),
+  const liked = currentUserId ? (post.likes ?? []).some((like) => like.userId === currentUserId) : false;
+  const comments: Comment[] = (post.comments ?? []).map((comment) => ({
+    id: comment.id,
+    postId: comment.postId,
+    parentId: comment.parentId ?? null,
+    authorId: comment.authorId,
+    authorName: comment.authorName,
+    authorRole: comment.authorRole === "gallery" ? "gallery" : "artist",
+    content: comment.content,
+    createdAt: comment.createdAt instanceof Date ? comment.createdAt.getTime() : Number(comment.createdAt),
   }));
 
   return {

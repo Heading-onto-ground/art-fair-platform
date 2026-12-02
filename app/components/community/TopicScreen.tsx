@@ -114,21 +114,44 @@ export default function TopicScreen({ slug }: { slug: string }) {
   }
 
   useEffect(() => {
-    load().catch(() => setError("load failed"));
+    let cancelled = false;
+    fetch(`/api/community/topics/${slug}`, { credentials: "include" })
+      .then((res) => res.json().then((data) => ({ ok: res.ok, data })))
+      .then(({ ok, data }) => {
+        if (cancelled) return;
+        if (!ok) {
+          setError(data.error || "not found");
+          setTopic(null);
+          return;
+        }
+        setTopic(data.topic);
+        setPosts(data.posts || []);
+        setSubmissions(data.submissions || []);
+        setError("");
+      })
+      .catch(() => {
+        if (!cancelled) setError("load failed");
+      });
     fetch(`/api/community/topics/${slug}/view`, { method: "POST", credentials: "include" }).catch(() => {});
     fetch("/api/auth/me", { credentials: "include" })
       .then((res) => res.json())
       .then((data) => {
+        if (cancelled) return;
         setRole(data.session?.role ?? null);
         setUserId(data.session?.userId ?? null);
         if (data.session?.role === "artist") {
           fetch("/api/artist/artworks", { credentials: "include" })
             .then((res) => res.json())
-            .then((body) => setArtworks(Array.isArray(body.artworks) ? body.artworks : []))
+            .then((body) => {
+              if (!cancelled) setArtworks(Array.isArray(body.artworks) ? body.artworks : []);
+            })
             .catch(() => {});
         }
       })
       .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
   }, [slug]);
 
   async function publishPost(event: React.FormEvent) {

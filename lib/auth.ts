@@ -33,6 +33,7 @@ export type ArtistProfile = {
   bio?: string;
   portfolioUrl?: string;
   profileImage?: string | null;
+  workNote?: string;
   createdAt: number;
   updatedAt: number;
 };
@@ -107,7 +108,7 @@ export async function getProfileByUserId(userId: string): Promise<Profile | null
     `SELECT *, COALESCE("notify_new_community_post", FALSE) AS "notify_new_community_post"
      FROM "ArtistProfile" WHERE "userId" = $1 LIMIT 1`,
     userId
-  ).catch(() => null) as any[] | null;
+  ).catch(() => null) as Array<Record<string, unknown>> | null;
   if (artists && artists[0]) return { ...artists[0], role: "artist" } as ArtistProfile;
   // The notify column is added outside Prisma. A database created from the schema
   // does not have it yet, and the query above then hides the whole artist profile.
@@ -195,7 +196,7 @@ export function upsertArtistProfile(
       bio: data.bio,
       portfolioUrl: data.portfolioUrl,
       profileImage: data.profileImage,
-      workNote: (data as any).workNote,
+      workNote: data.workNote,
     },
     update: {
       artistId: data.artistId,
@@ -209,7 +210,7 @@ export function upsertArtistProfile(
       bio: data.bio,
       portfolioUrl: data.portfolioUrl,
       ...(data.profileImage !== undefined ? { profileImage: data.profileImage } : {}),
-      ...((data as any).workNote !== undefined ? { workNote: (data as any).workNote } : {}),
+      ...(data.workNote !== undefined ? { workNote: data.workNote } : {}),
     },
   });
 }
@@ -282,7 +283,7 @@ export function upsertCuratorProfile(
       userId,
       curatorId: data.curatorId ?? `CUR-${Date.now()}`,
       name: data.name ?? "Unnamed Curator",
-      curatorType: (data.curatorType as any) ?? "independent",
+      curatorType: data.curatorType === "institutional" ? "institutional" : "independent",
       organization: data.organization,
       instagram: data.instagram,
       country: data.country ?? "",
@@ -294,7 +295,7 @@ export function upsertCuratorProfile(
     update: {
       curatorId: data.curatorId,
       name: data.name,
-      curatorType: data.curatorType as any,
+      ...(data.curatorType === "institutional" || data.curatorType === "independent" ? { curatorType: data.curatorType } : {}),
       organization: data.organization,
       instagram: data.instagram,
       country: data.country,
