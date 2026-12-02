@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import HistoryHome from "@/app/components/history/HistoryHome";
+import ArtworkFirstHome from "@/app/components/home/ArtworkFirstHome";
 import { historyCopy } from "@/lib/history/locale";
 import { websiteJsonLd } from "@/lib/history/seo";
-import { loadHomeDiscovery } from "@/lib/history/queries";
+import { loadArtworkHome } from "@/lib/home/loadArtworkHome";
 import { historyLocale, pinnedLocale, pinnedPath } from "@/lib/history/requestLocale";
 import { pageMetadata, SITE_URL } from "@/lib/seo";
 
@@ -22,16 +22,19 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function HomePage() {
   const locale = historyLocale();
-  let discovery = null;
-  try {
-    discovery = await loadHomeDiscovery();
-  } catch (error) {
-    console.error("home discovery failed", error);
-  }
+  const home = await loadArtworkHome();
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteJsonLd(`${SITE_URL}${pinnedPath("/")}`)) }} />
-      <HistoryHome discovery={discovery} locale={locale} />
+      <ArtworkFirstHome
+        locale={locale}
+        hero={home.hero}
+        rest={home.rest}
+        exhibitions={home.exhibitions}
+        topics={home.community.topics}
+        discussions={home.community.discussions}
+        calls={home.calls}
+      />
     </>
   );
 }

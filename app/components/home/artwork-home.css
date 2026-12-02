@@ -1,0 +1,171 @@
+.af-page {
+  min-height: 100vh;
+  background: #f7f4ef;
+  color: #181818;
+}
+
+.af-wrap {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 28px 28px 88px;
+}
+
+.af-masthead h1,
+.af-section h2 {
+  margin: 0;
+  font-family: var(--font-cormorant), serif;
+  font-weight: 400;
+  letter-spacing: -0.03em;
+}
+
+.af-masthead h1 {
+  font-size: clamp(72px, 12vw, 128px);
+  line-height: 0.86;
+}
+
+.af-masthead p {
+  max-width: 34rem;
+  margin: 18px 0 0;
+  font-size: clamp(18px, 2vw, 22px);
+  line-height: 1.45;
+}
+
+.af-search {
+  margin-top: 42px;
+}
+
+.af-search label {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 13px;
+  letter-spacing: 0.04em;
+}
+
+.af-search input {
+  width: 100%;
+  border: 0;
+  border-bottom: 1px solid #181818;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 22px;
+  padding: 10px 0 12px;
+  outline: none;
+}
+
+.af-search ul {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+  border-bottom: 1px solid #d8d2c8;
+}
+
+.af-search li a {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 0;
+  border-top: 1px solid #d8d2c8;
+  color: inherit;
+  text-decoration: none;
+}
+
+.af-search span,
+.af-meta,
+.af-note,
+.af-section a {
+  color: #6e6860;
+}
+
+.af-section {
+  margin-top: 72px;
+  padding-top: 22px;
+  border-top: 1px solid #d8d2c8;
+}
+
+.af-section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.af-section h2 {
+  font-size: clamp(32px, 4vw, 44px);
+}
+
+.af-section-head a,
+.af-record a,
+.af-search a {
+  color: #181818;
+  text-decoration: none;
+}
+
+.af-section-head a {
+  font-size: 14px;
+}
+
+.af-hero {
+  margin-top: 28px;
+}
+
+.af-hero img,
+.af-grid img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.af-meta {
+  margin: 12px 0 0;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.af-grid,
+.af-records {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 32px 24px;
+  margin-top: 28px;
+}
+
+.af-record {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.af-record strong {
+  font-weight: 500;
+}
+
+.af-steps {
+  margin: 18px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.af-steps li {
+  padding: 8px 0;
+  border-top: 1px solid #d8d2c8;
+}
+
+.af-note {
+  margin: 16px 0 0;
+  font-size: 14px;
+}
+
+@media (max-width: 800px) {
+  .af-wrap {
+    padding: 18px 16px 108px;
+  }
+
+  .af-grid,
+  .af-records {
+    grid-template-columns: 1fr;
+    gap: 28px;
+  }
+}

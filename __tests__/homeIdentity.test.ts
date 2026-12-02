@@ -10,17 +10,21 @@ function read(rel: string) {
 }
 
 describe("ROB public home", () => {
-  it("serves localized history search at /", () => {
+  it("serves localized artist search at /", () => {
     const home = read("app/page.tsx");
-    const search = read("app/components/history/HistoryHome.tsx");
-    expect(home).toContain("HistoryHome");
+    const search = read("app/components/home/ArtistSearch.tsx");
+    const history = read("app/components/history/HistoryHome.tsx");
+    expect(home).toContain("ArtworkFirstHome");
     expect(home).toContain("historyCopy");
     expect(home).toContain("historyLocale");
+    expect(home).not.toContain("HistoryHome");
     expect(home).not.toContain("NowPage");
     expect(home).not.toContain("LaborSurveyHome");
     expect(home).not.toContain("ArtistFeed");
     expect(search).toContain('role="search"');
-    expect(search).toContain("copy.searchTitle");
+    expect(search).toContain("placeholder");
+    expect(history).toContain('role="search"');
+    expect(history).toContain("lee-ufan");
 
     const english = historyCopy("en");
     const korean = historyCopy("ko");
