@@ -63,6 +63,17 @@ export default async function HistoryExplorePage() {
         <LocaleSwitch locale={locale} />
         <p className="rh-kicker">{copy.explore}</p>
         <h1 className="rh-title">{copy.exploreWorld}</h1>
+        <p>
+          <Link href={pinnedPath("/discover")}>
+            {{
+              en: "Artist directory",
+              ko: "작가 디렉터리",
+              ja: "作家ディレクトリ",
+              "zh-Hans": "艺术家目录",
+              "zh-Hant": "藝術家目錄",
+            }[locale]}
+          </Link>
+        </p>
         {unavailable ? <p>{copy.noExhibitions}</p> : null}
 
         {artists.length > 0 ? (

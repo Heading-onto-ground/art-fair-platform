@@ -1,0 +1,25 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { describe, expect, it } from "vitest";
+
+const sql = readFileSync(resolve(__dirname, "../prisma/sql/add-community-topics-v8.sql"), "utf8");
+
+describe("community schema migration", () => {
+  it("only adds community structure and can be applied again", () => {
+    expect(sql).toContain("ADD COLUMN IF NOT EXISTS");
+    expect(sql).toContain("CREATE TABLE IF NOT EXISTS");
+    expect(sql).toContain("EXCEPTION WHEN duplicate_object THEN NULL");
+    expect(sql).not.toMatch(/\bDROP\s+(TABLE|COLUMN)\b/i);
+    expect(sql).not.toMatch(/\bDELETE\s+FROM\b/i);
+    expect(sql).not.toMatch(/\bTRUNCATE\b/i);
+    expect(sql).not.toContain("CommunityParticipation");
+    expect(sql).not.toContain("notify_new_community_post");
+  });
+
+  it("keeps new required columns compatible with the previous application", () => {
+    expect(sql).toContain(`"kind" TEXT NOT NULL DEFAULT 'DISCUSSION'`);
+    expect(sql).toContain(`"hidden" BOOLEAN NOT NULL DEFAULT false`);
+    expect(sql).toContain(`"topicId" TEXT`);
+    expect(sql).toContain(`"parentId" TEXT`);
+  });
+});

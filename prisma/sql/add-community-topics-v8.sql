@@ -2,6 +2,10 @@
 -- Additive only. Do not run against the production database without a separate approval.
 -- Safe to run more than once on a database that already has CommunityPost and CommunityComment.
 -- Does not create a participation / join-request table.
+-- Does not remove existing member, artwork, or board rows.
+-- New columns have defaults or are nullable, so the previous application can keep reading and writing.
+-- If the new application must be rolled back, redeploy the previous build and leave these tables in place.
+-- Restoring an older full-database dump is only for a failed migration, because it would discard signups and posts made after the dump.
 
 ALTER TABLE "CommunityPost" ADD COLUMN IF NOT EXISTS "topicId" TEXT;
 ALTER TABLE "CommunityPost" ADD COLUMN IF NOT EXISTS "kind" TEXT NOT NULL DEFAULT 'DISCUSSION';

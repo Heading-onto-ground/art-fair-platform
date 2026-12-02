@@ -69,6 +69,7 @@ export default function ArtworkFirstHome({
             <>
               <article className="af-hero">
                 <Link href={href(`/artists/${hero.artistPublicId}`)}>
+                  {/* Plain img keeps the file's own ratio. next/image would box or crop it, so the no-img warning stays. */}
                   <img src={`/api/public-artwork/${hero.id}/image`} alt={hero.title || hero.artistName} />
                 </Link>
                 <p className="af-meta">{details(hero, locale)}</p>

@@ -239,13 +239,14 @@ export default function TopBar({ hideOnMobile = false, locale }: { hideOnMobile?
   // ── Grouped nav entries ──────────────────────────────────────────────────
   const artistNav = useMemo((): NavEntry[] => [
     { path: "/", label: navText("Search", "검색", "検索", "搜索", "搜尋") },
-    { path: "/now", label: navText("Now", "지금", "いま", "现在", "現在") },
+    { path: "/now", label: navText("Discover", "발견", "発見", "发现", "發現") },
     { path: "/explore", label: navText("Explore", "탐색", "探索", "探索", "探索") },
-    { path: "/discover", label: navText("Discover", "발견", "発見", "发现", "發現") },
     { path: "/artist/me", label: navText("Profile", "프로필", "プロフィール", "资料", "資料") },
     {
       label: navText("More", "더 보기", "もっと見る", "更多", "更多"),
       items: [
+        { path: "/now", label: navText("Now", "지금", "いま", "现在", "現在") },
+        { path: "/discover", label: navText("Artist directory", "작가 디렉터리", "作家ディレクトリ", "艺术家目录", "藝術家目錄") },
         { path: "/exhibitions/new", label: navText("Add activity", "활동 기록", "活動を記録", "添加活动", "新增活動") },
         { path: "/artist/ritual", label: navText("Ritual", "리추얼", "リチュアル", "仪式", "儀式") },
         { path: "/open-calls", label: t("nav_open_calls", lang) },
@@ -443,6 +444,9 @@ export default function TopBar({ hideOnMobile = false, locale }: { hideOnMobile?
                   <option key={l.code} value={l.code}>{l.name}</option>
                 ))}
               </select>
+              <button onClick={() => router.push(publicHref("/now"))} style={{ padding: "8px 12px", border: "none", background: "transparent", color: "#4A4A4A", fontFamily: F, fontSize: 10, fontWeight: 500, letterSpacing: "0.08em", textTransform: "uppercase", cursor: "pointer", marginRight: 8 }}>
+                {navText("Discover", "발견", "発見", "发现", "發現")}
+              </button>
               <button onClick={() => router.push(publicHref("/history/explore"))} style={{ padding: "8px 12px", border: "none", background: "transparent", color: "#4A4A4A", fontFamily: F, fontSize: 10, fontWeight: 500, letterSpacing: "0.08em", textTransform: "uppercase", cursor: "pointer", marginRight: 8 }}>
                 {navCopy.navExplore}
               </button>
@@ -689,6 +693,9 @@ export default function TopBar({ hideOnMobile = false, locale }: { hideOnMobile?
           </div>
         ) : (
           <div style={{ padding: "16px 24px" }}>
+            <button onClick={() => navigate(publicHref("/now"))} style={{ width: "100%", padding: "12px", border: "1px solid #E8E3DB", background: "transparent", color: "#4A4A4A", fontFamily: F, fontSize: 10, fontWeight: 500, letterSpacing: "0.09em", textTransform: "uppercase", cursor: "pointer", marginBottom: 8 }}>
+              {navText("Discover", "발견", "発見", "发现", "發現")}
+            </button>
             <button onClick={() => navigate(publicHref("/history/explore"))} style={{ width: "100%", padding: "12px", border: "1px solid #E8E3DB", background: "transparent", color: "#4A4A4A", fontFamily: F, fontSize: 10, fontWeight: 500, letterSpacing: "0.09em", textTransform: "uppercase", cursor: "pointer", marginBottom: 8 }}>
               {navCopy.navExplore}
             </button>

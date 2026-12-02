@@ -60,5 +60,13 @@ describe("artwork discovery policy", () => {
     expect(page).not.toContain("HistoryHome");
     expect(view).toContain('href={href("/now")}');
     expect(view).not.toContain("참여");
+    const nav = readFileSync(resolve(root, "app/components/ArtistBottomNav.tsx"), "utf8");
+    const top = readFileSync(resolve(root, "app/components/TopBar.tsx"), "utf8");
+    const directory = readFileSync(resolve(root, "app/discover/page.tsx"), "utf8");
+    expect(nav).toContain('publicHref("/now")');
+    expect(top).toContain('path: "/now", label: navText("Discover"');
+    expect(top).toContain('path: "/discover", label: navText("Artist directory"');
+    expect(directory).toContain("exhibitions.length");
+    expect(feed).not.toContain("exhibitions.length");
   });
 });

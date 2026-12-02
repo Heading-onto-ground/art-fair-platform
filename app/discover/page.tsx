@@ -205,7 +205,7 @@ export default function DiscoverPage() {
             Art Graph
           </div>
           <h1 style={{ fontFamily: S, fontSize: "clamp(28px, 5vw, 48px)", fontWeight: 300, color: "#1A1A1A", margin: 0 }}>
-            {lang === "ko" ? "발견" : lang === "ja" ? "発見" : "Discover"}
+            {lang === "ko" ? "작가 디렉터리" : lang === "ja" ? "作家ディレクトリ" : lang === "zh-Hans" ? "艺术家目录" : lang === "zh-Hant" ? "藝術家目錄" : "Artist directory"}
           </h1>
           <p style={{ fontFamily: F, fontSize: 12, color: "#8A8580", marginTop: 10, lineHeight: 1.7 }}>
             {lang === "ko"
