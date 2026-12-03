@@ -50,6 +50,11 @@ export default function CuratorPage() {
     setListSaving(false);
   };
 
+  const toggleList = async (listId: string, isPublic: boolean) => {
+    await fetch("/api/curator/lists", { method: "PATCH", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ listId, isPublic }) });
+    await loadLists();
+  };
+
   const deleteList = async (listId: string) => {
     if (!confirm(tr("Delete this list?", "이 리스트를 삭제하시겠습니까?"))) return;
     await fetch("/api/curator/lists", { method: "DELETE", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ listId }) });
@@ -209,9 +214,14 @@ export default function CuratorPage() {
                         {list.isPublic ? tr("Public", "공개") : tr("Private", "비공개")}
                       </span>
                     </div>
-                    <button onClick={() => deleteList(list.id)} style={{ padding: "4px 10px", border: "1px solid rgba(139,74,74,0.3)", color: "#8B4A4A", background: "transparent", fontFamily: F, fontSize: 9, cursor: "pointer" }}>
-                      {tr("Delete", "삭제")}
-                    </button>
+                    <div style={{ display: "flex", gap: 8 }}>
+                      <button onClick={() => toggleList(list.id, !list.isPublic)} style={{ padding: "4px 10px", border: "1px solid #DAD6CE", color: "#181818", background: "transparent", fontFamily: F, fontSize: 9, cursor: "pointer" }}>
+                        {list.isPublic ? tr("Make private", "비공개로") : tr("Make public", "공개로")}
+                      </button>
+                      <button onClick={() => deleteList(list.id)} style={{ padding: "4px 10px", border: "1px solid rgba(139,74,74,0.3)", color: "#8B4A4A", background: "transparent", fontFamily: F, fontSize: 9, cursor: "pointer" }}>
+                        {tr("Delete", "삭제")}
+                      </button>
+                    </div>
                   </div>
                   {list.items.length > 0 && (
                     <div style={{ marginBottom: 10, display: "flex", flexWrap: "wrap", gap: 6 }}>

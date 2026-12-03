@@ -60,7 +60,9 @@ export async function generateMetadata(): Promise<Metadata> {
       description,
     },
     twitter: { card: "summary", title, description },
-    robots: { index: true, follow: true },
+    robots: process.env.VERCEL_ENV === "preview"
+      ? { index: false, follow: false }
+      : { index: true, follow: true },
     ...(verification ? { verification } : {}),
     appleWebApp: { capable: true, statusBarStyle: "default", title: "ROB" },
     applicationName: "ROB",

@@ -14,6 +14,7 @@ import {
   completionRate,
   discussBlock,
   communityAuthorIdentity,
+  communityAuthorRole,
   duplicateArtworkSubmission,
   nextTopicRejoinRate,
   ownsCommunityRecord,
@@ -398,9 +399,17 @@ export async function recordTopicView(slug: string, viewer: CommunityViewer) {
   }
 }
 
-async function authorName(userId: string, fallback?: string | null) {
+async function authorName(userId: string, role: CommunityViewer["role"]) {
+  if (role === "curator") {
+    const profile = await prisma.curatorProfile.findUnique({ where: { userId }, select: { name: true } });
+    return profile?.name || null;
+  }
+  if (role === "gallery") {
+    const profile = await prisma.galleryProfile.findUnique({ where: { userId }, select: { name: true } });
+    return profile?.name || null;
+  }
   const profile = await prisma.artistProfile.findUnique({ where: { userId }, select: { name: true } });
-  return profile?.name || fallback || "Artist";
+  return profile?.name || null;
 }
 
 export async function createTopicPost(slug: string, viewer: CommunityViewer, body: Record<string, unknown>) {
@@ -410,7 +419,7 @@ export async function createTopicPost(slug: string, viewer: CommunityViewer, bod
   if (block) throw new CommunityError(block === "unauthorized" ? 401 : 403, block);
   const identity = communityAuthorIdentity(
     viewer,
-    viewer.userId ? await authorName(viewer.userId) : null,
+    viewer.userId ? await authorName(viewer.userId, viewer.role) : null,
   );
   if (!identity) throw new CommunityError(401, "unauthorized");
   const actorId = identity.authorId;
@@ -419,7 +428,7 @@ export async function createTopicPost(slug: string, viewer: CommunityViewer, bod
     ? "ANNOUNCEMENT"
     : artistPostKind(body.kind);
   if (!kind) throw new CommunityError(400, "invalid post type");
-  if (!adminOnly && viewer.role !== "artist") throw new CommunityError(403, "artists only");
+  if (!adminOnly && viewer.role !== "artist" && viewer.role !== "curator") throw new CommunityError(403, "artists only");
   const limit = communityWriteLimit(actorId, "post");
   if (!limit.allowed) throw new CommunityError(429, "too many requests");
   const title = sanitizeCommunityText(body.title, 160);
@@ -439,7 +448,7 @@ export async function createTopicPost(slug: string, viewer: CommunityViewer, bod
       topicId: topic.id,
       authorId: actorId,
       authorName: identity.authorName,
-      authorRole: viewer.role === "gallery" ? "gallery" : "artist",
+      authorRole: communityAuthorRole(viewer.role),
       category: "general",
       kind,
       title,
@@ -529,10 +538,13 @@ export async function commentOnPost(postId: string, viewer: CommunityViewer, bod
   const profile = viewer.userId
     ? await prisma.artistProfile.findUnique({ where: { userId: viewer.userId }, select: { name: true } })
     : null;
-  const gallery = viewer.userId && !profile
+  const gallery = viewer.role === "gallery" && viewer.userId
     ? await prisma.galleryProfile.findUnique({ where: { userId: viewer.userId }, select: { name: true } })
     : null;
-  const identity = communityAuthorIdentity(viewer, profile?.name || gallery?.name || "Member");
+  const curator = viewer.role === "curator" && viewer.userId
+    ? await prisma.curatorProfile.findUnique({ where: { userId: viewer.userId }, select: { name: true } })
+    : null;
+  const identity = communityAuthorIdentity(viewer, profile?.name || gallery?.name || curator?.name);
   if (!identity) throw new CommunityError(401, "unauthorized");
   const actorId = identity.authorId;
   const limit = communityWriteLimit(actorId, "comment");
@@ -551,7 +563,7 @@ export async function commentOnPost(postId: string, viewer: CommunityViewer, bod
       parentId,
       authorId: actorId,
       authorName: identity.authorName,
-      authorRole: viewer.role === "gallery" ? "gallery" : "artist",
+      authorRole: communityAuthorRole(viewer.role),
       content,
     },
   });

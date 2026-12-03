@@ -42,9 +42,12 @@ export async function DELETE(req: NextRequest) {
   const { listId, artistId } = await req.json().catch(() => ({}));
   if (!listId || !artistId) return NextResponse.json({ error: "missing fields" }, { status: 400 });
 
+  const list = await prisma.curatorList.findFirst({ where: { id: listId, curatorId: profile.id }, select: { id: true } });
+  if (!list) return NextResponse.json({ error: "list not found" }, { status: 404 });
+
   const artistProfile = await prisma.artistProfile.findUnique({ where: { artistId }, select: { id: true } });
   if (!artistProfile) return NextResponse.json({ ok: true });
 
-  await prisma.curatorListItem.deleteMany({ where: { listId, artistId: artistProfile.id } });
+  await prisma.curatorListItem.deleteMany({ where: { listId: list.id, artistId: artistProfile.id } });
   return NextResponse.json({ ok: true });
 }

@@ -14,6 +14,40 @@ const ADMIN_LOGIN = "/admin/login";
 // and strict redirect here can lock users out of the login screen.
 const AUTH_PATHS = ["/login", "/forgot-password", "/reset-password"];
 
+async function previewDigest(password: string) {
+  const data = new TextEncoder().encode(`rob-preview:${password}`);
+  const buf = await crypto.subtle.digest("SHA-256", data);
+  return [...new Uint8Array(buf)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
+async function previewAccessResponse(req: NextRequest): Promise<NextResponse | null> {
+  const password = process.env.PREVIEW_ACCESS_PASSWORD || "";
+  if (!password) {
+    return new NextResponse("Preview access is not configured.", { status: 401 });
+  }
+  const expected = await previewDigest(password);
+  if (req.cookies.get("rob_preview_ok")?.value === expected) return null;
+  if (req.method === "POST") {
+    const form = await req.formData().catch(() => null);
+    if (form?.get("password") === password) {
+      const response = NextResponse.redirect(req.nextUrl, 303);
+      response.cookies.set("rob_preview_ok", expected, {
+        httpOnly: true,
+        secure: true,
+        sameSite: "lax",
+        path: "/",
+        maxAge: 60 * 60 * 24 * 7,
+      });
+      return response;
+    }
+  }
+  if (req.nextUrl.pathname.startsWith("/api/")) {
+    return NextResponse.json({ error: "preview authentication required" }, { status: 401 });
+  }
+  const html = `<!doctype html><html><head><meta name="robots" content="noindex,nofollow"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ROB preview</title></head><body style="margin:0;background:#F7F6F2;color:#181818;font-family:Georgia,serif"><main style="max-width:420px;margin:12vh auto;padding:24px"><p style="letter-spacing:.14em;text-transform:uppercase;font:12px sans-serif">ROB preview</p><h1 style="font-weight:400;font-size:42px;margin:12px 0">This preview is private.</h1><form method="post"><input name="password" type="password" required autocomplete="current-password" style="width:100%;box-sizing:border-box;border:1px solid #DAD6CE;background:#fff;padding:12px;font:16px sans-serif"><button style="margin-top:12px;border:0;background:#181818;color:#F7F6F2;padding:12px 16px;font:12px sans-serif;letter-spacing:.08em;text-transform:uppercase">Enter</button></form></main></body></html>`;
+  return new NextResponse(html, { status: 401, headers: { "content-type": "text/html; charset=utf-8" } });
+}
+
 function applySecurityHeaders(res: NextResponse, isProduction: boolean, allowFraming = false) {
   if (allowFraming) {
     // Embed widget pages must be iframe-able from any site.
@@ -31,6 +65,9 @@ function applySecurityHeaders(res: NextResponse, isProduction: boolean, allowFra
       "Strict-Transport-Security",
       "max-age=31536000; includeSubDomains; preload"
     );
+  }
+  if (process.env.VERCEL_ENV === "preview") {
+    res.headers.set("X-Robots-Tag", "noindex, nofollow");
   }
   return res;
 }
@@ -59,9 +96,13 @@ function forwardHeaders(req: NextRequest, locale: HistoryLocale | null, path: st
   return requestHeaders;
 }
 
-export function middleware(req: NextRequest) {
+export async function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
   const isProduction = process.env.NODE_ENV === "production";
+  if (process.env.VERCEL_ENV === "preview") {
+    const blocked = await previewAccessResponse(req);
+    if (blocked) return applySecurityHeaders(blocked, isProduction);
+  }
   const { locale, path } = splitLocalePath(pathname);
 
   const artistPath = path.match(/^\/artists\/([^/]+)$/);
@@ -144,5 +185,5 @@ export function middleware(req: NextRequest) {
 
 export const config = {
   // Skip middleware for static assets (files with extensions), Next internals, and API routes.
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|.*\\..*|\\.well-known/workflow|api/).*)"],
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|.*\\..*|\\.well-known/workflow).*)"],
 };

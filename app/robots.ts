@@ -37,6 +37,9 @@ export function googleRobotsBlocks(urlPath: string, disallow: readonly string[],
 }
 
 export default function robots(): MetadataRoute.Robots {
+  if (process.env.VERCEL_ENV === "preview") {
+    return { rules: [{ userAgent: "*", disallow: "/" }] };
+  }
   const privatePaths = [...NOINDEX_PATHS, ...PROTECTED_PREFIXES];
   return {
     rules: [

@@ -1,6 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { releasedImageUrl } from "@/lib/artworkStorage";
-import { slugifyTopic, canReadSubmission, communityAuthorIdentity, communityWriteLimit, sanitizeCommunityText } from "@/lib/community/policy";
+import { slugifyTopic, canReadSubmission, communityAuthorIdentity, communityAuthorRole, communityWriteLimit, sanitizeCommunityText } from "@/lib/community/policy";
 import type { CommunityViewer } from "@/lib/community/policy";
 import { CommunityError } from "@/lib/community/service";
 import {
@@ -304,6 +304,19 @@ export async function deleteBoard(viewer: CommunityViewer, id: string) {
   await prisma.communityBoard.delete({ where: { id } });
 }
 
+async function boardAuthorName(userId: string, role: CommunityViewer["role"]) {
+  if (role === "curator") {
+    const profile = await prisma.curatorProfile.findUnique({ where: { userId }, select: { name: true } });
+    return profile?.name || null;
+  }
+  if (role === "gallery") {
+    const profile = await prisma.galleryProfile.findUnique({ where: { userId }, select: { name: true } });
+    return profile?.name || null;
+  }
+  const profile = await prisma.artistProfile.findUnique({ where: { userId }, select: { name: true } });
+  return profile?.name || null;
+}
+
 export async function createBoardPost(viewer: CommunityViewer, boardId: string, input: Record<string, unknown>) {
   const rows = await allRows();
   const block = boardWriteBlock(boardId, rows.map(asNode), viewer);
@@ -320,10 +333,8 @@ export async function createBoardPost(viewer: CommunityViewer, boardId: string, 
   const title = sanitizeCommunityText(input.title, 160);
   const content = sanitizeCommunityText(input.content, 8000);
   if (!title || !content) throw new CommunityError(400, "title and content are required");
-  const profile = viewer.userId
-    ? await prisma.artistProfile.findUnique({ where: { userId: viewer.userId }, select: { name: true } })
-    : null;
-  const identity = communityAuthorIdentity(viewer, profile?.name);
+  const named = viewer.userId ? await boardAuthorName(viewer.userId, viewer.role) : null;
+  const identity = communityAuthorIdentity(viewer, named);
   if (!identity) throw new CommunityError(401, "unauthorized");
   return prisma.communityPost.create({
     data: {
@@ -331,7 +342,7 @@ export async function createBoardPost(viewer: CommunityViewer, boardId: string, 
       topicId: board.topicId,
       authorId: identity.authorId,
       authorName: identity.authorName,
-      authorRole: viewer.role === "gallery" ? "gallery" : "artist",
+      authorRole: communityAuthorRole(viewer.role),
       category: "general",
       kind: board.boardType === "ANNOUNCEMENT" ? "ANNOUNCEMENT" : "DISCUSSION",
       title,

@@ -4,6 +4,7 @@ import React, { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import TopBar from "@/app/components/TopBar";
+import CuratorSaveArtist from "@/app/components/curator/CuratorSaveArtist";
 import { useLanguage } from "@/lib/useLanguage";
 import { LANGUAGE_NAMES, type SupportedLang } from "@/lib/translateApi";
 import { F } from "@/lib/design";
@@ -418,6 +419,7 @@ export default function PublicArtistPage() {
                   <Chip>🌍 {profile?.country || "-"}</Chip>
                   <Chip tone="soft">ID: {profile?.userId}</Chip>
                 </div>
+                {profile?.artistId ? <CuratorSaveArtist artistId={profile.artistId} storedId={profile.id} /> : null}
               </div>
 
               <Chip tone="dark">ARTIST</Chip>

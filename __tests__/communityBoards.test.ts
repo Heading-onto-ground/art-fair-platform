@@ -32,6 +32,10 @@ describe("community boards", () => {
     expect(boardWriteBlock("notice", boards, { isAdmin: true })).toBeNull();
     expect(boardWriteBlock("group", boards, { isAdmin: true })).toBe("group");
     expect(boardWriteBlock("talk", boards, { role: "artist", userId: "a" })).toBeNull();
+    expect(boardWriteBlock("talk", boards, { role: "curator", userId: "c" })).toBe("forbidden");
+    const publicTalk = boards.map((board) => board.id === "talk" ? { ...board, visibility: "PUBLIC" as const } : board);
+    expect(boardWriteBlock("talk", publicTalk, { role: "curator", userId: "c" })).toBeNull();
+    expect(boardWriteBlock("talk", publicTalk, { role: "gallery", userId: "g" })).toBe("artists only");
   });
 
   it("rejects a cycle, a self parent, and a parent that cannot hold children", () => {

@@ -7,6 +7,7 @@ import {
   communityWriteLimit,
   completionRate,
   communityAuthorIdentity,
+  communityAuthorRole,
   discussBlock,
   duplicateArtworkSubmission,
   nextTopicRejoinRate,
@@ -46,6 +47,11 @@ describe("community topic policy", () => {
   it("lets a signed-in artist discuss an open topic without joining", () => {
     expect(discussBlock(openTopic, artist)).toBeNull();
     expect(discussBlock({ status: "DISCUSSION", visibility: "ARTISTS" }, artist)).toBeNull();
+    expect(discussBlock(openTopic, { userId: "c1", role: "curator" })).toBeNull();
+    expect(discussBlock({ status: "OPEN", visibility: "ARTISTS" }, { userId: "c1", role: "curator" })).toBe("forbidden");
+    expect(submissionBlock({ status: "SUBMISSION", visibility: "PUBLIC" }, { userId: "c1", role: "curator" }, new Date("2026-12-02T00:00:00Z"))).toBe("artists only");
+    expect(communityAuthorRole("curator")).toBe("curator");
+    expect(communityAuthorIdentity({ userId: "c1", role: "curator" }, "Curator Kim")?.authorName).toBe("Curator Kim");
     expect(discussBlock(openTopic, { userId: "g1", role: "gallery" })).toBe("artists only");
     expect(discussBlock(openTopic, outsider)).toBe("unauthorized");
     expect(discussBlock({ status: "ARCHIVED", visibility: "PUBLIC" }, artist)).toBe("archived");

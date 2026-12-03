@@ -184,7 +184,7 @@ export function discussBlock(topic: TopicAccess, viewer: CommunityViewer): strin
   if (!viewer.isAdmin && !canReadTopic(topic, viewer)) return viewer.userId ? "forbidden" : "unauthorized";
   if (viewer.isAdmin) return null;
   if (!viewer.userId) return "unauthorized";
-  if (viewer.role !== "artist") return "artists only";
+  if (viewer.role !== "artist" && viewer.role !== "curator") return "artists only";
   if (!ACTIVE_STATUSES.includes(topic.status)) return "read only";
   return null;
 }
@@ -353,13 +353,19 @@ export function artistPostKind(value: unknown): PostKind | null {
 }
 
 /** A signed-in member keeps their own id and name. ROB is only an admin with no member session. */
+export function communityAuthorRole(role: CommunityViewer["role"]): "artist" | "gallery" | "curator" {
+  if (role === "gallery" || role === "curator") return role;
+  return "artist";
+}
+
 export function communityAuthorIdentity(
   viewer: CommunityViewer,
   profileName?: string | null,
 ): { authorId: string; authorName: string } | null {
   if (viewer.userId) {
     const name = profileName?.trim();
-    return { authorId: viewer.userId, authorName: name || "Artist" };
+    const fallback = viewer.role === "curator" ? "Curator" : viewer.role === "gallery" ? "Gallery" : "Artist";
+    return { authorId: viewer.userId, authorName: name || fallback };
   }
   if (viewer.isAdmin) return { authorId: "admin", authorName: "ROB" };
   return null;

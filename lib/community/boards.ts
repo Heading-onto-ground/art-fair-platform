@@ -62,7 +62,7 @@ export function boardWriteBlock(id: string, boards: BoardNode[], viewer: Communi
   }
   if (viewer.isAdmin) return null;
   if (!viewer.userId) return "unauthorized";
-  if (viewer.role !== "artist") return "artists only";
+  if (viewer.role !== "artist" && viewer.role !== "curator") return "artists only";
   return null;
 }
 

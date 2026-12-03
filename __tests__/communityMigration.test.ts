@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 const sql = readFileSync(resolve(__dirname, "../prisma/sql/add-community-topics-v8.sql"), "utf8");
 const boardSql = readFileSync(resolve(__dirname, "../prisma/sql/add-community-boards-v8.sql"), "utf8");
 const notifySql = readFileSync(resolve(__dirname, "../prisma/sql/add-notify-community-preference.sql"), "utf8");
+const curatorListSql = readFileSync(resolve(__dirname, "../prisma/sql/set-curator-list-private-default.sql"), "utf8");
 
 describe("community schema migration", () => {
   it("only adds community structure and can be applied again", () => {
@@ -42,5 +43,14 @@ describe("community schema migration", () => {
     expect(notifySql).not.toMatch(/\bDROP\s+(TABLE|COLUMN)\b/i);
     expect(notifySql).not.toMatch(/\bUPDATE\b/i);
     expect(notifySql).not.toMatch(/\bDELETE\s+FROM\b/i);
+  });
+
+  it("makes new curator lists private without rewriting existing rows", () => {
+    expect(curatorListSql).toContain(`ALTER TABLE "CuratorList" ALTER COLUMN "isPublic" SET DEFAULT false`);
+    expect(curatorListSql).not.toMatch(/\bUPDATE\b/i);
+    expect(curatorListSql).not.toMatch(/\bDELETE\s+FROM\b/i);
+    const schema = readFileSync(resolve(__dirname, "../prisma/schema.prisma"), "utf8");
+    expect(schema).toMatch(/model CuratorList[\s\S]*isPublic\s+Boolean\s+@default\(false\)/);
+    expect(readFileSync(resolve(__dirname, "../app/api/curator/lists/route.ts"), "utf8")).toContain("isPublic === true");
   });
 });
