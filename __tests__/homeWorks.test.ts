@@ -63,12 +63,17 @@ describe("artwork discovery policy", () => {
     expect(view.indexOf('id="latest-works"')).toBeLessThan(view.indexOf('id="exhibitions"'));
     expect(view.indexOf('id="exhibitions"')).toBeLessThan(view.indexOf('id="community"'));
     expect(view.indexOf('id="community"')).toBeLessThan(view.indexOf('id="open-calls"'));
+    expect(view).not.toContain("<span>01</span>");
+    expect(view).not.toContain('id="advancement"');
     const nav = readFileSync(resolve(root, "app/components/ArtistBottomNav.tsx"), "utf8");
     const top = readFileSync(resolve(root, "app/components/TopBar.tsx"), "utf8");
     const directory = readFileSync(resolve(root, "app/discover/page.tsx"), "utf8");
     expect(nav).toContain('publicHref("/now")');
     expect(top).toContain('path: "/now", label: navText("Discover"');
-    expect(top).toContain('path: "/discover", label: navText("Artist directory"');
+    expect(top).toContain('path: "/community", label: navText("Community"');
+    expect(top).toContain('path: "/open-calls", label: navText("Open Calls"');
+    expect(top).not.toContain("navCopy.navExplore");
+    expect(top).not.toContain("navCopy.navMore");
     expect(directory).toContain("exhibitions.length");
     expect(feed).not.toContain("exhibitions.length");
   });

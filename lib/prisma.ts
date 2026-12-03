@@ -1,4 +1,7 @@
 import type { PrismaClient as PrismaClientType } from "@prisma/client";
+import { assertPreviewDatabase } from "./previewDatabase";
+
+assertPreviewDatabase();
 
 const { PrismaClient } = require("@prisma/client");
 const { PrismaPg } = require("@prisma/adapter-pg");

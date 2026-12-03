@@ -385,6 +385,9 @@ export default function ArtistMePage() {
             <button type="button" onClick={() => setPanel(panel === "manage" ? null : "manage")} style={{ fontFamily: F, fontSize: 10, fontWeight: 500, letterSpacing: "0.1em", textTransform: "uppercase", color: "#8A8580", padding: "8px 16px", border: "1px solid #E8E3DB", background: "transparent", cursor: "pointer" }}>
               {lang === "ko" ? "내 관리" : "My account"}
             </button>
+            <button type="button" onClick={async () => { await fetch("/api/auth/logout", { method: "POST" }); router.push("/login"); }} style={{ fontFamily: F, fontSize: 10, fontWeight: 500, letterSpacing: "0.1em", textTransform: "uppercase", color: "#8A8580", padding: "8px 16px", border: "1px solid #E8E3DB", background: "transparent", cursor: "pointer" }}>
+              {lang === "ko" ? "로그아웃" : "Sign out"}
+            </button>
           </div>
         </div>
 

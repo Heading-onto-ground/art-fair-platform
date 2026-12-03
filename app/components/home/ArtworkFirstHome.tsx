@@ -5,21 +5,11 @@ import ArtistSearch from "@/app/components/home/ArtistSearch";
 import { artworkHomeCopy } from "@/lib/home/copy";
 import type { HomeCall, HomeDiscussion, HomeExhibition, HomeTopic, HomeWork } from "@/lib/home/loadArtworkHome";
 import { historyCopy, type HistoryLocale } from "@/lib/history/locale";
-import { homeCopy } from "@/lib/locale/homeCopy";
 import { pinnedPath } from "@/lib/history/requestLocale";
 import "./artwork-home.css";
 
-const dateLocale: Record<HistoryLocale, string> = {
-  en: "en",
-  ko: "ko-KR",
-  ja: "ja-JP",
-  "zh-Hans": "zh-CN",
-  "zh-Hant": "zh-TW",
-};
-
-function details(work: HomeWork, locale: HistoryLocale) {
-  const when = new Intl.DateTimeFormat(dateLocale[locale], { year: "numeric", month: "short", day: "numeric" }).format(new Date(work.createdAt));
-  return [work.title, work.medium, work.artistName, work.place, when].filter(Boolean).join(" · ");
+function details(work: HomeWork) {
+  return [work.title, work.artistName].filter(Boolean).join(" · ");
 }
 
 export default function ArtworkFirstHome({
@@ -41,7 +31,6 @@ export default function ArtworkFirstHome({
 }) {
   const copy = artworkHomeCopy(locale);
   const search = historyCopy(locale);
-  const advancement = homeCopy(locale);
   const href = (path: string) => pinnedPath(path);
 
   return (
@@ -49,10 +38,8 @@ export default function ArtworkFirstHome({
       <TopBar locale={locale} />
       <main className="af-wrap mobile-app-main">
         <header className="af-masthead">
-          <p className="af-kicker">{copy.kicker}</p>
           <h1>ROB.</h1>
           <p className="af-role">Role of Bridge</p>
-          <p>{copy.masthead}</p>
         </header>
 
         <ArtistSearch
@@ -64,7 +51,7 @@ export default function ArtworkFirstHome({
 
         <section className="af-section" aria-labelledby="latest-works">
           <div className="af-section-head">
-            <h2 id="latest-works"><span>01</span>{copy.latest}</h2>
+            <h2 id="latest-works">{copy.latest}</h2>
             <Link href={href("/now")}>{copy.viewAll} →</Link>
           </div>
           {hero ? (
@@ -74,14 +61,14 @@ export default function ArtworkFirstHome({
                   {/* Plain img keeps the file's own ratio. next/image would box or crop it, so the no-img warning stays. */}
                   <img src={`/api/public-artwork/${hero.id}/image`} alt={hero.title || hero.artistName} />
                 </Link>
-                <p className="af-meta">{details(hero, locale)}</p>
+                <p className="af-meta">{details(hero)}</p>
               </article>
               {rest[0] ? (
                 <article className="af-companion">
                   <Link href={href(`/artists/${rest[0].artistPublicId}`)}>
                     <img src={`/api/public-artwork/${rest[0].id}/image`} alt={rest[0].title || rest[0].artistName} />
                   </Link>
-                  <p className="af-meta">{details(rest[0], locale)}</p>
+                  <p className="af-meta">{details(rest[0])}</p>
                 </article>
               ) : null}
               {rest.length > 1 ? (
@@ -91,7 +78,7 @@ export default function ArtworkFirstHome({
                       <Link href={href(`/artists/${work.artistPublicId}`)}>
                         <img src={`/api/public-artwork/${work.id}/image`} alt={work.title || work.artistName} />
                       </Link>
-                      <p className="af-meta">{details(work, locale)}</p>
+                      <p className="af-meta">{details(work)}</p>
                     </article>
                   ))}
                 </div>
@@ -104,7 +91,7 @@ export default function ArtworkFirstHome({
 
         <section className="af-section" aria-labelledby="exhibitions">
           <div className="af-section-head">
-            <h2 id="exhibitions"><span>02</span>{copy.exhibitions}</h2>
+            <h2 id="exhibitions">{copy.exhibitions}</h2>
             <Link href={href("/history/explore")}>{copy.explore} →</Link>
           </div>
           {exhibitions.length > 0 ? (
@@ -121,7 +108,7 @@ export default function ArtworkFirstHome({
 
         <section className={topics.length > 0 ? "af-section af-live" : "af-section"} aria-labelledby="community">
           <div className="af-section-head">
-            <h2 id="community"><span>03</span>{copy.community}</h2>
+            <h2 id="community">{copy.community}</h2>
             <Link href="/community">{copy.viewAll} →</Link>
           </div>
           {topics.length > 0 || discussions.length > 0 ? (
@@ -143,7 +130,7 @@ export default function ArtworkFirstHome({
 
         <section className="af-section" aria-labelledby="open-calls">
           <div className="af-section-head">
-            <h2 id="open-calls"><span>04</span>{copy.openCalls}</h2>
+            <h2 id="open-calls">{copy.openCalls}</h2>
             <Link href={href("/open-calls")}>{copy.viewAll} →</Link>
           </div>
           {calls.length > 0 ? (
@@ -158,18 +145,6 @@ export default function ArtworkFirstHome({
           ) : null}
         </section>
 
-        <section className="af-section" aria-labelledby="advancement">
-          <div className="af-section-head">
-            <h2 id="advancement"><span>05</span>{copy.advancement}</h2>
-          </div>
-          <ul className="af-steps">
-            <li>{advancement.stepPortfolio}</li>
-            <li>{advancement.stepPractice}</li>
-            <li>{advancement.stepGalleries}</li>
-            <li>{advancement.stepApplication}</li>
-          </ul>
-          <p className="af-note">{advancement.pilotNote}</p>
-        </section>
       </main>
       <ArtistBottomNav lang={locale} activeTab="home" />
     </div>

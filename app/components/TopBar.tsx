@@ -30,7 +30,6 @@ type Notification = {
 };
 
 type NavItem = { path: string; label: string };
-type NavEntry = NavItem | { label: string; items: NavItem[] };
 
 const ME_CACHE_KEY = "afp_topbar_me_v1";
 const ME_CACHE_TTL_MS = 30_000;
@@ -95,12 +94,6 @@ export default function TopBar({ hideOnMobile = false, locale }: { hideOnMobile?
   const navCopy = homeCopy(isProductionLocale(lang) ? lang : "en");
   const navText = (en: string, ko: string, ja = en, hans = en, hant = en) =>
     lang === "ko" ? ko : lang === "ja" ? ja : lang === "zh-Hans" ? hans : lang === "zh-Hant" ? hant : en;
-  const legacyLinks = [
-    { path: "/now", label: navCopy.navNow },
-    { path: "/guide", label: navCopy.navGuide },
-    { path: "/contact", label: navCopy.navContact },
-    { path: "/community", label: navCopy.navCommunity },
-  ];
   function chooseLanguage(next: string) {
     setLang(next as Language);
   }
@@ -113,7 +106,6 @@ export default function TopBar({ hideOnMobile = false, locale }: { hideOnMobile?
 
   // Mobile menu state
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [mobileOpenGroup, setMobileOpenGroup] = useState<string | null>(null);
 
   useEffect(() => {
     setMounted(true);
@@ -184,7 +176,6 @@ export default function TopBar({ hideOnMobile = false, locale }: { hideOnMobile?
 
   function navigate(path: string) {
     setMobileMenuOpen(false);
-    setMobileOpenGroup(null);
     router.push(publicHref(path));
   }
 
@@ -194,85 +185,15 @@ export default function TopBar({ hideOnMobile = false, locale }: { hideOnMobile?
     lang === "ko" ? ko : lang === "ja" ? ja : lang === "fr" ? fr : en;
   const { toastOpen, dismissToast, unreadCount: supportUnread } = useUserSupportAlerts(!!session);
 
-  // ── Grouped nav entries ──────────────────────────────────────────────────
-  const artistNav = useMemo((): NavEntry[] => [
-    { path: "/", label: navText("Search", "검색", "検索", "搜索", "搜尋") },
+  const primaryNav = useMemo((): NavItem[] => [
     { path: "/now", label: navText("Discover", "발견", "発見", "发现", "發現") },
-    { path: "/explore", label: navText("Explore", "탐색", "探索", "探索", "探索") },
-    { path: "/artist/me", label: navText("Profile", "프로필", "プロフィール", "资料", "資料") },
-    {
-      label: navText("More", "더 보기", "もっと見る", "更多", "更多"),
-      items: [
-        { path: "/now", label: navText("Now", "지금", "いま", "现在", "現在") },
-        { path: "/discover", label: navText("Artist directory", "작가 디렉터리", "作家ディレクトリ", "艺术家目录", "藝術家目錄") },
-        { path: "/exhibitions/new", label: navText("Add activity", "활동 기록", "活動を記録", "添加活动", "新增活動") },
-        { path: "/artist/ritual", label: navText("Ritual", "리추얼", "リチュアル", "仪式", "儀式") },
-        { path: "/open-calls", label: t("nav_open_calls", lang) },
-        { path: "/artists", label: t("nav_artists", lang) },
-        { path: "/galleries", label: t("nav_galleries", lang) },
-        { path: "/curators", label: navText("Curators", "큐레이터", "キュレーター", "策展人", "策展人") },
-        { path: "/guide?role=artist", label: navText("Guide", "가이드", "ガイド", "指南", "指南") },
-        { path: "/support", label: navText("Support", "고객 지원", "サポート", "支持", "支援") },
-        { path: "/community", label: t("nav_community", lang) },
-        { path: "/contact", label: navText("Contact", "문의", "お問い合わせ", "联系", "聯絡") },
-      ],
-    },
-    { path: "/about", label: navText("About", "소개", "紹介", "关于", "關於") },
+    { path: "/community", label: navText("Community", "커뮤니티", "コミュニティ", "社区", "社群") },
+    { path: "/open-calls", label: navText("Open Calls", "오픈콜", "オープンコール", "开放征集", "開放徵件") },
   ], [lang]);
-
-  const galleryNav = useMemo((): NavEntry[] => [
-    { path: "/gallery/me", label: t("nav_my_page", lang) },
-    { path: "/gallery", label: t("nav_my_calls", lang) },
-    { path: "/guide?role=gallery", label: navText("Guide", "가이드", "ガイド", "指南", "指南") },
-    { path: "/artists", label: t("nav_artists", lang) },
-    { path: "/support", label: navText("Support", "고객 지원", "サポート", "支持", "支援") },
-    {
-      label: navText("More", "더 보기", "もっと見る", "更多", "更多"),
-      items: [
-        { path: "/open-calls", label: t("nav_open_calls", lang) },
-        { path: "/explore", label: navText("Hashtags", "해시태그", "ハッシュタグ", "话题", "話題") },
-        { path: "/galleries", label: t("nav_galleries", lang) },
-        { path: "/community", label: t("nav_community", lang) },
-        { path: "/admin/outreach", label: t("nav_growth", lang) },
-        { path: "/contact", label: navText("Contact", "문의", "お問い合わせ", "联系", "聯絡") },
-      ],
-    },
-    { path: "/about", label: navText("About", "소개", "紹介", "关于", "關於") },
-  ], [lang]);
-
-  const curatorNav = useMemo((): NavEntry[] => [
-    { path: "/curator", label: t("nav_my_page", lang) },
-    { path: "/guide?role=curator", label: navText("Guide", "가이드", "ガイド", "指南", "指南") },
-    { path: "/artists", label: t("nav_artists", lang) },
-    { path: "/explore", label: navText("Hashtags", "해시태그", "ハッシュタグ", "话题", "話題") },
-    { path: "/open-calls", label: t("nav_open_calls", lang) },
-    { path: "/support", label: navText("Support", "고객 지원", "サポート", "支持", "支援") },
-    {
-      label: navText("More", "더 보기", "もっと見る", "更多", "更多"),
-      items: [
-        { path: "/galleries", label: t("nav_galleries", lang) },
-        { path: "/curators", label: navText("Curators", "큐레이터", "キュレーター", "策展人", "策展人") },
-        { path: "/community", label: t("nav_community", lang) },
-        { path: "/contact", label: navText("Contact", "문의", "お問い合わせ", "联系", "聯絡") },
-      ],
-    },
-    { path: "/about", label: navText("About", "소개", "紹介", "关于", "關於") },
-  ], [lang]);
-
-  const navEntries = useMemo(
-    () => session?.role === "artist" ? artistNav : session?.role === "gallery" ? galleryNav : session?.role === "curator" ? curatorNav : [],
-    [session?.role, artistNav, galleryNav, curatorNav]
-  );
+  const profilePath = session?.role === "gallery" ? "/gallery/me" : session?.role === "curator" ? "/curator" : "/artist/me";
 
   // All flat nav paths for prefetching
-  const allNavPaths = useMemo(() => {
-    const paths: string[] = [];
-    for (const entry of navEntries) {
-      if ("path" in entry) paths.push(entry.path);
-      else entry.items.forEach((i) => paths.push(i.path));
-    }
-    return paths;
-  }, [navEntries]);
+  const allNavPaths = useMemo(() => primaryNav.map((item) => item.path), [primaryNav]);
 
   useEffect(() => {
     for (const p of allNavPaths) router.prefetch(p);
@@ -306,25 +227,15 @@ export default function TopBar({ hideOnMobile = false, locale }: { hideOnMobile?
         <nav className="desktop-nav" style={{ display: "flex", gap: 0, alignItems: "center" }}>
           {session ? (
             <>
-              {navEntries.map((entry) =>
-                "path" in entry ? (
-                  <NavBtn
-                    key={entry.path}
-                    onClick={() => router.push(publicHref(entry.path))}
-                    active={isActive(entry.path)}
-                  >
-                    {entry.label}
-                  </NavBtn>
-                ) : (
-                  <NavDropdown
-                    key={entry.label}
-                    label={entry.label}
-                    items={entry.items}
-                    onNavigate={(path) => router.push(publicHref(path))}
-                    isActive={entry.items.some((i) => isActive(i.path))}
-                  />
-                )
-              )}
+              {primaryNav.map((item) => (
+                <NavBtn
+                  key={item.path}
+                  onClick={() => router.push(publicHref(item.path))}
+                  active={isActive(item.path)}
+                >
+                  {item.label}
+                </NavBtn>
+              ))}
 
               {/* Admin support messages */}
               <button
@@ -369,60 +280,35 @@ export default function TopBar({ hideOnMobile = false, locale }: { hideOnMobile?
               {/* Notification bell */}
               <NotificationsBell />
 
-              <div style={{ width: 1, height: 20, background: "#E8E3DB", margin: "0 16px" }} />
-
-              <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-                <select
-                  value={lang}
-                  onChange={(e) => chooseLanguage(e.target.value)}
-                  style={{ padding: "4px 8px", border: "1px solid #E8E3DB", background: "transparent", color: "#8A8580", fontFamily: F, fontSize: 9, fontWeight: 500, cursor: "pointer", outline: "none", minWidth: 108 }}
-                >
-                  {getAvailableLanguages().map((l) => (
-                    <option key={l.code} value={l.code}>{l.name}</option>
-                  ))}
-                </select>
-                <span style={{ fontFamily: F, fontSize: 10, fontWeight: 500, letterSpacing: "0.08em", textTransform: "uppercase", color: "#8A8580" }}>
-                  {session.role === "artist" ? t("artist", lang) : session.role === "curator" ? t("curator", lang) : t("gallery", lang)}
-                </span>
-                <button onClick={logout} style={{ padding: "8px 18px", border: "1px solid #E8E3DB", background: "transparent", color: "#4A4A4A", fontFamily: F, fontSize: 10, fontWeight: 500, letterSpacing: "0.08em", textTransform: "uppercase", cursor: "pointer" }}
-                  onMouseEnter={(e) => { e.currentTarget.style.borderColor = "#1A1A1A"; e.currentTarget.style.color = "#1A1A1A"; }}
-                  onMouseLeave={(e) => { e.currentTarget.style.borderColor = "#E8E3DB"; e.currentTarget.style.color = "#4A4A4A"; }}>
-                  {t("nav_logout", lang)}
-                </button>
-              </div>
+              <button
+                type="button"
+                aria-label={navText("Profile", "프로필", "プロフィール", "资料", "資料")}
+                onClick={() => router.push(publicHref(profilePath))}
+                style={{ background: "none", border: "none", cursor: "pointer", padding: "8px 10px", color: "#1A1A1A" }}
+              >
+                <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.4">
+                  <circle cx="8" cy="5.5" r="2.2" />
+                  <path d="M3.2 13.2c.8-2.2 2.6-3.3 4.8-3.3s4 1.1 4.8 3.3" />
+                </svg>
+              </button>
             </>
           ) : (
             <>
               <select
+                aria-label={navText("Language", "언어", "言語", "语言", "語言")}
                 value={lang}
                 onChange={(e) => chooseLanguage(e.target.value)}
-                style={{ padding: "4px 8px", border: "1px solid #E8E3DB", background: "transparent", color: "#8A8580", fontFamily: F, fontSize: 9, fontWeight: 500, cursor: "pointer", outline: "none", marginRight: 12, minWidth: 108 }}
+                style={{ width: 42, padding: "4px 0", border: "none", background: "transparent", color: "#1A1A1A", fontFamily: F, fontSize: 11, fontWeight: 500, cursor: "pointer", outline: "none" }}
               >
                 {getAvailableLanguages().map((l) => (
-                  <option key={l.code} value={l.code}>{l.name}</option>
+                  <option key={l.code} value={l.code}>{l.code === "zh-Hans" ? "简" : l.code === "zh-Hant" ? "繁" : l.code.slice(0, 2).toUpperCase()}</option>
                 ))}
               </select>
-              <button onClick={() => router.push(publicHref("/now"))} style={{ padding: "8px 12px", border: "none", background: "transparent", color: "#4A4A4A", fontFamily: F, fontSize: 10, fontWeight: 500, letterSpacing: "0.08em", textTransform: "uppercase", cursor: "pointer", marginRight: 8 }}>
-                {navText("Discover", "발견", "発見", "发现", "發現")}
-              </button>
-              <button onClick={() => router.push(publicHref("/history/explore"))} style={{ padding: "8px 12px", border: "none", background: "transparent", color: "#4A4A4A", fontFamily: F, fontSize: 10, fontWeight: 500, letterSpacing: "0.08em", textTransform: "uppercase", cursor: "pointer", marginRight: 8 }}>
-                {navCopy.navExplore}
-              </button>
-              <button onClick={() => router.push(publicHref("/open-calls"))} style={{ padding: "8px 12px", border: "none", background: "transparent", color: "#4A4A4A", fontFamily: F, fontSize: 10, fontWeight: 500, letterSpacing: "0.08em", textTransform: "uppercase", cursor: "pointer", marginRight: 8 }}>
-                {navCopy.navOpportunities}
-              </button>
-              <button onClick={() => router.push(publicHref("/#for-artists"))} style={{ padding: "8px 12px", border: "none", background: "transparent", color: "#4A4A4A", fontFamily: F, fontSize: 10, fontWeight: 500, letterSpacing: "0.08em", textTransform: "uppercase", cursor: "pointer", marginRight: 8 }}>
-                {navCopy.navArtists}
-              </button>
-              <button onClick={() => router.push(publicHref("/about/why-rob"))} style={{ padding: "8px 12px", border: "none", background: "transparent", color: "#4A4A4A", fontFamily: F, fontSize: 10, fontWeight: 500, letterSpacing: "0.08em", textTransform: "uppercase", cursor: "pointer", marginRight: 8 }}>
-                {navCopy.navAbout}
-              </button>
-              <NavDropdown
-                label={navCopy.navMore}
-                items={legacyLinks}
-                onNavigate={(path) => router.push(publicHref(path))}
-                isActive={legacyLinks.some((item) => isActive(item.path))}
-              />
+              {primaryNav.map((item) => (
+                <button key={item.path} onClick={() => router.push(publicHref(item.path))} style={{ padding: "8px 12px", border: "none", background: "transparent", color: isActive(item.path) ? "#1A1A1A" : "#4A4A4A", fontFamily: F, fontSize: 10, fontWeight: 500, letterSpacing: "0.08em", textTransform: "uppercase", cursor: "pointer" }}>
+                  {item.label}
+                </button>
+              ))}
               <button onClick={() => router.push(publicHref("/login"))} style={{ padding: "10px 28px", border: "1px solid #1A1A1A", background: "transparent", color: "#1A1A1A", fontFamily: F, fontSize: 10, fontWeight: 500, letterSpacing: "0.1em", textTransform: "uppercase", cursor: "pointer" }}
                 onMouseEnter={(e) => { e.currentTarget.style.background = "#1A1A1A"; e.currentTarget.style.color = "#FDFBF7"; }}
                 onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; e.currentTarget.style.color = "#1A1A1A"; }}>
@@ -544,86 +430,30 @@ export default function TopBar({ hideOnMobile = false, locale }: { hideOnMobile?
               {mounted && country && <span style={{ marginLeft: 8, color: "#B0AAA2" }}>{country}</span>}
             </div>
 
-            {navEntries.map((entry) =>
-              "path" in entry ? (
-                <button
-                  key={entry.path}
-                  onClick={() => navigate(entry.path)}
-                  style={{
-                    display: "block",
-                    width: "100%",
-                    padding: "16px 24px",
-                    border: "none",
-                    borderLeft: isActive(entry.path) ? "3px solid #1A1A1A" : "3px solid transparent",
-                    background: "transparent",
-                    color: isActive(entry.path) ? "#1A1A1A" : "#4A4A4A",
-                    fontFamily: F,
-                    fontSize: 12,
-                    fontWeight: isActive(entry.path) ? 600 : 500,
-                    letterSpacing: "0.08em",
-                    textTransform: "uppercase",
-                    textAlign: "left",
-                    cursor: "pointer",
-                  }}
-                >
-                  {entry.label}
-                </button>
-              ) : (
-                <div key={entry.label}>
-                  <button
-                    onClick={() => setMobileOpenGroup(mobileOpenGroup === entry.label ? null : entry.label)}
-                    style={{
-                      display: "flex",
-                      justifyContent: "space-between",
-                      alignItems: "center",
-                      width: "100%",
-                      padding: "16px 24px",
-                      border: "none",
-                      borderLeft: entry.items.some((i) => isActive(i.path)) ? "3px solid #8B7355" : "3px solid transparent",
-                      background: "transparent",
-                      color: entry.items.some((i) => isActive(i.path)) ? "#8B7355" : "#4A4A4A",
-                      fontFamily: F,
-                      fontSize: 12,
-                      fontWeight: 500,
-                      letterSpacing: "0.08em",
-                      textTransform: "uppercase",
-                      textAlign: "left",
-                      cursor: "pointer",
-                    }}
-                  >
-                    {entry.label}
-                    <span style={{ fontSize: 9, color: "#B0AAA2" }}>{mobileOpenGroup === entry.label ? "▲" : "▼"}</span>
-                  </button>
-                  {mobileOpenGroup === entry.label && (
-                    <div style={{ borderTop: "1px solid #F0EBE3", background: "#FAF8F4" }}>
-                      {entry.items.map((item) => (
-                        <button
-                          key={item.path}
-                          onClick={() => navigate(item.path)}
-                          style={{
-                            display: "block",
-                            width: "100%",
-                            padding: "13px 36px",
-                            border: "none",
-                            background: isActive(item.path) ? "rgba(139,115,85,0.06)" : "transparent",
-                            color: isActive(item.path) ? "#8B7355" : "#6A6660",
-                            fontFamily: F,
-                            fontSize: 11,
-                            fontWeight: isActive(item.path) ? 600 : 400,
-                            letterSpacing: "0.08em",
-                            textTransform: "uppercase",
-                            textAlign: "left",
-                            cursor: "pointer",
-                          }}
-                        >
-                          {item.label}
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              )
-            )}
+            {primaryNav.map((item) => (
+              <button
+                key={item.path}
+                onClick={() => navigate(item.path)}
+                style={{
+                  display: "block",
+                  width: "100%",
+                  padding: "16px 24px",
+                  border: "none",
+                  borderLeft: isActive(item.path) ? "3px solid #1A1A1A" : "3px solid transparent",
+                  background: "transparent",
+                  color: isActive(item.path) ? "#1A1A1A" : "#4A4A4A",
+                  fontFamily: F,
+                  fontSize: 12,
+                  fontWeight: isActive(item.path) ? 600 : 500,
+                  letterSpacing: "0.08em",
+                  textTransform: "uppercase",
+                  textAlign: "left",
+                  cursor: "pointer",
+                }}
+              >
+                {item.label}
+              </button>
+            ))}
 
             {/* Logout */}
             <div style={{ borderTop: "1px solid #E8E3DB", padding: "8px 0" }}>
@@ -651,27 +481,8 @@ export default function TopBar({ hideOnMobile = false, locale }: { hideOnMobile?
           </div>
         ) : (
           <div style={{ padding: "16px 24px" }}>
-            <button onClick={() => navigate(publicHref("/now"))} style={{ width: "100%", padding: "12px", border: "1px solid #E8E3DB", background: "transparent", color: "#4A4A4A", fontFamily: F, fontSize: 10, fontWeight: 500, letterSpacing: "0.09em", textTransform: "uppercase", cursor: "pointer", marginBottom: 8 }}>
-              {navText("Discover", "발견", "発見", "发现", "發現")}
-            </button>
-            <button onClick={() => navigate(publicHref("/history/explore"))} style={{ width: "100%", padding: "12px", border: "1px solid #E8E3DB", background: "transparent", color: "#4A4A4A", fontFamily: F, fontSize: 10, fontWeight: 500, letterSpacing: "0.09em", textTransform: "uppercase", cursor: "pointer", marginBottom: 8 }}>
-              {navCopy.navExplore}
-            </button>
-            <button onClick={() => navigate(publicHref("/open-calls"))} style={{ width: "100%", padding: "12px", border: "1px solid #E8E3DB", background: "transparent", color: "#4A4A4A", fontFamily: F, fontSize: 10, fontWeight: 500, letterSpacing: "0.09em", textTransform: "uppercase", cursor: "pointer", marginBottom: 8 }}>
-              {navCopy.navOpportunities}
-            </button>
-            <button onClick={() => navigate(publicHref("/#for-artists"))} style={{ width: "100%", padding: "12px", border: "1px solid #E8E3DB", background: "transparent", color: "#4A4A4A", fontFamily: F, fontSize: 10, fontWeight: 500, letterSpacing: "0.09em", textTransform: "uppercase", cursor: "pointer", marginBottom: 8 }}>
-              {navCopy.navArtists}
-            </button>
-            <button onClick={() => navigate(publicHref("/about/why-rob"))} style={{ width: "100%", padding: "12px", border: "1px solid #E8E3DB", background: "transparent", color: "#4A4A4A", fontFamily: F, fontSize: 10, fontWeight: 500, letterSpacing: "0.09em", textTransform: "uppercase", cursor: "pointer", marginBottom: 8 }}>
-              {navCopy.navAbout}
-            </button>
-            {legacyLinks.map((item) => (
-              <button
-                key={item.path}
-                onClick={() => navigate(publicHref(item.path))}
-                style={{ width: "100%", padding: "12px", border: "none", background: "transparent", color: "#8A8580", fontFamily: F, fontSize: 10, fontWeight: 500, letterSpacing: "0.09em", textTransform: "uppercase", cursor: "pointer", marginBottom: 4 }}
-              >
+            {primaryNav.map((item) => (
+              <button key={item.path} onClick={() => navigate(publicHref(item.path))} style={{ width: "100%", padding: "12px", border: "1px solid #E8E3DB", background: "transparent", color: "#4A4A4A", fontFamily: F, fontSize: 10, fontWeight: 500, letterSpacing: "0.09em", textTransform: "uppercase", cursor: "pointer", marginBottom: 8 }}>
                 {item.label}
               </button>
             ))}
@@ -781,125 +592,5 @@ function NavBtn({ onClick, children, active }: { onClick: () => void; children: 
         }} />
       )}
     </button>
-  );
-}
-
-// ── NavDropdown ───────────────────────────────────────────────────────────
-function NavDropdown({
-  label,
-  items,
-  onNavigate,
-  isActive,
-}: {
-  label: string;
-  items: NavItem[];
-  onNavigate: (path: string) => void;
-  isActive: boolean;
-}) {
-  const [open, setOpen] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    function handleOutside(e: MouseEvent) {
-      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
-    }
-    function handleEsc(e: KeyboardEvent) { if (e.key === "Escape") setOpen(false); }
-    document.addEventListener("mousedown", handleOutside);
-    document.addEventListener("keydown", handleEsc);
-    return () => {
-      document.removeEventListener("mousedown", handleOutside);
-      document.removeEventListener("keydown", handleEsc);
-    };
-  }, []);
-
-  return (
-    <div
-      ref={ref}
-      style={{ position: "relative" }}
-      onMouseEnter={() => setOpen(true)}
-      onMouseLeave={() => setOpen(false)}
-    >
-      <button
-        onClick={() => setOpen(!open)}
-        aria-haspopup="true"
-        aria-expanded={open}
-        style={{
-          position: "relative",
-          padding: "8px 14px",
-          border: "none",
-          background: "transparent",
-          color: isActive ? "#8B7355" : open ? "#1A1A1A" : "#8A8580",
-          fontFamily: F,
-          fontSize: 10,
-          fontWeight: isActive ? 600 : 500,
-          letterSpacing: "0.08em",
-          textTransform: "uppercase",
-          cursor: "pointer",
-          transition: "color 0.2s ease",
-          display: "flex",
-          alignItems: "center",
-          gap: 4,
-        }}
-      >
-        {label}
-        <span style={{ fontSize: 7, opacity: 0.6, marginTop: 1 }}>{open ? "▲" : "▼"}</span>
-        {isActive && (
-          <span style={{
-            position: "absolute",
-            bottom: 2,
-            left: "50%",
-            transform: "translateX(-50%)",
-            width: 16,
-            height: 1,
-            background: "#8B7355",
-          }} />
-        )}
-      </button>
-
-      {open && (
-        <div
-          style={{
-            position: "absolute",
-            top: "100%",
-            left: "50%",
-            transform: "translateX(-50%)",
-            background: "#FDFBF7",
-            border: "1px solid #E8E3DB",
-            boxShadow: "0 8px 32px rgba(0,0,0,0.08)",
-            minWidth: 180,
-            zIndex: 100,
-            padding: "6px 0",
-          }}
-        >
-          {items.map((item) => (
-            <button
-              key={item.path}
-              onClick={() => { setOpen(false); onNavigate(item.path); }}
-              style={{
-                display: "block",
-                width: "100%",
-                padding: "10px 18px",
-                border: "none",
-                background: "transparent",
-                color: "#4A4A4A",
-                fontFamily: F,
-                fontSize: 10,
-                fontWeight: 500,
-                letterSpacing: "0.08em",
-                textTransform: "uppercase",
-                textAlign: "left",
-                cursor: "pointer",
-                transition: "background 0.15s",
-                whiteSpace: "nowrap",
-              }}
-              onMouseEnter={(e) => { e.currentTarget.style.background = "#F5F0E8"; e.currentTarget.style.color = "#1A1A1A"; }}
-              onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; e.currentTarget.style.color = "#4A4A4A"; }}
-            >
-              {item.label}
-            </button>
-          ))}
-        </div>
-      )}
-    </div>
   );
 }

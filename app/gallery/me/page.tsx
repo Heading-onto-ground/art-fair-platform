@@ -311,7 +311,12 @@ export default function GalleryMePage() {
               {session?.email}
             </p>
           </div>
-          <div style={{ padding: "8px 16px", border: "1px solid #1A1A1A", fontFamily: F, fontSize: 10, letterSpacing: "0.15em", textTransform: "uppercase", color: "#1A1A1A" }}>Gallery</div>
+          <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+            <button type="button" onClick={async () => { await fetch("/api/auth/logout", { method: "POST" }); router.push("/login"); }} style={{ padding: "8px 16px", border: "1px solid #E8E3DB", background: "transparent", fontFamily: F, fontSize: 10, letterSpacing: "0.15em", textTransform: "uppercase", color: "#8A8580", cursor: "pointer" }}>
+              Sign out
+            </button>
+            <div style={{ padding: "8px 16px", border: "1px solid #1A1A1A", fontFamily: F, fontSize: 10, letterSpacing: "0.15em", textTransform: "uppercase", color: "#1A1A1A" }}>Gallery</div>
+          </div>
         </div>
 
         {loading ? (
