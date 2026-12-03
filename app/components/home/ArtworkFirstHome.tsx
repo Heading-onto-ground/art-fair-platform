@@ -1,10 +1,9 @@
 import Link from "next/link";
 import TopBar from "@/app/components/TopBar";
 import ArtistBottomNav from "@/app/components/ArtistBottomNav";
-import ArtistSearch from "@/app/components/home/ArtistSearch";
 import { artworkHomeCopy } from "@/lib/home/copy";
 import type { HomeCall, HomeDiscussion, HomeExhibition, HomeTopic, HomeWork } from "@/lib/home/loadArtworkHome";
-import { historyCopy, type HistoryLocale } from "@/lib/history/locale";
+import type { HistoryLocale } from "@/lib/history/locale";
 import { pinnedPath } from "@/lib/history/requestLocale";
 import "./artwork-home.css";
 
@@ -30,25 +29,12 @@ export default function ArtworkFirstHome({
   calls: HomeCall[];
 }) {
   const copy = artworkHomeCopy(locale);
-  const search = historyCopy(locale);
   const href = (path: string) => pinnedPath(path);
 
   return (
     <div className="af-page">
       <TopBar locale={locale} />
       <main className="af-wrap mobile-app-main">
-        <header className="af-masthead">
-          <h1>ROB.</h1>
-          <p className="af-role">Role of Bridge</p>
-        </header>
-
-        <ArtistSearch
-          label={search.searchLabel}
-          placeholder={search.searchPlaceholder}
-          empty={search.searchEmpty}
-          unavailable={search.searchError}
-        />
-
         <section className="af-section" aria-labelledby="latest-works">
           <div className="af-section-head">
             <h2 id="latest-works">{copy.latest}</h2>
@@ -89,23 +75,6 @@ export default function ArtworkFirstHome({
           )}
         </section>
 
-        <section className="af-section" aria-labelledby="exhibitions">
-          <div className="af-section-head">
-            <h2 id="exhibitions">{copy.exhibitions}</h2>
-            <Link href={href("/history/explore")}>{copy.explore} →</Link>
-          </div>
-          {exhibitions.length > 0 ? (
-            <div className="af-records">
-              {exhibitions.map((exhibition) => (
-                <Link key={`${exhibition.title}-${exhibition.year ?? "year"}`} className="af-record" href={href("/history/explore")}>
-                  <strong>{exhibition.title}</strong>
-                  <span>{[exhibition.year, exhibition.place].filter(Boolean).join(" · ")}</span>
-                </Link>
-              ))}
-            </div>
-          ) : null}
-        </section>
-
         <section className={topics.length > 0 ? "af-section af-live" : "af-section"} aria-labelledby="community">
           <div className="af-section-head">
             <h2 id="community">{copy.community}</h2>
@@ -139,6 +108,23 @@ export default function ArtworkFirstHome({
                 <Link key={call.id} className="af-record" href={href("/open-calls")}>
                   <strong>{call.title}</strong>
                   <span>{[call.organizerName, call.place].filter(Boolean).join(" · ")}</span>
+                </Link>
+              ))}
+            </div>
+          ) : null}
+        </section>
+
+        <section className="af-section af-quiet" aria-labelledby="exhibitions">
+          <div className="af-section-head">
+            <h2 id="exhibitions">{copy.exhibitions}</h2>
+            <Link href={href("/history/explore")}>{copy.viewAll} →</Link>
+          </div>
+          {exhibitions.length > 0 ? (
+            <div className="af-records">
+              {exhibitions.map((exhibition) => (
+                <Link key={`${exhibition.title}-${exhibition.year ?? "year"}`} className="af-record" href={href("/history/explore")}>
+                  <strong>{exhibition.title}</strong>
+                  <span>{[exhibition.year, exhibition.place].filter(Boolean).join(" · ")}</span>
                 </Link>
               ))}
             </div>

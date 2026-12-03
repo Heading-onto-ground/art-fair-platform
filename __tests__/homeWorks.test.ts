@@ -60,9 +60,12 @@ describe("artwork discovery policy", () => {
     expect(page).not.toContain("HistoryHome");
     expect(view).toContain('href={href("/now")}');
     expect(view).not.toContain("참여");
-    expect(view.indexOf('id="latest-works"')).toBeLessThan(view.indexOf('id="exhibitions"'));
-    expect(view.indexOf('id="exhibitions"')).toBeLessThan(view.indexOf('id="community"'));
+    expect(view).not.toContain("af-masthead");
+    expect(view).not.toContain("ArtistSearch");
+    expect(view).not.toContain("Role of Bridge");
+    expect(view.indexOf('id="latest-works"')).toBeLessThan(view.indexOf('id="community"'));
     expect(view.indexOf('id="community"')).toBeLessThan(view.indexOf('id="open-calls"'));
+    expect(view.indexOf('id="open-calls"')).toBeLessThan(view.indexOf('id="exhibitions"'));
     expect(view).not.toContain("<span>01</span>");
     expect(view).not.toContain('id="advancement"');
     const nav = readFileSync(resolve(root, "app/components/ArtistBottomNav.tsx"), "utf8");
@@ -72,6 +75,10 @@ describe("artwork discovery policy", () => {
     expect(top).toContain('path: "/now", label: navText("Discover"');
     expect(top).toContain('path: "/community", label: navText("Community"');
     expect(top).toContain('path: "/open-calls", label: navText("Open Calls"');
+    expect(top).toContain("header-search");
+    expect(top).toContain("ArtistSearch");
+    const search = readFileSync(resolve(root, "app/components/home/ArtistSearch.tsx"), "utf8");
+    expect(search).toContain("/api/history/search");
     expect(top).not.toContain("navCopy.navExplore");
     expect(top).not.toContain("navCopy.navMore");
     expect(directory).toContain("exhibitions.length");

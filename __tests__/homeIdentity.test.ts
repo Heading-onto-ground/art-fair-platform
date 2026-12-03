@@ -21,7 +21,14 @@ describe("ROB public home", () => {
     expect(home).not.toContain("NowPage");
     expect(home).not.toContain("LaborSurveyHome");
     expect(home).not.toContain("ArtistFeed");
+    const view = read("app/components/home/ArtworkFirstHome.tsx");
+    const top = read("app/components/TopBar.tsx");
+    expect(view).not.toContain("ArtistSearch");
+    expect(view).not.toContain("af-masthead");
+    expect(top).toContain("ArtistSearch");
+    expect(top).toContain('className="header-search"');
     expect(search).toContain('role="search"');
+    expect(search).toContain("/api/history/search");
     expect(search).toContain("placeholder");
     expect(history).toContain('role="search"');
     expect(history).toContain("lee-ufan");

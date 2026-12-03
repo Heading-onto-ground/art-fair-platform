@@ -10,9 +10,10 @@ type Props = {
   placeholder: string;
   empty: string;
   unavailable: string;
+  inputId?: string;
 };
 
-export default function ArtistSearch({ label, placeholder, empty, unavailable }: Props) {
+export default function ArtistSearch({ label, placeholder, empty, unavailable, inputId = "artist-search" }: Props) {
   const publicHref = usePublicHref();
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<Result[]>([]);
@@ -60,9 +61,9 @@ export default function ArtistSearch({ label, placeholder, empty, unavailable }:
 
   return (
     <form className="af-search" role="search" onSubmit={onSubmit}>
-      <label htmlFor="artist-search">{label}</label>
+      <label htmlFor={inputId}>{label}</label>
       <input
-        id="artist-search"
+        id={inputId}
         value={query}
         placeholder={placeholder}
         autoComplete="off"

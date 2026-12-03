@@ -2,12 +2,13 @@
 
 import { useEffect, useMemo, useState, useRef } from "react";
 import NotificationsBell from "./NotificationsBell";
+import ArtistSearch from "@/app/components/home/ArtistSearch";
+import { historyCopy, type HistoryLocale } from "@/lib/history/locale";
 import { useRouter, usePathname } from "next/navigation";
 import { useLanguage, type Language } from "@/lib/useLanguage";
 import { useAutoLocale } from "@/lib/useAutoLocale";
 import { t, getAvailableLanguages } from "@/lib/translate";
 import { F, S } from "@/lib/design";
-import type { HistoryLocale } from "@/lib/history/locale";
 import { homeCopy } from "@/lib/locale/homeCopy";
 import { isProductionLocale } from "@/lib/i18n/registry";
 import { usePublicHref } from "@/app/components/history/LocaleUrl";
@@ -55,6 +56,25 @@ function writeCachedMe(data: MeResponse | null) {
   } catch {
     // ignore cache errors
   }
+}
+
+function SearchIconButton({ label, open, onClick }: { label: string; open: boolean; onClick: () => void }) {
+  return (
+    <button
+      className="header-search"
+      type="button"
+      aria-label={label}
+      aria-expanded={open}
+      aria-controls="artist-search"
+      onClick={onClick}
+      style={{ background: "none", border: "none", cursor: "pointer", padding: "8px 10px", color: "#181818", textTransform: "none", letterSpacing: 0, lineHeight: 0 }}
+    >
+      <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.4">
+        <circle cx="7" cy="7" r="4.2" />
+        <path d="M10.2 10.2 13.2 13.2" strokeLinecap="round" />
+      </svg>
+    </button>
+  );
 }
 
 function clearCachedMe() {
@@ -106,6 +126,8 @@ export default function TopBar({ hideOnMobile = false, locale }: { hideOnMobile?
 
   // Mobile menu state
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const searchCopy = historyCopy(isProductionLocale(lang) ? lang : "en");
 
   useEffect(() => {
     setMounted(true);
@@ -123,6 +145,25 @@ export default function TopBar({ hideOnMobile = false, locale }: { hideOnMobile?
     if (!mounted) return;
     document.documentElement.lang = locale || lang;
   }, [lang, mounted, locale]);
+
+  useEffect(() => {
+    setSearchOpen(false);
+  }, [pathname]);
+
+  useEffect(() => {
+    if (!searchOpen) return;
+    document.getElementById("artist-search")?.focus();
+    function onKey(event: KeyboardEvent) {
+      if (event.key === "Escape") setSearchOpen(false);
+    }
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [searchOpen]);
+
+  function toggleSearch() {
+    setMobileMenuOpen(false);
+    setSearchOpen((open) => !open);
+  }
 
   async function fetchNotifications() {
     try {
@@ -210,11 +251,8 @@ export default function TopBar({ hideOnMobile = false, locale }: { hideOnMobile?
       <header className={hideOnMobile ? "topbar-hide-mobile" : undefined} style={{ position: "sticky", top: 0, zIndex: 50, background: "#FDFBF7", borderBottom: "1px solid #E8E3DB", padding: "14px 20px", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
         {/* Logo */}
         <div onClick={() => navigate("/")} style={{ cursor: "pointer", display: "flex", alignItems: "baseline", gap: 10, flexShrink: 0 }}>
-          <span style={{ fontFamily: S, fontSize: 22, fontWeight: 600, color: "#1A1A1A", letterSpacing: "0.05em" }} suppressHydrationWarning>
+          <span style={{ fontFamily: S, fontSize: 26, fontWeight: 600, color: "#1A1A1A", letterSpacing: "0.05em" }} suppressHydrationWarning>
             ROB
-          </span>
-          <span className="hide-mobile" style={{ fontFamily: F, fontSize: 9, fontWeight: 500, letterSpacing: "0.15em", textTransform: "uppercase", color: "#8A8580" }} suppressHydrationWarning>
-            Role of Bridge
           </span>
           {mounted && country && (
             <span className="hide-mobile" style={{ fontFamily: F, fontSize: 9, fontWeight: 500, color: "#8B7355", letterSpacing: "0.1em" }}>
@@ -225,6 +263,7 @@ export default function TopBar({ hideOnMobile = false, locale }: { hideOnMobile?
 
         {/* Desktop Nav */}
         <nav className="desktop-nav" style={{ display: "flex", gap: 0, alignItems: "center" }}>
+          <SearchIconButton label={searchCopy.searchLabel} open={searchOpen} onClick={toggleSearch} />
           {session ? (
             <>
               {primaryNav.map((item) => (
@@ -377,6 +416,7 @@ export default function TopBar({ hideOnMobile = false, locale }: { hideOnMobile?
             </span>
           )}
 
+          <SearchIconButton label={searchCopy.searchLabel} open={searchOpen} onClick={toggleSearch} />
           <button
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
             aria-label="Menu"
@@ -396,6 +436,16 @@ export default function TopBar({ hideOnMobile = false, locale }: { hideOnMobile?
           </button>
         </div>
       </header>
+      {searchOpen ? (
+        <div className="nav-artist-search">
+          <ArtistSearch
+            label={searchCopy.searchLabel}
+            placeholder={searchCopy.searchPlaceholder}
+            empty={searchCopy.searchEmpty}
+            unavailable={searchCopy.searchError}
+          />
+        </div>
+      ) : null}
 
       {/* Mobile slide-down menu */}
       {mobileMenuOpen && (

@@ -7,10 +7,9 @@
 .af-wrap {
   max-width: 1180px;
   margin: 0 auto;
-  padding: 28px 28px 88px;
+  padding: 8px 28px 48px;
 }
 
-.af-masthead h1,
 .af-section h2 {
   margin: 0;
   font-family: var(--font-cormorant), serif;
@@ -19,7 +18,6 @@
 }
 
 .af-kicker,
-.af-role,
 .af-section h2 span {
   font-family: var(--font-inter), "Inter", "Malgun Gothic", sans-serif;
   font-size: 12px;
@@ -32,64 +30,6 @@
   margin: 0 0 14px;
 }
 
-.af-masthead h1 {
-  font-size: clamp(84px, 14vw, 156px);
-  line-height: 0.82;
-}
-
-.af-role {
-  margin: 14px 0 0;
-  color: #181818;
-}
-
-.af-masthead p {
-  max-width: 34rem;
-  margin: 18px 0 0;
-  font-size: clamp(18px, 2vw, 22px);
-  line-height: 1.45;
-}
-
-.af-search {
-  margin-top: 42px;
-}
-
-.af-search label {
-  display: block;
-  margin-bottom: 8px;
-  font-size: 13px;
-  letter-spacing: 0.04em;
-}
-
-.af-search input {
-  width: 100%;
-  border: 0;
-  border-bottom: 1px solid #181818;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  font-size: 22px;
-  padding: 10px 0 12px;
-  outline: none;
-}
-
-.af-search ul {
-  margin: 8px 0 0;
-  padding: 0;
-  list-style: none;
-  border-bottom: 1px solid #d8d2c8;
-}
-
-.af-search li a {
-  display: flex;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 12px 0;
-  border-top: 1px solid #d8d2c8;
-  color: inherit;
-  text-decoration: none;
-}
-
-.af-search span,
 .af-meta,
 .af-note,
 .af-section a {
@@ -97,9 +37,15 @@
 }
 
 .af-section {
-  margin-top: 72px;
-  padding-top: 22px;
+  margin-top: 40px;
+  padding-top: 18px;
   border-top: 1px solid #d8d2c8;
+}
+
+.af-section:first-child {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
 }
 
 .af-section-head {
@@ -110,7 +56,12 @@
 }
 
 .af-section h2 {
-  font-size: clamp(36px, 5vw, 56px);
+  font-size: 26px;
+}
+
+.af-quiet h2 {
+  font-size: 18px;
+  color: #6e6860;
 }
 
 .af-section h2 span {
@@ -124,8 +75,7 @@
 }
 
 .af-section-head a,
-.af-record a,
-.af-search a {
+.af-record a {
   color: #181818;
   text-decoration: none;
 }
@@ -137,13 +87,13 @@
 .af-stage {
   display: grid;
   grid-template-columns: minmax(0, 1.45fr) minmax(220px, 0.72fr);
-  gap: 36px 48px;
+  gap: 20px 24px;
   align-items: start;
-  margin-top: 32px;
+  margin-top: 18px;
 }
 
 .af-companion {
-  margin-top: 14vh;
+  margin-top: 0;
 }
 
 .af-hero img,
@@ -163,7 +113,7 @@
   grid-column: 1 / -1;
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 40px 32px;
+  gap: 20px 24px;
 }
 
 .af-records {
@@ -202,8 +152,21 @@
 }
 
 @media (max-width: 800px) {
-  .af-wrap {
-    padding: 18px 16px 108px;
+  main.af-wrap {
+    padding: 4px 16px 24px !important;
+  }
+
+  .af-page h2 {
+    font-size: 21px !important;
+  }
+
+  .af-quiet h2 {
+    font-size: 18px !important;
+  }
+
+  .af-page .af-section {
+    padding-left: 0 !important;
+    padding-right: 0 !important;
   }
 
   .af-stage,

@@ -4,8 +4,10 @@ import "./globals.css";
 import { ToastProvider } from "@/lib/toast";
 import { historyCopy } from "@/lib/history/locale";
 import { historyLocale, pinnedLocale, requestPath } from "@/lib/history/requestLocale";
+import { hideSiteFooter } from "@/lib/siteFooter";
 import { crawlRobots, languageAlternates, openGraphLocale } from "@/lib/seo";
 import GoogleTagManager from "@/app/components/GoogleTagManager";
+import SiteFooter from "@/app/components/SiteFooter";
 import { LocaleUrlProvider } from "@/app/components/history/LocaleUrl";
 import { LocaleProvider } from "@/lib/i18n/LocaleProvider";
 import { gtmContainerId, siteVerification } from "@/lib/publicGrowth/analytics";
@@ -76,6 +78,7 @@ export default async function RootLayout({
 }) {
   const locale = historyLocale();
   const copy = historyCopy(locale);
+  const path = requestPath();
   return (
     <html
       lang={locale}
@@ -90,7 +93,10 @@ export default async function RootLayout({
         </a>
         <LocaleProvider locale={locale}>
           <LocaleUrlProvider locale={pinnedLocale()}>
-            <ToastProvider>{children}</ToastProvider>
+            <ToastProvider>
+              {children}
+              {hideSiteFooter(path) ? null : <SiteFooter />}
+            </ToastProvider>
           </LocaleUrlProvider>
         </LocaleProvider>
       </body>
