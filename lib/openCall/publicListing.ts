@@ -7,6 +7,13 @@ import { isOpenCallDeadlineActive, shouldHideOpenCallByValidation } from "@/lib/
 export const OPEN_CALL_INDEX_LIMIT = 1000;
 const CATALOG_REVALIDATE_SECONDS = 120;
 
+/** Fictional rows inserted by the old empty-table seed. They are not search documents. */
+const UNPUBLISHED_SEED_IDS = new Set([
+  "ext_001", "ext_002", "ext_003", "ext_004", "ext_005",
+  "ext_006", "ext_007", "ext_008", "ext_009", "ext_010",
+  "oc_001", "oc_002", "oc_003", "oc_004", "oc_005",
+]);
+
 export type IndexableOpenCall = {
   id: string;
   galleryId: string;
@@ -106,6 +113,7 @@ export function selectIndexableOpenCalls(rows: Row[], invalidExternalIds: Readon
 export function selectSearchDocuments(rows: Row[], invalidExternalIds: ReadonlySet<string>, limit = OPEN_CALL_INDEX_LIMIT): IndexableOpenCall[] {
   return rows
     .filter((row) => hasSearchValue(row))
+    .filter((row) => !UNPUBLISHED_SEED_IDS.has(row.id))
     .filter((row) => !row.isExternal || !invalidExternalIds.has(row.id))
     .slice(0, limit)
     .map(toIndexable);
@@ -142,7 +150,7 @@ async function readPublicCatalog(): Promise<{ active: IndexableOpenCall[]; docum
   };
 }
 
-export const loadPublicOpenCallCatalog = unstable_cache(readPublicCatalog, ["public-open-calls-v2"], {
+export const loadPublicOpenCallCatalog = unstable_cache(readPublicCatalog, ["public-open-calls-v3"], {
   revalidate: CATALOG_REVALIDATE_SECONDS,
 });
 
