@@ -80,4 +80,13 @@ describe("open call search documents", () => {
     );
     expect(documents.map((call) => call.id)).toEqual(["closed"]);
   });
+
+  it("leaves the old fictional seed rows out of search documents", () => {
+    const past = new Date(Date.now() - 10 * 86400000).toISOString().slice(0, 10);
+    const documents = selectSearchDocuments(
+      [row({ id: "oc_001", deadline: past, theme: "Wine & Body", gallery: "Aurora Gallery" })],
+      new Set(),
+    );
+    expect(documents).toEqual([]);
+  });
 });
