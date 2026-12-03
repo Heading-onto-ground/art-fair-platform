@@ -162,7 +162,7 @@ export default function PostScreen({ id }: { id: string }) {
 
   const roots = post.comments.filter((comment) => !comment.parentId);
   const repliesOf = (parentId: string) => post.comments.filter((comment) => comment.parentId === parentId);
-  const canWrite = role === "artist" && topic?.status !== "ARCHIVED" && topic?.status !== "DRAFT";
+  const canWrite = (role === "artist" || role === "curator") && topic?.status !== "ARCHIVED" && topic?.status !== "DRAFT";
   const mine = userId === post.authorId;
 
   return (

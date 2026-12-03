@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getProfileByUserId } from "@/lib/auth";
+import { prisma } from "@/lib/prisma";
 import { sanitizePublicArtistProfile } from "@/lib/sanitizePublicProfile";
 
 export const dynamic = "force-dynamic";
@@ -29,7 +30,8 @@ export async function GET(
     const { searchParams } = new URL(req.url);
     const view = String(searchParams.get("view") || "").trim().toLowerCase();
 
-    const profile = await getProfileByUserId(id);
+    const byPublicId = await prisma.artistProfile.findUnique({ where: { artistId: id }, select: { userId: true } }).catch(() => null);
+    const profile = await getProfileByUserId(byPublicId?.userId || id);
 
     // ✅ artist 프로필만 공개
     if (!profile || profile.role !== "artist") {
