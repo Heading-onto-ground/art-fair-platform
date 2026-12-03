@@ -2,6 +2,7 @@ import { readFileSync } from "fs";
 import path from "path";
 import { describe, it, expect } from "vitest";
 import { computeMatchScore } from "@/lib/openCall/keywordMatchScore";
+import { themeRepeatsTitle } from "@/lib/openCall/listingFacts";
 
 /**
  * Open-call 매칭 알고리즘 테스트
@@ -116,6 +117,10 @@ describe("오픈콜 목록 매칭률 표시", () => {
     expect(page).not.toContain("매칭 점수 높이기");
     expect(page).not.toContain("padStart(2");
     expect(page).not.toContain("지원 마감 ${o.deadline}");
+    expect(page).toContain("themeRepeatsTitle");
+    expect(page).not.toContain("deadline={o.deadline}");
+    expect(themeRepeatsTitle("생생화화 (2026-12-04 ~ 2027-03-14)", "생생화화")).toBe(true);
+    expect(themeRepeatsTitle("도시 야경", "생생화화")).toBe(false);
     expect(page).toContain("oc_show_original");
     expect(page).toContain("/calendar");
     expect(matcher).toContain("matchScore");

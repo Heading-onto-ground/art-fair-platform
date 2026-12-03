@@ -139,6 +139,15 @@ export function typeDisplay(kind: OpportunityKind | null) {
   return kind || TYPE_UNKNOWN;
 }
 
+export function themeRepeatsTitle(theme: string, gallery: string): boolean {
+  const norm = (value: string) => value.trim().toLowerCase().replace(/\s+/g, " ");
+  const title = norm(gallery);
+  const text = norm(theme);
+  if (!title || !text) return false;
+  const withoutDates = text.replace(/\s*[（(][^)）]*[)）]\s*/g, " ").replace(/\s+/g, " ").trim();
+  return text === title || withoutDates === title || text.startsWith(`${title} `) || text.startsWith(`${title}(`);
+}
+
 export function locationLine(facts: ListingFacts, storedCity: string) {
   if (facts.cityNeedsCheck && facts.statedPlace) {
     return { text: facts.statedPlace, usesStoredCity: false as const };
