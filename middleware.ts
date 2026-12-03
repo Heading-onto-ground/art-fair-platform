@@ -99,7 +99,7 @@ function forwardHeaders(req: NextRequest, locale: HistoryLocale | null, path: st
 export async function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
   const isProduction = process.env.NODE_ENV === "production";
-  if (process.env.VERCEL_ENV === "preview" && process.env.PREVIEW_OPEN_FOR_QA === "1") {
+  if (process.env.VERCEL_ENV === "preview") {
     const blocked = await previewAccessResponse(req);
     if (blocked) return applySecurityHeaders(blocked, isProduction);
   }
