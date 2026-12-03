@@ -1,6 +1,19 @@
 import type { Metadata } from "next";
-import { prisma } from "@/lib/prisma";
+import { ELIGIBILITY_UNKNOWN, FEE_UNKNOWN, listingFacts } from "@/lib/openCall/listingFacts";
+import { loadPublicOpenCall } from "@/lib/openCall/publicListing";
+import { openCallDetailSeo } from "@/lib/openCall/seoCopy";
+import { isOpenCallDeadlineActive } from "@/lib/openCallValidation";
+import { historyLocale, pinnedLocale } from "@/lib/history/requestLocale";
 import { pageMetadata } from "@/lib/seo";
+
+function hostOf(url?: string | null): string | null {
+  if (!url) return null;
+  try {
+    return new URL(url).hostname.replace(/^www\./, "");
+  } catch {
+    return null;
+  }
+}
 
 export async function generateMetadata({
   params,
@@ -9,37 +22,38 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const fallback = pageMetadata({
     title: "Open Call | ROB",
-    description:
-      "Browse open calls from galleries worldwide and apply to exhibitions through ROB — Role of Bridge.",
+    description: "An open call listed on ROB.",
     path: `/open-calls/${params.id}`,
+    localeUrl: pinnedLocale(),
+    index: false,
   });
-
   try {
-    const oc = await prisma.openCall.findUnique({
-      where: { id: params.id },
-      select: {
-        gallery: true,
-        theme: true,
-        city: true,
-        country: true,
-        deadline: true,
-        galleryDescription: true,
-        posterImage: true,
-      },
-    });
+    const oc = await loadPublicOpenCall(params.id);
     if (!oc) return fallback;
-
-    const place = [oc.city, oc.country].filter(Boolean).join(", ");
-    const title = `${oc.theme} — Open Call by ${oc.gallery} | ROB`;
-    const description =
-      oc.galleryDescription ||
-      `${oc.gallery}${place ? ` (${place})` : ""} is calling for artists: "${oc.theme}".${
-        oc.deadline ? ` Deadline ${oc.deadline}.` : ""
-      } Apply through ROB.`;
+    const facts = listingFacts({
+      city: oc.city,
+      theme: oc.theme,
+      galleryDescription: oc.galleryDescription,
+      externalUrl: oc.externalUrl,
+      galleryWebsite: oc.galleryWebsite,
+    });
+    const seo = openCallDetailSeo({
+      locale: historyLocale(),
+      gallery: oc.gallery,
+      theme: oc.theme,
+      city: oc.city,
+      country: oc.country,
+      deadline: oc.deadline,
+      active: isOpenCallDeadlineActive(oc.deadline),
+      fee: facts.fee && facts.fee !== FEE_UNKNOWN ? facts.fee : null,
+      eligibility: facts.eligibility && facts.eligibility !== ELIGIBILITY_UNKNOWN ? facts.eligibility : null,
+      officialHost: hostOf(facts.officialApplicationUrl),
+    });
     return pageMetadata({
-      title,
-      description,
+      title: seo.title,
+      description: seo.description,
       path: `/open-calls/${params.id}`,
+      localeUrl: pinnedLocale(),
       image: oc.posterImage,
       type: "article",
     });
@@ -48,10 +62,6 @@ export async function generateMetadata({
   }
 }
 
-export default function OpenCallDetailLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
-  return <>{children}</>;
+export default function OpenCallDetailLayout({ children }: { children: React.ReactNode }) {
+  return children;
 }

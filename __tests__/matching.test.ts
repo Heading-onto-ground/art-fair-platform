@@ -104,7 +104,7 @@ describe("Open-call 매칭 알고리즘", () => {
 });
 
 describe("오픈콜 목록 매칭률 표시", () => {
-  const page = readFileSync(path.join(process.cwd(), "app/open-calls/page.tsx"), "utf8");
+  const page = readFileSync(path.join(process.cwd(), "app/open-calls/OpenCallsScreen.tsx"), "utf8");
   const banner = readFileSync(path.join(process.cwd(), "app/components/RecommendationBanner.tsx"), "utf8");
   const profile = readFileSync(path.join(process.cwd(), "app/artist/me/page.tsx"), "utf8");
   const matcher = readFileSync(path.join(process.cwd(), "lib/matcher.ts"), "utf8");

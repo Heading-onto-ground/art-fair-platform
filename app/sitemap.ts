@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 import { prisma } from "@/lib/prisma";
 import { publicSitemapEntries } from "@/lib/history/sitemapEntries";
+import { loadSitemapOpenCalls } from "@/lib/openCall/publicListing";
 import { HISTORY_READY_MIN, SPACE_INDEX_MIN } from "@/lib/history/policy";
 
 export const revalidate = 21600;
@@ -95,9 +96,21 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ),
   );
 
+  let openCalls: { id: string; updatedAt?: Date }[] = [];
+  try {
+    const calls = await loadSitemapOpenCalls();
+    openCalls = calls.map((call) => {
+      const updatedAt = new Date(call.updatedAt);
+      return { id: call.id, updatedAt: Number.isNaN(updatedAt.getTime()) ? undefined : updatedAt };
+    });
+  } catch (error) {
+    console.error("sitemap: open-calls query failed", error);
+  }
+
   return publicSitemapEntries({
     artists: historyArtists,
     exhibitions: historyExhibitions,
     spaces: historySpaces,
+    openCalls,
   });
 }
