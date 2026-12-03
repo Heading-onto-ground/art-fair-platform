@@ -44,9 +44,19 @@ vi.mock("@/lib/openCall/preparationStore", () => ({
   clearPreparation: async (userId: string, openCallId: string) => {
     state.rows = state.rows.filter((item) => !(item.userId === userId && item.openCallId === openCallId));
   },
+  readPreparationsForArtist: async (userId: string) =>
+    state.rows
+      .filter((item) => item.userId === userId)
+      .map((item) => ({
+        openCallId: item.openCallId,
+        status: item.status,
+        note: item.note,
+        updatedAt: "2026-11-14T00:00:00.000Z",
+      })),
 }));
 
 import { DELETE, GET, PUT } from "@/app/api/open-calls/[id]/preparation/route";
+import { GET as listPreparations } from "@/app/api/open-calls/preparations/route";
 
 const spacenamu = {
   city: "Seoul",
@@ -148,6 +158,42 @@ describe("private preparation state", () => {
     expect((await call("DELETE", "ext-1")).status).toBe(200);
     expect((await (await call("GET", "ext-1")).json()).preparation).toBeNull();
     expect(parsePreparationStatus("RESULT_RECORDED")).toBe("RESULT_RECORDED");
+  });
+});
+
+describe("batched preparation read", () => {
+  beforeEach(() => {
+    state.session = null;
+    state.rows = [];
+  });
+
+  it("returns only the signed-in artist's rows in one response", async () => {
+    state.rows.push(
+      { userId: "user-a", openCallId: "ext-1", status: "PREPARING", note: "A private" },
+      { userId: "user-b", openCallId: "ext-1", status: "PLANNING", note: "B private" },
+    );
+    expect((await listPreparations()).status).toBe(401);
+    state.session = { userId: "user-b", role: "gallery" };
+    expect((await listPreparations()).status).toBe(401);
+    state.session = { userId: "user-a", role: "artist" };
+    const body = await (await listPreparations()).json();
+    expect(body.preparations).toEqual([
+      { openCallId: "ext-1", status: "PREPARING", note: "A private", updatedAt: "2026-11-14T00:00:00.000Z" },
+    ]);
+    expect(JSON.stringify(body)).not.toContain("B private");
+    expect(JSON.stringify(body)).not.toContain("user-a");
+  });
+
+  it("replaces one preparation request per open call and the 16 detail prefetches", () => {
+    const page = readFileSync(path.join(process.cwd(), "app/open-calls/OpenCallsScreen.tsx"), "utf8");
+    const reads = readFileSync(path.join(process.cwd(), "app/data/openCalls.ts"), "utf8");
+    expect(page).toContain('fetch("/api/open-calls/preparations"');
+    expect(page).not.toContain("/api/open-calls/${oc.id}/preparation");
+    expect(page).not.toContain("router.prefetch");
+    expect(page).not.toContain("slice(0, 16)");
+    expect(reads).not.toContain("ALTER TABLE");
+    expect(reads).not.toContain("ensureSeeded");
+    expect(reads).not.toContain("openCall.count");
   });
 });
 

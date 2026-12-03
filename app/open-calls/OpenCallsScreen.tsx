@@ -94,22 +94,23 @@ export default function OpenCallsScreen({ initialOpenCalls }: { initialOpenCalls
   }, []);
 
   useEffect(() => {
-    if (!artistProfile || openCalls.length === 0) return;
+    if (!artistProfile) return;
     let cancelled = false;
-    Promise.all(openCalls.map(async (oc) => {
-      const res = await fetch(`/api/open-calls/${oc.id}/preparation`, { credentials: "include", cache: "no-store" });
-      if (!res.ok) return null;
-      const data = await res.json().catch(() => null);
-      const status = data?.preparation?.status as PreparationStatus | undefined;
-      return status ? [oc.id, status] as const : null;
-    })).then((rows) => {
-      if (cancelled) return;
-      const next: Record<string, PreparationStatus> = {};
-      for (const row of rows) if (row) next[row[0]] = row[1];
-      setPrepByOpenCallId(next);
-    }).catch(() => {});
+    fetch("/api/open-calls/preparations", { credentials: "include", cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (cancelled || !data) return;
+        const next: Record<string, PreparationStatus> = {};
+        const rows = Array.isArray(data.preparations) ? data.preparations : [];
+        for (const row of rows) {
+          const status = row?.status as PreparationStatus | undefined;
+          if (row?.openCallId && status) next[row.openCallId] = status;
+        }
+        setPrepByOpenCallId(next);
+      })
+      .catch(() => {});
     return () => { cancelled = true; };
-  }, [artistProfile, openCalls]);
+  }, [artistProfile]);
 
   const countries = useMemo(() => {
     const set = new Set(
@@ -140,13 +141,6 @@ export default function OpenCallsScreen({ initialOpenCalls }: { initialOpenCalls
     if (countryFilter === "ALL") return openCalls;
     return openCalls.filter((o) => normalizeCountry((o.country ?? "").trim()) === countryFilter);
   }, [openCalls, countryFilter]);
-
-  useEffect(() => {
-    // Prefetch likely detail routes to make list -> detail navigation feel instant.
-    for (const item of filtered.slice(0, 16)) {
-      router.prefetch(`/open-calls/${item.id}`);
-    }
-  }, [router, filtered]);
 
   useEffect(() => {
     if (hasAutoSelectedCountry) return;

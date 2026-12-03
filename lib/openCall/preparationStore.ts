@@ -35,6 +35,19 @@ export async function readPreparation(userId: string, openCallId: string) {
   return row ? toRecord(row) : null;
 }
 
+export async function readPreparationsForArtist(userId: string) {
+  const rows = await prisma.openCallPreparation.findMany({
+    where: { userId },
+    orderBy: { updatedAt: "desc" },
+  });
+  const records: PreparationRecord[] = [];
+  for (const row of rows) {
+    const record = toRecord(row);
+    if (record) records.push(record);
+  }
+  return records;
+}
+
 export async function savePreparation(input: {
   userId: string;
   openCallId: string;
