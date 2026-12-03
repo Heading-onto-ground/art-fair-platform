@@ -4,7 +4,7 @@ import "./globals.css";
 import { ToastProvider } from "@/lib/toast";
 import { historyCopy } from "@/lib/history/locale";
 import { historyLocale, pinnedLocale, requestPath } from "@/lib/history/requestLocale";
-import { languageAlternates, openGraphLocale } from "@/lib/seo";
+import { crawlRobots, languageAlternates, openGraphLocale } from "@/lib/seo";
 import GoogleTagManager from "@/app/components/GoogleTagManager";
 import { LocaleUrlProvider } from "@/app/components/history/LocaleUrl";
 import { LocaleProvider } from "@/lib/i18n/LocaleProvider";
@@ -60,9 +60,7 @@ export async function generateMetadata(): Promise<Metadata> {
       description,
     },
     twitter: { card: "summary", title, description },
-    robots: process.env.VERCEL_ENV === "preview"
-      ? { index: false, follow: false }
-      : { index: true, follow: true },
+    robots: crawlRobots(true, true),
     ...(verification ? { verification } : {}),
     appleWebApp: { capable: true, statusBarStyle: "default", title: "ROB" },
     applicationName: "ROB",

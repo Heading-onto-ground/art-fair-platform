@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { prisma } from "@/lib/prisma";
-import { pageMetadata } from "@/lib/seo";
+import { crawlRobots, pageMetadata } from "@/lib/seo";
 
 export async function generateMetadata({
   params,
@@ -26,7 +26,7 @@ export async function generateMetadata({
       },
     });
     // Non-public or missing exhibitions should not be indexed.
-    if (!ex) return { ...fallback, robots: { index: false, follow: true } };
+    if (!ex) return { ...fallback, robots: crawlRobots(false, true) };
 
     const place = [ex.space?.name, ex.city, ex.country].filter(Boolean).join(", ");
     const title = place ? `${ex.title} — ${place} | ROB` : `${ex.title} | ROB`;

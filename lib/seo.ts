@@ -53,6 +53,11 @@ function clamp(text: string | null | undefined, max = 160): string | undefined {
  * existing interactive client pages stay untouched while crawlers still get
  * server-rendered head tags.
  */
+export function crawlRobots(index: boolean, follow = true): Metadata["robots"] {
+  if (process.env.VERCEL_ENV === "preview") return { index: false, follow: false };
+  return { index, follow };
+}
+
 export function pageMetadata(input: {
   title: string;
   description?: string | null;
@@ -78,7 +83,7 @@ export function pageMetadata(input: {
     title: { absolute: input.title },
     description,
     alternates,
-    robots: input.index === false ? { index: false, follow: true } : { index: true, follow: true },
+    robots: crawlRobots(input.index !== false, true),
     openGraph: {
       type: input.type || "website",
       url,

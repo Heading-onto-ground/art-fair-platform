@@ -45,6 +45,19 @@ describe("canonical host", () => {
     expect(page.alternates?.canonical).toBe(`${HOST}/artists/lee-ufan`);
     expect(page.robots).toEqual({ index: true, follow: true });
   });
+
+  it("marks every preview page noindex and nofollow without changing production indexing", () => {
+    const previous = process.env.VERCEL_ENV;
+    process.env.VERCEL_ENV = "preview";
+    try {
+      expect(pageMetadata({ title: "Preview", path: "/" }).robots).toEqual({ index: false, follow: false });
+      expect(pageMetadata({ title: "Preview", path: "/now", index: false }).robots).toEqual({ index: false, follow: false });
+    } finally {
+      if (previous === undefined) delete process.env.VERCEL_ENV;
+      else process.env.VERCEL_ENV = previous;
+    }
+    expect(pageMetadata({ title: "ROB", path: "/artists/lee-ufan" }).robots).toEqual({ index: true, follow: true });
+  });
 });
 
 describe("index policy", () => {

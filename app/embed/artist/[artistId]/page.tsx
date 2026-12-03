@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import { prisma } from "@/lib/prisma";
-import { SITE_URL } from "@/lib/seo";
+import { crawlRobots, SITE_URL } from "@/lib/seo";
 
 // Embeds are thin by design; keep them out of the index (also enforced via X-Robots-Tag).
-export const metadata: Metadata = { robots: { index: false, follow: true } };
+export const metadata: Metadata = { robots: crawlRobots(false, true) };
 export const revalidate = 3600;
 
 const F = "'Inter', -apple-system, BlinkMacSystemFont, sans-serif";
