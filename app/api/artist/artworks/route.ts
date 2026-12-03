@@ -1,18 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { consumeRateLimit } from "@/lib/rateLimit";
-import { FREE_PLAN_LIMITS } from "@/lib/freePlan";
-import { storeArtworkImage } from "@/lib/artworkStorage";
-import { assignArtworkToSeries, deriveArtworkTitle } from "@/lib/artworkSeriesSync";
 import { syncArtworkHashtags, loadHashtagsForArtworks } from "@/lib/artworkHashtags";
 import { serializeArtwork } from "@/lib/artworkSerialize";
 import { parsePostType } from "@/lib/artworkTypes";
-import { syncExhibitionArtEvent } from "@/lib/artworkExhibitionSync";
 
 export const dynamic = "force-dynamic";
-
-const MAX_IMAGES_PER_POST = 5;
 
 async function withHashtags<T extends { id: string }>(items: T[]) {
   const tagMap = await loadHashtagsForArtworks(items.map((i) => i.id));
@@ -50,136 +43,11 @@ export async function GET() {
   });
 }
 
-/** POST — upload artwork (SNS-style) */
-export async function POST(req: NextRequest) {
-  const session = getServerSession();
-  if (!session || session.role !== "artist") {
-    return NextResponse.json({ ok: false, error: "unauthorized" }, { status: 401 });
-  }
-
-  const profile = await prisma.artistProfile.findUnique({
-    where: { userId: session.userId },
-    select: { id: true, genre: true },
-  });
-  if (!profile) {
-    return NextResponse.json({ ok: false, error: "profile not found" }, { status: 404 });
-  }
-
-  const body = await req.json().catch(() => ({}));
-  // Multi-photo posts: imageUrls[] (first = cover). Single imageUrl kept for compat.
-  const rawImageUrls: string[] = Array.isArray(body.imageUrls)
-    ? body.imageUrls.filter((v: unknown): v is string => typeof v === "string" && v.trim().length > 0)
-    : [];
-  const imageUrl = rawImageUrls[0]?.trim() || String(body.imageUrl || body.imageUri || "").trim();
-  const extraImageUrls = rawImageUrls.slice(1, MAX_IMAGES_PER_POST).map((v) => v.trim());
-  const caption = typeof body.caption === "string" ? body.caption.trim() || null : null;
-  const titleInput = typeof body.title === "string" ? body.title.trim() || null : null;
-  const seriesIdInput = typeof body.seriesId === "string" ? body.seriesId : null;
-  const postType = parsePostType(body.postType);
-  const medium = typeof body.medium === "string" ? body.medium.trim() || null : profile.genre || null;
-  const inPortfolio = body.inPortfolio === true;
-
-  if (!imageUrl) {
-    return NextResponse.json({ ok: false, error: "image required" }, { status: 400 });
-  }
-
-  const uploadRate = consumeRateLimit({
-    key: `free-plan:artwork-upload:${session.userId}`,
-    max: FREE_PLAN_LIMITS.maxArtworkUploadsPerDay,
-    windowMs: 24 * 60 * 60 * 1000,
-  });
-  if (!uploadRate.allowed) {
-    return NextResponse.json(
-      {
-        ok: false,
-        error: "free_plan_artwork_upload_daily_limit_reached",
-        limit: FREE_PLAN_LIMITS.maxArtworkUploadsPerDay,
-        resetAt: uploadRate.resetAt,
-      },
-      { status: 429 },
-    );
-  }
-
-  const count = await prisma.artwork.count({ where: { artistId: profile.id } });
-  if (count >= FREE_PLAN_LIMITS.maxArtworksPerArtist) {
-    return NextResponse.json(
-      {
-        ok: false,
-        error: "free_plan_artwork_limit_reached",
-        limit: FREE_PLAN_LIMITS.maxArtworksPerArtist,
-      },
-      { status: 403 },
-    );
-  }
-
-  const stored = await storeArtworkImage(session.userId, imageUrl, { disclosure: "public" });
-  if (!stored.ok) {
-    return NextResponse.json({ ok: false, error: stored.error }, { status: 400 });
-  }
-
-  const storedExtraUrls: string[] = [];
-  for (const extra of extraImageUrls) {
-    const storedExtra = await storeArtworkImage(session.userId, extra, { disclosure: "public" });
-    if (!storedExtra.ok) {
-      return NextResponse.json({ ok: false, error: storedExtra.error }, { status: 400 });
-    }
-    storedExtraUrls.push(storedExtra.url);
-  }
-
-  const title = deriveArtworkTitle(titleInput, caption);
-
-  let seriesAssignment: {
-    seriesId: string | null;
-    seriesTitle: string | null;
-    createdSeries: boolean;
-  } = { seriesId: null, seriesTitle: null, createdSeries: false };
-
-  if (postType === "work") {
-    seriesAssignment = await assignArtworkToSeries(
-      profile.id,
-      title,
-      caption,
-      seriesIdInput,
-    );
-  }
-
-  const artwork = await prisma.artwork.create({
-    data: {
-      artistId: profile.id,
-      seriesId: seriesAssignment.seriesId,
-      postType,
-      title,
-      caption,
-      imageUrl: stored.url,
-      medium,
-      isPublic: true,
-      inPortfolio,
-      ...(storedExtraUrls.length > 0
-        ? {
-            images: {
-              create: [stored.url, ...storedExtraUrls].map((url, position) => ({ url, position })),
-            },
-          }
-        : {}),
-    },
-    include: {
-      series: { select: { id: true, title: true } },
-      images: { select: { url: true, position: true }, orderBy: { position: "asc" } },
-    },
-  });
-
-  const hashtags = await syncArtworkHashtags(artwork.id, caption);
-
-  if (postType === "exhibition") {
-    await syncExhibitionArtEvent(profile.id, title, caption);
-  }
-
-  return NextResponse.json({
-    ok: true,
-    artwork: serializeArtwork(artwork, hashtags),
-    seriesAssignment,
-  });
+/** POST — direct artwork upload is no longer part of ROB. */
+export async function POST() {
+  return NextResponse.json({ ok: false, error: "direct_upload_removed" }, { status: 410 });
 }
+
 
 /** PATCH — update artwork metadata */
 export async function PATCH(req: NextRequest) {

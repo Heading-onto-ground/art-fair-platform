@@ -204,30 +204,10 @@ export default function NowFeed({ lang }: Props) {
                   ? "아직 팔로우한 작가의 작업이 없어요."
                   : "No work from artists you follow yet."
                 : ko
-                  ? "아직 올라온 작업이 없어요. 첫 작업을 남겨보세요."
-                  : "Nothing here yet. Be the first to add a work."}
+                  ? "아직 올라온 작업이 없어요."
+                  : "Nothing here yet."}
             </p>
-            {isArtist ? (
-              <button
-                type="button"
-                onClick={() => window.dispatchEvent(new Event("rob-open-upload"))}
-                style={{
-                  padding: "12px 24px",
-                  border: "none",
-                  background: colors.textPrimary,
-                  color: colors.bgPrimary,
-                  fontFamily: F,
-                  fontSize: 11,
-                  fontWeight: 600,
-                  letterSpacing: "0.1em",
-                  textTransform: "uppercase",
-                  cursor: "pointer",
-                  minHeight: 44,
-                }}
-              >
-                {ko ? "작업 올리기" : "Upload work"}
-              </button>
-            ) : (
+            {isArtist ? null : (
               <Link
                 href="/login?role=artist&redirect=/"
                 style={{

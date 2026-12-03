@@ -23,20 +23,20 @@ export async function generateMetadata(
 ): Promise<Metadata> {
   const locale = historyLocale();
   const record = {
-    en: "Practice Record",
-    ko: "작업 기록",
-    ja: "制作の記録",
-    "zh-Hans": "创作记录",
-    "zh-Hant": "創作記錄",
+    en: "Artist",
+    ko: "작가",
+    ja: "アーティスト",
+    "zh-Hans": "艺术家",
+    "zh-Hant": "藝術家",
   }[locale];
   const name = await getArtistName(params.artistId);
   const title = name ? `${name} | ${record} | ROB` : `${record} | ROB`;
   const description = {
-    en: "A living record of artistic practice on Role of Bridge (ROB).",
-    ko: "ROB에 기록된 작업의 페이지입니다.",
-    ja: "ROBに記録された制作のページです。",
-    "zh-Hans": "这是记录在 ROB 上的创作页面。",
-    "zh-Hant": "這是記錄在 ROB 上的創作頁面。",
+    en: "Public artist profile on Role of Bridge (ROB).",
+    ko: "ROB의 작가 공개 프로필입니다.",
+    ja: "ROBの公開アーティストプロフィールです。",
+    "zh-Hans": "ROB 上的公开艺术家资料。",
+    "zh-Hant": "ROB 上的公開藝術家資料。",
   }[locale];
   const alternates = languageAlternates(`/artist/public/${params.artistId}`, pinnedLocale());
 

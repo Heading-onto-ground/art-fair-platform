@@ -71,7 +71,7 @@ export const zhUi: Record<string, { "zh-Hans": string; "zh-Hant": string }> = {
   home_artist_feat5: { "zh-Hans": "自动整理艺术活动历程", "zh-Hant": "自動整理藝術活動歷程" },
   home_artist_feat6: { "zh-Hans": "社区与联络", "zh-Hant": "社群與聯絡" },
   home_artist_feat7: { "zh-Hans": "运输追踪", "zh-Hant": "運送追蹤" },
-  home_artist_feat8: { "zh-Hans": "Artist Ritual — 每日仪式，过程先于结果", "zh-Hant": "Artist Ritual — 每日儀式，過程先於結果" },
+  home_artist_feat8: { "zh-Hans": "发现艺术家与公开征集", "zh-Hant": "發現藝術家與公開徵集" },
   home_gallery_feat1: { "zh-Hans": "发布公开征集", "zh-Hant": "發布公開徵集" },
   home_gallery_feat2: { "zh-Hans": "浏览艺术家作品集", "zh-Hant": "瀏覽藝術家作品集" },
   home_gallery_feat3: { "zh-Hans": "申请管理", "zh-Hant": "申請管理" },

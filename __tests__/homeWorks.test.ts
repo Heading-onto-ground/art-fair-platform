@@ -52,8 +52,8 @@ describe("artwork discovery policy", () => {
     expect(feed).toContain('orderBy: { createdAt: "desc" }');
     expect(feed).not.toContain("trustScore");
     expect(feed).not.toContain("likeCount");
-    expect(home).toContain("isPublic: true");
-    expect(home).toContain('orderBy: { createdAt: "desc" }');
+    expect(home).toContain("return []");
+    expect(home).not.toContain("isPublic: true");
     expect(home).not.toContain("instagram");
     expect(home).not.toContain("trustScore");
     expect(page).toContain("ArtworkFirstHome");

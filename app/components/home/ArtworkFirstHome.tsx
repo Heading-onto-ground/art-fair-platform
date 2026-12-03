@@ -35,7 +35,7 @@ export default function ArtworkFirstHome({
     <div className="af-page">
       <TopBar locale={locale} />
       <main className="af-wrap mobile-app-main">
-        <section className="af-section" aria-labelledby="latest-works">
+        {hero ? <section className="af-section" aria-labelledby="latest-works">
           <div className="af-section-head">
             <h2 id="latest-works">{copy.latest}</h2>
             <Link href={href("/now")}>{copy.viewAll} →</Link>
@@ -70,10 +70,8 @@ export default function ArtworkFirstHome({
                 </div>
               ) : null}
             </div>
-          ) : (
-            <p className="af-note">{copy.emptyWorks}</p>
-          )}
-        </section>
+          ) : null}
+        </section> : null}
 
         <section className={topics.length > 0 ? "af-section af-live" : "af-section"} aria-labelledby="community">
           <div className="af-section-head">

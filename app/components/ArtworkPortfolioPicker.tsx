@@ -93,6 +93,62 @@ export default function ArtworkPortfolioPicker({ lang, onChanged }: Props) {
     }
   }
 
+  async function togglePublic(item: ArtworkItem) {
+    if (pendingIds.current.has(item.id)) return;
+    pendingIds.current.add(item.id);
+    const next = !item.isPublic;
+    setArtworks((prev) => prev.map((a) => (a.id === item.id ? { ...a, isPublic: next } : a)));
+    setSelected((prev) => (prev && prev.id === item.id ? { ...prev, isPublic: next } : prev));
+    try {
+      const res = await fetch("/api/artist/artworks", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ id: item.id, isPublic: next }),
+      });
+      if (res.ok) {
+        onChanged?.();
+        showFlash(next ? (ko ? "공개로 변경됨" : "Now public") : (ko ? "비공개로 변경됨" : "Now private"));
+      } else {
+        setArtworks((prev) => prev.map((a) => (a.id === item.id ? { ...a, isPublic: !next } : a)));
+        setSelected((prev) => (prev && prev.id === item.id ? { ...prev, isPublic: !next } : prev));
+        showFlash(ko ? "저장 실패, 다시 시도해주세요" : "Failed to save, please retry");
+      }
+    } catch {
+      setArtworks((prev) => prev.map((a) => (a.id === item.id ? { ...a, isPublic: !next } : a)));
+      setSelected((prev) => (prev && prev.id === item.id ? { ...prev, isPublic: !next } : prev));
+      showFlash(ko ? "저장 실패, 다시 시도해주세요" : "Failed to save, please retry");
+    } finally {
+      pendingIds.current.delete(item.id);
+    }
+  }
+
+  async function deleteArtwork(item: ArtworkItem) {
+    if (pendingIds.current.has(item.id)) return;
+    if (!window.confirm(ko ? "이 작품을 삭제하시겠습니까?" : "Delete this work?")) return;
+    pendingIds.current.add(item.id);
+    try {
+      const res = await fetch("/api/artist/artworks", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ id: item.id }),
+      });
+      if (res.ok) {
+        setArtworks((prev) => prev.filter((a) => a.id !== item.id));
+        setSelected(null);
+        onChanged?.();
+        showFlash(ko ? "삭제됨" : "Deleted");
+      } else {
+        showFlash(ko ? "삭제 실패, 다시 시도해주세요" : "Failed to delete, please retry");
+      }
+    } catch {
+      showFlash(ko ? "삭제 실패, 다시 시도해주세요" : "Failed to delete, please retry");
+    } finally {
+      pendingIds.current.delete(item.id);
+    }
+  }
+
   /** Batch add/remove all */
   async function setAll(inPortfolio: boolean) {
     if (batchWorking) return;
@@ -479,6 +535,43 @@ export default function ArtworkPortfolioPicker({ lang, onChanged }: Props) {
                   : ko
                     ? "포트폴리오에 추가"
                     : "Add to portfolio"}
+              </button>
+              <button
+                type="button"
+                onClick={() => togglePublic(selected)}
+                style={{
+                  width: "100%",
+                  marginTop: 8,
+                  padding: "12px 20px",
+                  border: `1px solid ${colors.border}`,
+                  background: "transparent",
+                  color: colors.textPrimary,
+                  fontFamily: F,
+                  fontSize: 11,
+                  fontWeight: 600,
+                  letterSpacing: "0.08em",
+                  textTransform: "uppercase",
+                  cursor: "pointer",
+                }}
+              >
+                {selected.isPublic ? (ko ? "비공개로 전환" : "Make private") : (ko ? "공개로 전환" : "Make public")}
+              </button>
+              <button
+                type="button"
+                onClick={() => deleteArtwork(selected)}
+                style={{
+                  width: "100%",
+                  marginTop: 8,
+                  padding: "12px 20px",
+                  border: "none",
+                  background: "transparent",
+                  color: colors.error || "#8B3A3A",
+                  fontFamily: F,
+                  fontSize: 11,
+                  cursor: "pointer",
+                }}
+              >
+                {ko ? "작품 삭제" : "Delete work"}
               </button>
               <button
                 type="button"

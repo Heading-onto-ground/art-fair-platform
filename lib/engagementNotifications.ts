@@ -94,17 +94,5 @@ export async function notifyMomentReaction(input: {
   actorUserId: string;
   reactionType: string;
 }): Promise<void> {
-  try {
-    if (!input.momentOwnerUserId || input.momentOwnerUserId === input.actorUserId) return;
-    const actorName = await getActorName(input.actorUserId);
-    await createNotification({
-      userId: input.momentOwnerUserId,
-      type: "moment_reaction",
-      title: "작업 기록 반응",
-      message: `${actorName}님이 회원님의 작업 기록에 반응했습니다.`,
-      link: "/artist/ritual",
-    });
-  } catch (e) {
-    console.error("notifyMomentReaction failed (non-blocking):", e);
-  }
+  void input;
 }

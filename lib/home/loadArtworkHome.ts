@@ -32,34 +32,8 @@ function place(city?: string | null, country?: string | null) {
 }
 
 export async function loadPublicWorks(): Promise<HomeWork[]> {
-  const rows = await prisma.artwork.findMany({
-    where: { isPublic: true, imageUrl: { not: "" } },
-    orderBy: { createdAt: "desc" },
-    take: 48,
-    select: {
-      id: true,
-      title: true,
-      medium: true,
-      createdAt: true,
-      artist: { select: { id: true, artistId: true, name: true, city: true, country: true } },
-    },
-  });
-  return rows.map((row: {
-    id: string;
-    title: string | null;
-    medium: string | null;
-    createdAt: Date;
-    artist: { id: string; artistId: string; name: string; city: string | null; country: string | null };
-  }) => ({
-    id: row.id,
-    artistId: row.artist.id,
-    artistPublicId: row.artist.artistId,
-    title: row.title?.trim() || null,
-    medium: row.medium?.trim() || null,
-    artistName: row.artist.name,
-    place: place(row.artist.city, row.artist.country),
-    createdAt: row.createdAt.toISOString(),
-  }));
+  // The homepage waits for approved Instagram works. Direct-upload records stay in the portfolio.
+  return [];
 }
 
 export async function loadArtworkHome() {

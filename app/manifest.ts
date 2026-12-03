@@ -2,11 +2,10 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "ROB — Artist Ritual",
-    short_name: "ROB Ritual",
-    description:
-      "Record daily practice moments and build your proof of practice on Role of Bridge.",
-    start_url: "/artist/ritual",
+    name: "ROB",
+    short_name: "ROB",
+    description: "Discover artists, community, and open calls on Role of Bridge.",
+    start_url: "/",
     scope: "/",
     display: "standalone",
     orientation: "portrait",

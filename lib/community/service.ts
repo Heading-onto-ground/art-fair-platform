@@ -2,8 +2,6 @@ import type { CommunityTopic } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { createNotification } from "@/app/data/notifications";
 import { releasedImageUrl, storeArtworkImage } from "@/lib/artworkStorage";
-import { FREE_PLAN_LIMITS } from "@/lib/freePlan";
-import { consumeRateLimit } from "@/lib/rateLimit";
 import {
   activityFromIds,
   artistPostKind,
@@ -621,39 +619,12 @@ export async function submitTopicArtwork(slug: string, viewer: CommunityViewer, 
   if (body.year && year == null) throw new CommunityError(400, "invalid year");
   const dimensions = sanitizeCommunityText(body.dimensions, 80) || null;
   const flags = resolveNewArtworkFlags(body);
-  let artworkId = typeof body.artworkId === "string" ? body.artworkId : "";
+  const artworkId = typeof body.artworkId === "string" ? body.artworkId : "";
   if (artworkId) {
     const artwork = await prisma.artwork.findUnique({ where: { id: artworkId }, include: { artist: { select: { userId: true } } } });
     if (!artwork || artwork.artist.userId !== viewer.userId) throw new CommunityError(403, "forbidden");
   } else if (body.artwork && typeof body.artwork === "object") {
-    const artwork = body.artwork as Record<string, unknown>;
-    const image = validateCommunityImage(artwork.imageUrl);
-    if (!image.ok) throw new CommunityError(400, image.error);
-    const uploadRate = consumeRateLimit({
-      key: `free-plan:artwork-upload:${viewer.userId}`,
-      max: FREE_PLAN_LIMITS.maxArtworkUploadsPerDay,
-      windowMs: 24 * 60 * 60 * 1000,
-    });
-    if (!uploadRate.allowed) throw new CommunityError(429, "artwork upload limit");
-    const count = await prisma.artwork.count({ where: { artistId: profile.id } });
-    if (count >= FREE_PLAN_LIMITS.maxArtworksPerArtist) throw new CommunityError(403, "artwork limit");
-    const stored = await storeArtworkImage(viewer.userId, image.value, {
-      disclosure: flags.publicConsent ? "public" : "private",
-    });
-    if (!stored.ok) throw new CommunityError(400, stored.error);
-    const created = await prisma.artwork.create({
-      data: {
-        artistId: profile.id,
-        title: sanitizeCommunityText(artwork.title, 160) || "Untitled",
-        caption: sanitizeCommunityText(artwork.caption, 4000) || null,
-        imageUrl: stored.url,
-        medium: sanitizeCommunityText(artwork.medium, 120) || profile.genre || null,
-        isPublic: flags.isPublic,
-        inPortfolio: flags.inPortfolio,
-        postType: "work",
-      },
-    });
-    artworkId = created.id;
+    throw new CommunityError(410, "direct_upload_removed");
   } else {
     throw new CommunityError(400, "artwork required");
   }

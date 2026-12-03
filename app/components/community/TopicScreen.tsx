@@ -85,17 +85,11 @@ export default function TopicScreen({ slug }: { slug: string }) {
   const [content, setContent] = useState("");
   const [kind, setKind] = useState("DISCUSSION");
   const [imageUrl, setImageUrl] = useState("");
-  const [mode, setMode] = useState<"existing" | "new">("existing");
   const [artworkId, setArtworkId] = useState("");
   const [interpretation, setInterpretation] = useState("");
   const [year, setYear] = useState("");
   const [dimensions, setDimensions] = useState("");
-  const [medium, setMedium] = useState("");
-  const [workTitle, setWorkTitle] = useState("");
-  const [caption, setCaption] = useState("");
-  const [workImage, setWorkImage] = useState("");
   const [publicConsent, setPublicConsent] = useState(false);
-  const [inPortfolio, setInPortfolio] = useState(false);
   const [selected, setSelected] = useState<Submission | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -181,16 +175,7 @@ export default function TopicScreen({ slug }: { slug: string }) {
     event.preventDefault();
     setBusy(true);
     setNotice("");
-    const payload = mode === "existing"
-      ? { artworkId, interpretation, year, dimensions, publicConsent }
-      : {
-          artwork: { title: workTitle, caption, medium, imageUrl: workImage },
-          interpretation,
-          year,
-          dimensions,
-          publicConsent,
-          inPortfolio,
-        };
+    const payload = { artworkId, interpretation, year, dimensions, publicConsent };
     const res = await fetch(`/api/community/topics/${slug}/submissions`, {
       method: "POST",
       credentials: "include",
@@ -317,30 +302,10 @@ export default function TopicScreen({ slug }: { slug: string }) {
         <form onSubmit={publishWork} style={{ marginTop: 28, display: "grid", gap: 10 }}>
           <h3 style={{ fontFamily: S, fontSize: 28, fontWeight: 400, marginBottom: 0 }}>{copy.submitWork}</h3>
           <p style={{ fontFamily: F, fontSize: 13, color: colors.textSecondary, margin: 0 }}>{copy.rights}</p>
-          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-            <button type="button" onClick={() => setMode("existing")} style={{ ...buttonStyle, background: mode === "existing" ? "#1A1A1A" : "transparent", color: mode === "existing" ? "#FDFBF7" : colors.textPrimary, border: `1px solid ${colors.border}` }}>{copy.chooseExisting}</button>
-            <button type="button" onClick={() => setMode("new")} style={{ ...buttonStyle, background: mode === "new" ? "#1A1A1A" : "transparent", color: mode === "new" ? "#FDFBF7" : colors.textPrimary, border: `1px solid ${colors.border}` }}>{copy.registerNew}</button>
-          </div>
-          {mode === "existing" ? (
-            <select value={artworkId} onChange={(event) => setArtworkId(event.target.value)} style={fieldStyle} required>
-              <option value="">{copy.chooseExisting}</option>
-              {artworks.map((artwork) => <option key={artwork.id} value={artwork.id}>{artwork.title || artwork.id}</option>)}
-            </select>
-          ) : (
-            <>
-              <input value={workTitle} onChange={(event) => setWorkTitle(event.target.value)} placeholder={copy.works} style={fieldStyle} required />
-              <input value={medium} onChange={(event) => setMedium(event.target.value)} placeholder={copy.medium} style={fieldStyle} />
-              <textarea value={caption} onChange={(event) => setCaption(event.target.value)} placeholder={copy.statement} style={{ ...fieldStyle, minHeight: 80 }} />
-              <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" required={!workImage} onChange={(event) => {
-                const file = event.target.files?.[0];
-                if (!file) return;
-                readImage(file).then(setWorkImage).catch((reason) => setError(String(reason.message || reason)));
-              }} />
-              <label style={{ fontFamily: F, fontSize: 13 }}>
-                <input type="checkbox" checked={inPortfolio} onChange={(event) => setInPortfolio(event.target.checked)} /> {copy.addToPortfolio}
-              </label>
-            </>
-          )}
+          <select value={artworkId} onChange={(event) => setArtworkId(event.target.value)} style={fieldStyle} required>
+            <option value="">{copy.chooseExisting}</option>
+            {artworks.map((artwork) => <option key={artwork.id} value={artwork.id}>{artwork.title || artwork.id}</option>)}
+          </select>
           <input value={year} onChange={(event) => setYear(event.target.value)} placeholder={copy.year} style={fieldStyle} inputMode="numeric" />
           <input value={dimensions} onChange={(event) => setDimensions(event.target.value)} placeholder={copy.dimensions} style={fieldStyle} />
           <textarea value={interpretation} onChange={(event) => setInterpretation(event.target.value)} placeholder={copy.interpretation} style={{ ...fieldStyle, minHeight: 100 }} required />

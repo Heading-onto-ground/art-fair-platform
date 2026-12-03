@@ -308,13 +308,6 @@ export default function ArtistProfileV2({ locale = "en", initialData }: { locale
       <main className="min-h-screen bg-[#F8F9FA] text-[#1A1A1A]">
         <section className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 sm:pt-12 pb-10 sm:pb-12">
           <div className="mb-6 flex items-center justify-end gap-2">
-            <a
-              href="rob-ritual://"
-              className="md:hidden flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[#0066FF]/90 hover:bg-[#0052CC] text-white text-xs font-medium transition-colors"
-            >
-              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" /></svg>
-              {copy.backToApp}
-            </a>
             <button
               onClick={() => {
                 const url = window.location.href;

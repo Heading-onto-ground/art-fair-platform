@@ -1,13 +1,6 @@
 /**
- * Artist Ritual — shared data shape for web profile integration.
- *
- * Used by:
- * - GET /api/artist/public/[artistId]/ritual-summary (backend)
- * - ROB Web artist profile (future: display current streak, total posts, recent logs)
- *
- * Data flow:
- *   Artist Ritual Mobile → moments → ROB backend
- *   ROB Web profile ← GET /api/artist/public/[artistId]/ritual-summary
+ * Historical practice totals. Existing moment rows stay in the database.
+ * The Artist Ritual product no longer reads or writes them.
  */
 
 export interface PracticeGraphDay {

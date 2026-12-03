@@ -412,7 +412,7 @@ export default function OpenCallsScreen({ initialOpenCalls }: { initialOpenCalls
       {/* Signup modal for non-logged-in users */}
       <SignupPromptModal isOpen={showSignup} onClose={() => setShowSignup(false)} context="view" />
 
-      <ArtistBottomNav lang={lang} activeTab="calls" onCreate={() => router.push("/artist/ritual")} />
+      <ArtistBottomNav lang={lang} activeTab="calls" />
     </>
   );
 }

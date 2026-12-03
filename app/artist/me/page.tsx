@@ -586,11 +586,6 @@ export default function ArtistMePage() {
             {/* ── APPLICATIONS TAB ────────────────────── */}
             {panel === "manage" && <>
             <Section number="04" title={t("profile_applications", lang)} id="applications">
-              {applications.length > 0 && (
-                <p style={{ marginBottom: 16, fontFamily: F, fontSize: 11, color: "#8B7355" }}>
-                  {lang === "ko" ? "갤러리가 지원서를 볼 때 당신의 Artist Ritual(작업 기록·연속 기록)도 프로필에 함께 표시됩니다." : "When galleries view your application, your Artist Ritual (practice logs & streak) is visible on your profile."}
-                </p>
-              )}
               {applications.length === 0 ? (
                 <EmptyState
                   compact
@@ -1054,7 +1049,7 @@ export default function ArtistMePage() {
           </>
         )}
       </main>
-      <ArtistBottomNav lang={lang} activeTab="profile" onCreate={() => router.push("/artist/ritual")} />
+      <ArtistBottomNav lang={lang} activeTab="profile" />
     </>
   );
 }
