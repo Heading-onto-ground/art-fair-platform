@@ -11,7 +11,7 @@ import { useFetch } from "@/lib/useFetch";
 import { useLanguage } from "@/lib/useLanguage";
 import { t } from "@/lib/translate";
 import { F, S } from "@/lib/design";
-import { listingFacts, locationLine } from "@/lib/openCall/listingFacts";
+import { listingFacts, locationLine, themeRepeatsTitle } from "@/lib/openCall/listingFacts";
 import { preparationStatusLabel, type PreparationStatus } from "@/lib/openCall/preparationStatus";
 
 type OpenCall = {
@@ -280,7 +280,7 @@ export default function OpenCallsPage() {
               const themeText = lang !== "en" && translatedById[o.id]?.theme && !showOriginalById[o.id]
                 ? translatedById[o.id]?.theme || o.theme
                 : o.theme;
-              const showTheme = themeText.trim().toLowerCase() !== o.gallery.trim().toLowerCase();
+              const showTheme = !themeRepeatsTitle(themeText, o.gallery);
               return (
               <div key={o.id} onClick={() => { if (!isLoggedIn) { setShowSignup(true); return; } router.push(`/open-calls/${o.id}`); }} style={{ background: "#FFFFFF", padding: "32px 36px", cursor: "pointer", transition: "background 0.3s" }}
                 onMouseEnter={(e) => { e.currentTarget.style.background = "#FAF8F4"; }}
@@ -294,7 +294,6 @@ export default function OpenCallsPage() {
                     theme={o.theme}
                     city={place.text}
                     country={o.country}
-                    deadline={o.deadline}
                     width={110}
                     height={148}
                   />
