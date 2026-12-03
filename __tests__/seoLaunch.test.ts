@@ -108,7 +108,9 @@ describe("index policy", () => {
 
   it("marks legacy product routes noindex without hiding the current about pages", () => {
     expect(legacyNoindexPath("/artists")).toBe(true);
-    expect(legacyNoindexPath("/open-calls")).toBe(true);
+    expect(legacyNoindexPath("/open-calls")).toBe(false);
+    expect(legacyNoindexPath("/open-calls/example")).toBe(false);
+    expect(legacyNoindexPath("/community")).toBe(true);
     expect(legacyNoindexPath("/country/kr")).toBe(true);
     expect(legacyNoindexPath("/about")).toBe(true);
     expect(legacyNoindexPath("/guide")).toBe(true);
@@ -147,7 +149,9 @@ describe("sitemap eligibility", () => {
     expect(locs).not.toContain(`${HOST}/zh-Hant/about/how-to-use`);
     expect(locs).not.toContain(`${HOST}/artists/lee-u-fan`);
     expect(locs.some((url) => url.includes("/research"))).toBe(false);
-    expect(locs.some((url) => url.includes("/open-calls") || url.includes("/galleries") || url.includes("/country/") || url.includes("/city/"))).toBe(false);
+    expect(locs).toContain(`${HOST}/open-calls`);
+    expect(locs).toContain(`${HOST}/ko/open-calls`);
+    expect(locs.some((url) => url.includes("/galleries") || url.includes("/country/") || url.includes("/city/"))).toBe(false);
     const rules = robots().rules;
     const disallow = Array.isArray(rules) ? rules.flatMap((rule) => rule.disallow ?? []) : [];
     for (const url of locs) {

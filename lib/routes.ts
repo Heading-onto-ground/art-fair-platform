@@ -33,7 +33,6 @@ export const LEGACY_NOINDEX_EXACT = [
   "/artists",
   "/about",
   "/now",
-  "/open-calls",
   "/galleries",
   "/community",
   "/curators",
@@ -42,7 +41,6 @@ export const LEGACY_NOINDEX_EXACT = [
 ] as const;
 
 export const LEGACY_NOINDEX_PREFIXES = [
-  "/open-calls/",
   "/galleries/",
   "/community/",
   "/curators/",
