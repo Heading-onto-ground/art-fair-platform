@@ -100,7 +100,6 @@ function verificationReasonText(
 }
 
 const inp: React.CSSProperties = { width: "100%", padding: "14px 16px", background: "#FFFFFF", border: "1px solid #E8E3DB", color: "#1A1A1A", fontFamily: F, fontSize: 13, fontWeight: 400, outline: "none" };
-const inpHighlight: React.CSSProperties = { ...inp, border: "1px solid #8B7355", background: "#FFFBF5" };
 const btnStyle = (disabled: boolean): React.CSSProperties => ({ padding: "14px 32px", border: "none", background: disabled ? "#E8E3DB" : "#1A1A1A", color: disabled ? "#8A8580" : "#FDFBF7", fontFamily: F, fontSize: 11, fontWeight: 500, letterSpacing: "0.1em", textTransform: "uppercase", cursor: disabled ? "not-allowed" : "pointer" });
 
 function formatApiError(error: string | undefined, lang: string) {
@@ -119,7 +118,6 @@ export default function ArtistMePage() {
   const searchParams = useSearchParams();
   const isAdminView = searchParams.get("adminView") === "1";
   const adminUserId = searchParams.get("userId");
-  const focusImprove = searchParams.get("focus") === "improve";
   const [adminReadOnly, setAdminReadOnly] = useState(false);
   const { lang } = useLanguage();
   const { success: toastSuccess, error: toastError } = useToast();
@@ -127,11 +125,6 @@ export default function ArtistMePage() {
   const [loadingMe, setLoadingMe] = useState(true);
   const [name, setName] = useState(""); const [artistId, setArtistId] = useState(""); const [startedYear, setStartedYear] = useState(""); const [genre, setGenre] = useState(""); const [instagram, setInstagram] = useState(""); const [country, setCountry] = useState(""); const [city, setCity] = useState(""); const [website, setWebsite] = useState(""); const [bio, setBio] = useState("");
   const [saving, setSaving] = useState(false);
-  useEffect(() => {
-    if (focusImprove && !loadingMe) {
-      setTimeout(() => document.getElementById("improve-banner")?.scrollIntoView({ behavior: "smooth", block: "center" }), 300);
-    }
-  }, [focusImprove, loadingMe]);
   const [notifyPost, setNotifyPost] = useState(false);
   const [file, setFile] = useState<File | null>(null); const [uploading, setUploading] = useState(false);
   const [applications, setApplications] = useState<Application[]>([]); const [openCallMap, setOpenCallMap] = useState<Record<string, OpenCall>>({}); const [invites, setInvites] = useState<Invite[]>([]);
@@ -526,26 +519,17 @@ export default function ArtistMePage() {
 
             {/* Edit */}
             <Section number="02" title={t("profile_edit", lang)} id="profile_edit">
-              {focusImprove && (
-                <div id="improve-banner" style={{ marginBottom: 18, padding: "12px 16px", background: "rgba(139,115,85,0.08)", border: "1px solid rgba(139,115,85,0.35)" }}>
-                  <p style={{ margin: 0, fontFamily: F, fontSize: 12, color: "#8B7355" }}>
-                    {lang === "ko"
-                      ? "하이라이트된 필드를 채우면 오픈콜 매칭 점수가 높아집니다."
-                      : "Fill in the highlighted fields to improve your open call match score."}
-                  </p>
-                </div>
-              )}
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 18 }}>
                 <Lbl label="Artist ID *"><input value={artistId} onChange={(e) => setArtistId(e.target.value)} placeholder="art-0001" style={inp} /></Lbl>
                 <Lbl label="Name *"><input value={name} onChange={(e) => setName(e.target.value)} placeholder="Full name" style={inp} /></Lbl>
                 <Lbl label="Start year *"><input value={startedYear} onChange={(e) => setStartedYear(e.target.value)} placeholder="2018" style={inp} /></Lbl>
-                <Lbl label="Genre *"><input value={genre} onChange={(e) => setGenre(e.target.value)} placeholder="Painting" style={focusImprove ? inpHighlight : inp} /></Lbl>
-                <Lbl label="Country *"><select value={country} onChange={(e) => setCountry(e.target.value)} style={{ ...(focusImprove ? inpHighlight : inp), appearance: "none", backgroundImage: "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%238A8580'/%3E%3C/svg%3E\")", backgroundRepeat: "no-repeat", backgroundPosition: "right 12px center", paddingRight: 32 }}><option value="">-- Select --</option>{COUNTRIES.map((c) => <option key={c} value={c}>{countryOptionLabel(c)}</option>)}</select></Lbl>
-                <Lbl label="City *"><input value={city} onChange={(e) => setCity(e.target.value)} placeholder="Seoul" style={focusImprove ? inpHighlight : inp} /></Lbl>
+                <Lbl label="Genre *"><input value={genre} onChange={(e) => setGenre(e.target.value)} placeholder="Painting" style={inp} /></Lbl>
+                <Lbl label="Country *"><select value={country} onChange={(e) => setCountry(e.target.value)} style={{ ...inp, appearance: "none", backgroundImage: "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%238A8580'/%3E%3C/svg%3E\")", backgroundRepeat: "no-repeat", backgroundPosition: "right 12px center", paddingRight: 32 }}><option value="">-- Select --</option>{COUNTRIES.map((c) => <option key={c} value={c}>{countryOptionLabel(c)}</option>)}</select></Lbl>
+                <Lbl label="City *"><input value={city} onChange={(e) => setCity(e.target.value)} placeholder="Seoul" style={inp} /></Lbl>
                 <Lbl label="Instagram"><input value={instagram} onChange={(e) => setInstagram(e.target.value)} placeholder="@username" style={inp} /></Lbl>
                 <Lbl label="Website"><input value={website} onChange={(e) => setWebsite(e.target.value)} placeholder="https://..." style={inp} /></Lbl>
               </div>
-              <Lbl label={lang === "ko" ? "자기소개" : "Bio"} style={{ marginTop: 18 }}><textarea value={bio} onChange={(e) => setBio(e.target.value)} placeholder={lang === "ko" ? "작업 방향, 관심사, 한 줄 소개를 적어주세요." : "Write a short bio..."} rows={4} maxLength={300} style={{ ...(focusImprove ? inpHighlight : inp), width: "100%", resize: "vertical" }} /></Lbl>
+              <Lbl label={lang === "ko" ? "자기소개" : "Bio"} style={{ marginTop: 18 }}><textarea value={bio} onChange={(e) => setBio(e.target.value)} placeholder={lang === "ko" ? "작업 방향, 관심사, 한 줄 소개를 적어주세요." : "Write a short bio..."} rows={4} maxLength={300} style={{ ...inp, width: "100%", resize: "vertical" }} /></Lbl>
               <div style={{ marginTop: 20, display: "flex", gap: 16, alignItems: "center" }}>
                 <button onClick={onSaveProfile} disabled={saving} style={btnStyle(saving)}>{saving ? t("profile_saving", lang) : t("profile_save", lang)}</button>
               </div>

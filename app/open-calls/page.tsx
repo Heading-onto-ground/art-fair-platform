@@ -40,29 +40,6 @@ function formatDeadlineLocal(deadline: string, lang: string): string {
   return new Intl.DateTimeFormat(locale, { year: "numeric", month: "short", day: "numeric" }).format(d);
 }
 
-type ScoreBreakdown = { country: number; genre: number; city: number; bio: number; total: number };
-
-function computeMatchScore(profile: any, oc: OpenCall): ScoreBreakdown {
-  const result: ScoreBreakdown = { country: 0, genre: 0, city: 0, bio: 0, total: 0 };
-  if (!profile) return result;
-  if (profile.country && normalizeCountry(profile.country) === normalizeCountry(oc.country)) result.country = 35;
-  const genre = String(profile.genre || "").toLowerCase().trim();
-  if (genre) {
-    const haystack = `${oc.theme} ${oc.galleryDescription || ""}`.toLowerCase();
-    const words = genre.split(/\s+/).filter((w: string) => w.length > 2);
-    const matched = words.filter((w: string) => haystack.includes(w));
-    if (matched.length > 0) result.genre = Math.round(40 * matched.length / Math.max(words.length, 1));
-  }
-  if (profile.city && oc.city && profile.city.toLowerCase() === oc.city.toLowerCase()) result.city = 15;
-  const bio = String(profile.bio || "").toLowerCase();
-  if (bio) {
-    const themeWords = oc.theme.toLowerCase().split(/\s+/).filter((w: string) => w.length > 3);
-    if (themeWords.some((w: string) => bio.includes(w))) result.bio = 10;
-  }
-  result.total = Math.min(result.country + result.genre + result.city + result.bio, 100);
-  return result;
-}
-
 export default function OpenCallsPage() {
   const router = useRouter();
   const { data, error, isLoading, mutate } = useFetch<{ openCalls: OpenCall[] }>("/api/open-calls");
@@ -72,7 +49,6 @@ export default function OpenCallsPage() {
   const [isLoggedIn, setIsLoggedIn] = useState(true);
   const [preferredCountry, setPreferredCountry] = useState("");
   const [artistProfile, setArtistProfile] = useState<any>(null);
-  const [scoreModal, setScoreModal] = useState<{ oc: OpenCall; breakdown: ScoreBreakdown } | null>(null);
   const [hasAutoSelectedCountry, setHasAutoSelectedCountry] = useState(false);
   const [translatedById, setTranslatedById] = useState<
     Record<string, { theme?: string; galleryDescription?: string }>
@@ -299,8 +275,12 @@ export default function OpenCallsPage() {
           <div style={{ padding: 20, border: "1px solid rgba(139,74,74,0.2)", background: "rgba(139,74,74,0.04)", color: "#8B4A4A", fontFamily: F, fontSize: 12 }}>{error?.message ?? "Failed to load"}</div>
         ) : (
           <div style={{ display: "grid", gap: 1, background: "#E8E3DB" }}>
-            {filtered.map((o, index) => {
+            {filtered.map((o) => {
               const place = locationLine(listingFacts(o), o.city);
+              const themeText = lang !== "en" && translatedById[o.id]?.theme && !showOriginalById[o.id]
+                ? translatedById[o.id]?.theme || o.theme
+                : o.theme;
+              const showTheme = themeText.trim().toLowerCase() !== o.gallery.trim().toLowerCase();
               return (
               <div key={o.id} onClick={() => { if (!isLoggedIn) { setShowSignup(true); return; } router.push(`/open-calls/${o.id}`); }} style={{ background: "#FFFFFF", padding: "32px 36px", cursor: "pointer", transition: "background 0.3s" }}
                 onMouseEnter={(e) => { e.currentTarget.style.background = "#FAF8F4"; }}
@@ -320,9 +300,6 @@ export default function OpenCallsPage() {
                   />
                   <div style={{ flex: 1 }}>
                     <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 12 }}>
-                      <span style={{ fontFamily: S, fontSize: 20, fontWeight: 300, color: "#D4CEC4" }}>
-                        {String(index + 1).padStart(2, "0")}
-                      </span>
                       <span style={{ fontFamily: F, fontSize: 10, fontWeight: 500, letterSpacing: "0.1em", textTransform: "uppercase", color: "#8B7355" }}>
                         {o.country} / {place.text}
                       </span>
@@ -330,31 +307,33 @@ export default function OpenCallsPage() {
                     <h3 style={{ fontFamily: S, fontSize: 24, fontWeight: 400, color: "#1A1A1A", marginBottom: 6 }}>
                       {o.gallery}
                     </h3>
-                    <p style={{ fontFamily: F, fontSize: 13, fontWeight: 300, color: "#8A8580" }}>
-                      {lang !== "en" && translatedById[o.id]?.theme && !showOriginalById[o.id]
-                        ? translatedById[o.id]?.theme
-                        : o.theme}
-                    </p>
-                    <p
-                      style={{
-                        fontFamily: F,
-                        fontSize: 12,
-                        fontWeight: 300,
-                        color: "#6A6660",
-                        marginTop: 10,
-                        lineHeight: 1.6,
-                      }}
-                    >
-                      {lang === "ko"
-                        ? `오픈콜 정보 · 전시 ${o.exhibitionDate || "-"} · 지원 마감 ${o.deadline}`
-                        : lang === "ja"
-                          ? `オープンコール情報 · 展示日 ${o.exhibitionDate || "-"} · 応募締切 ${o.deadline}`
-                          : lang === "zh-Hans"
-                            ? `公开征集 · 展览 ${o.exhibitionDate || "-"} · 申请截止 ${o.deadline}`
-                            : lang === "zh-Hant"
-                              ? `公開徵集 · 展覽 ${o.exhibitionDate || "-"} · 申請截止 ${o.deadline}`
-                          : `Open call info · Exhibition ${o.exhibitionDate || "-"} · Deadline ${o.deadline}`}
-                    </p>
+                    {showTheme && (
+                      <p style={{ fontFamily: F, fontSize: 13, fontWeight: 300, color: "#8A8580" }}>
+                        {themeText}
+                      </p>
+                    )}
+                    {o.exhibitionDate && (
+                      <p
+                        style={{
+                          fontFamily: F,
+                          fontSize: 12,
+                          fontWeight: 300,
+                          color: "#6A6660",
+                          marginTop: 10,
+                          lineHeight: 1.6,
+                        }}
+                      >
+                        {lang === "ko"
+                          ? `전시 ${o.exhibitionDate}`
+                          : lang === "ja"
+                            ? `展示日 ${o.exhibitionDate}`
+                            : lang === "zh-Hans"
+                              ? `展览 ${o.exhibitionDate}`
+                              : lang === "zh-Hant"
+                                ? `展覽 ${o.exhibitionDate}`
+                                : `Exhibition ${o.exhibitionDate}`}
+                      </p>
+                    )}
                     {lang === "ko" && (
                       <div style={{ marginTop: 10 }}>
                         <button
@@ -385,22 +364,6 @@ export default function OpenCallsPage() {
                     )}
                   </div>
                   <div style={{ textAlign: "right", flexShrink: 0, marginLeft: 24 }}>
-                    {artistProfile && (() => {
-                      const bd = computeMatchScore(artistProfile, o);
-                      if (bd.total === 0) return null;
-                      const color = bd.total >= 70 ? "#3D6B3D" : bd.total >= 40 ? "#7A6030" : "#8A8580";
-                      const bg = bd.total >= 70 ? "rgba(61,107,61,0.08)" : bd.total >= 40 ? "rgba(122,96,48,0.08)" : "rgba(138,133,128,0.08)";
-                      return (
-                        <button
-                          onClick={(e) => { e.stopPropagation(); setScoreModal({ oc: o, breakdown: bd }); }}
-                          style={{ marginBottom: 8, padding: "4px 10px", background: bg, border: `1px solid ${color}44`, display: "inline-block", cursor: "pointer" }}
-                        >
-                          <span style={{ fontFamily: F, fontSize: 10, fontWeight: 600, color, letterSpacing: "0.06em" }}>
-                            {bd.total}% {lang === "ko" ? "매칭" : lang === "ja" ? "マッチ" : lang === "zh-Hans" || lang === "zh-Hant" ? "匹配" : "Match"} ›
-                          </span>
-                        </button>
-                      );
-                    })()}
                     {prepByOpenCallId[o.id] && (
                       <span style={{ display: "inline-block", marginBottom: 8, marginRight: 6, padding: "4px 10px", background: "#FFFFFF", border: "1px solid #E8E3DB", fontFamily: F, fontSize: 10, fontWeight: 600, color: "#6A6660", letterSpacing: "0.06em" }}>
                         {preparationStatusLabel(prepByOpenCallId[o.id], lang)}
@@ -451,55 +414,6 @@ export default function OpenCallsPage() {
       {/* Signup modal for non-logged-in users */}
       <SignupPromptModal isOpen={showSignup} onClose={() => setShowSignup(false)} context="view" />
 
-      {/* Match score breakdown modal */}
-      {scoreModal && (
-        <div
-          onClick={() => setScoreModal(null)}
-          style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.35)", zIndex: 1000, display: "flex", alignItems: "center", justifyContent: "center", padding: 20 }}
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            style={{ background: "#FFFFFF", border: "1px solid #E8E3DB", padding: 28, width: "100%", maxWidth: 360, position: "relative" }}
-          >
-            <button onClick={() => setScoreModal(null)} style={{ position: "absolute", top: 14, right: 16, background: "transparent", border: "none", fontFamily: F, fontSize: 16, color: "#B0AAA2", cursor: "pointer" }}>✕</button>
-            <p style={{ fontFamily: F, fontSize: 10, letterSpacing: "0.15em", textTransform: "uppercase", color: "#B0AAA2", margin: "0 0 6px" }}>
-              {lang === "ko" ? "매칭 분석" : "Match Breakdown"}
-            </p>
-            <p style={{ fontFamily: S, fontSize: 18, fontWeight: 400, color: "#1A1A1A", margin: "0 0 20px" }}>
-              {scoreModal.oc.gallery}
-            </p>
-            {[
-              { label: lang === "ko" ? "국가 일치" : "Country", score: scoreModal.breakdown.country, max: 35 },
-              { label: lang === "ko" ? "장르 키워드" : "Genre keywords", score: scoreModal.breakdown.genre, max: 40 },
-              { label: lang === "ko" ? "도시 일치" : "City", score: scoreModal.breakdown.city, max: 15 },
-              { label: lang === "ko" ? "바이오 키워드" : "Bio keywords", score: scoreModal.breakdown.bio, max: 10 },
-            ].map(({ label, score, max }) => (
-              <div key={label} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "8px 0", borderBottom: "1px solid #F0EDE8" }}>
-                <span style={{ fontFamily: F, fontSize: 12, color: "#6A6660" }}>{label}</span>
-                <span style={{ fontFamily: F, fontSize: 12, fontWeight: 600, color: score > 0 ? "#3D6B3D" : "#C8C0B4" }}>
-                  +{score} <span style={{ fontWeight: 300, color: "#B0AAA2" }}>/ {max}</span>
-                </span>
-              </div>
-            ))}
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "12px 0 0" }}>
-              <span style={{ fontFamily: F, fontSize: 12, fontWeight: 600, letterSpacing: "0.06em", color: "#1A1A1A" }}>
-                {lang === "ko" ? "총점" : "Total"}
-              </span>
-              <span style={{ fontFamily: S, fontSize: 22, fontWeight: 400, color: scoreModal.breakdown.total >= 70 ? "#3D6B3D" : "#1A1A1A" }}>
-                {scoreModal.breakdown.total}%
-              </span>
-            </div>
-            {scoreModal.breakdown.total < 70 && (
-              <button
-                onClick={() => { setScoreModal(null); router.push("/artist/me?focus=improve"); }}
-                style={{ marginTop: 16, width: "100%", padding: "12px 0", background: "#1A1A1A", border: "none", color: "#FFFFFF", fontFamily: F, fontSize: 11, fontWeight: 600, letterSpacing: "0.1em", textTransform: "uppercase", cursor: "pointer" }}
-              >
-                {lang === "ko" ? "매칭 점수 높이기 →" : lang === "ja" ? "スコアを改善する →" : "Improve Match Score →"}
-              </button>
-            )}
-          </div>
-        </div>
-      )}
       <ArtistBottomNav lang={lang} activeTab="calls" onCreate={() => router.push("/artist/ritual")} />
     </>
   );

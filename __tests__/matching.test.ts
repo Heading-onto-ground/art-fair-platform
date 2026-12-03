@@ -1,4 +1,7 @@
+import { readFileSync } from "fs";
+import path from "path";
 import { describe, it, expect } from "vitest";
+import { computeMatchScore } from "@/lib/openCall/keywordMatchScore";
 
 /**
  * Open-call 매칭 알고리즘 테스트
@@ -96,5 +99,45 @@ describe("Open-call 매칭 알고리즘", () => {
     const artist = { country: "kr", genre: "CONTEMPORARY PAINTING", city: "SEOUL", bio: null };
     const score = scoreMatch(artist, openCall);
     expect(score).toBeGreaterThanOrEqual(35 + 40 + 15);
+  });
+});
+
+describe("오픈콜 목록 매칭률 표시", () => {
+  const page = readFileSync(path.join(process.cwd(), "app/open-calls/page.tsx"), "utf8");
+  const banner = readFileSync(path.join(process.cwd(), "app/components/RecommendationBanner.tsx"), "utf8");
+  const profile = readFileSync(path.join(process.cwd(), "app/artist/me/page.tsx"), "utf8");
+  const matcher = readFileSync(path.join(process.cwd(), "lib/matcher.ts"), "utf8");
+
+  it("계산 함수는 남기고 목록 버튼과 상세 팝업은 렌더하지 않는다", () => {
+    expect(typeof computeMatchScore).toBe("function");
+    expect(page).not.toContain("computeMatchScore");
+    expect(page).not.toContain("setScoreModal");
+    expect(page).not.toContain("매칭 분석");
+    expect(page).not.toContain("매칭 점수 높이기");
+    expect(page).not.toContain("padStart(2");
+    expect(page).not.toContain("지원 마감 ${o.deadline}");
+    expect(page).toContain("oc_show_original");
+    expect(page).toContain("/calendar");
+    expect(matcher).toContain("matchScore");
+  });
+
+  it("국가와 도시만 일치하면 50점이다", () => {
+    const score = computeMatchScore(
+      { country: "한국", city: "Seoul", genre: "sculpture", bio: "" },
+      { country: "한국", theme: "disability arts grant", city: "Seoul" },
+    );
+    expect(score.total).toBe(50);
+    expect(score.genre).toBe(0);
+    expect(score.bio).toBe(0);
+  });
+
+  it("추천 배너와 프로필은 기존 매칭률을 보여 주지 않는다", () => {
+    expect(banner).not.toContain("scorePercent");
+    expect(banner).not.toContain(">Match<");
+    expect(banner).toContain("rec.gallery");
+    expect(banner).toContain("/open-calls/${rec.id}");
+    expect(profile).not.toContain("focusImprove");
+    expect(profile).not.toContain("오픈콜 매칭 점수가 높아집니다");
+    expect(profile).not.toContain("improve your open call match score");
   });
 });

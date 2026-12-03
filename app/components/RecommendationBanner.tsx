@@ -88,7 +88,6 @@ export default function RecommendationBanner() {
       <div style={{ display: "grid", gap: 1, background: "#E8E3DB" }}>
         {recs.slice(0, 3).map((rec) => {
           const daysLeft = Math.ceil((new Date(rec.deadline).getTime() - Date.now()) / (1000 * 60 * 60 * 24));
-          const scorePercent = Math.round(rec.matchScore * 100);
 
           return (
             <div
@@ -125,12 +124,6 @@ export default function RecommendationBanner() {
                         {r}
                       </span>
                     ))}
-                  </div>
-                </div>
-                <div style={{ textAlign: "right", flexShrink: 0, marginLeft: 20 }}>
-                  <div style={{ fontFamily: F, fontSize: 9, fontWeight: 500, letterSpacing: "0.1em", textTransform: "uppercase", color: "#B0AAA2" }}>Match</div>
-                  <div style={{ fontFamily: S, fontSize: 24, fontWeight: 400, color: scorePercent >= 60 ? "#5A7A5A" : "#1A1A1A" }}>
-                    {scorePercent}%
                   </div>
                 </div>
               </div>
