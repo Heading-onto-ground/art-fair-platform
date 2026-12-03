@@ -23,7 +23,7 @@ const nextConfig = {
     },
   },
   async headers() {
-    return [
+    const rules = [
       {
         // All routes except /embed (embeds must be iframe-able from other sites)
         source: '/((?!embed/).*)',
@@ -77,6 +77,15 @@ const nextConfig = {
         ],
       },
     ];
+    if (process.env.VERCEL_ENV === "preview") {
+      for (const source of ["/robots.txt", "/sitemap.xml"]) {
+        rules.push({
+          source,
+          headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],
+        });
+      }
+    }
+    return rules;
   },
   async redirects() {
     return [
