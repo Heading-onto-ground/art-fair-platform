@@ -79,6 +79,7 @@ model ArtistProfile {
   city         String?
   website      String?
   bio          String?
+  notify_new_community_post Boolean @default(false)
   portfolioUrl String?
   profileImage String?  // Base64 data URI or URL
   workNote     String?  // 작업 노트 (개념, 문제의식, 작업 방향)
@@ -218,6 +219,7 @@ model GalleryProfile {
   city         String?
   website      String?
   bio          String?
+  notify_new_community_post Boolean @default(false)
   profileImage String?  // Base64 data URI or URL
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt

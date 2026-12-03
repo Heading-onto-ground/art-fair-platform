@@ -5,11 +5,8 @@ import EmptyState from "@/app/components/EmptyState";
 import { useRouter, useSearchParams } from "next/navigation";
 import TopBar from "@/app/components/TopBar";
 import ProfileImageUpload from "@/app/components/ProfileImageUpload";
-import ProfileCompletion, { type ProfileCompletionData } from "@/app/components/ProfileCompletion";
-import ContributionPoints from "@/app/components/ContributionPoints";
 import ArtworkPortfolioPicker from "@/app/components/ArtworkPortfolioPicker";
 import ArtistBottomNav from "@/app/components/ArtistBottomNav";
-import type { ContributionResult } from "@/lib/contributionPoints";
 import { useLanguage } from "@/lib/useLanguage";
 import { t } from "@/lib/translate";
 import { F, S } from "@/lib/design";
@@ -150,7 +147,7 @@ export default function ArtistMePage() {
   const [selfExSaving, setSelfExSaving] = useState(false);
   const [inviteArtistId, setInviteArtistId] = useState("");
   const [invitingExId, setInvitingExId] = useState<string | null>(null);
-  const [helpOpen, setHelpOpen] = useState<Record<string, boolean>>({ onboarding: true, timeline: false, network: false });
+  const [helpOpen, setHelpOpen] = useState<Record<string, boolean>>({ onboarding: false, timeline: false, network: false });
   const [verification, setVerification] = useState<VerificationState | null>(null);
   const [verificationNote, setVerificationNote] = useState("");
   const [verificationSubmitting, setVerificationSubmitting] = useState(false);
@@ -165,10 +162,6 @@ export default function ArtistMePage() {
   const [artEventForm, setArtEventForm] = useState<ArtEventForm | null>(null);
   const [editingArtEventId, setEditingArtEventId] = useState<string | null>(null);
   const [artEventSaving, setArtEventSaving] = useState(false);
-
-  const [contribution, setContribution] = useState<ContributionResult | null>(null);
-  const [loadingContribution, setLoadingContribution] = useState(false);
-  const [contributionError, setContributionError] = useState(false);
 
   const loadMe = async () => {
     setLoadingMe(true);
@@ -232,24 +225,10 @@ export default function ArtistMePage() {
       timeline: !exPublic || !exArtistId,
     }));
   }, [loadingMe, exPublic, exArtistId]);
-  useEffect(() => { if (!me?.session || adminReadOnly) return; loadApplications(); loadInvites(); loadExhibitions(); loadSeries(); loadSelfExhibitions(); loadArtEvents(); loadVerification(); loadContribution(); }, [me?.session?.userId, adminReadOnly]);
+  useEffect(() => { if (!me?.session || adminReadOnly) return; loadApplications(); loadInvites(); loadExhibitions(); loadSeries(); loadSelfExhibitions(); loadArtEvents(); loadVerification(); }, [me?.session?.userId, adminReadOnly]);
 
   const loadContribution = async () => {
-    setLoadingContribution(true);
-    setContributionError(false);
-    try {
-      const res = await fetch("/api/artist/contribution", { cache: "no-store", credentials: "include" });
-      const data = await res.json().catch(() => null);
-      if (res.ok && data?.contribution) {
-        setContribution(data.contribution as ContributionResult);
-      } else {
-        setContributionError(true);
-      }
-    } catch {
-      setContributionError(true);
-    } finally {
-      setLoadingContribution(false);
-    }
+    // Activity points remain available from /api/artist/contribution. The profile no longer displays them.
   };
 
   const loadApplications = async () => { const [appsRes, ocRes] = await Promise.all([fetch("/api/applications", { cache: "default", credentials: "include" }), fetch("/api/open-calls", { cache: "default" })]); const appsJson = await appsRes.json().catch(() => null); const ocJson = await ocRes.json().catch(() => null); const map: Record<string, OpenCall> = {}; for (const oc of ocJson?.openCalls ?? []) map[oc.id] = oc; setOpenCallMap(map); setApplications(appsJson?.applications ?? []); };
@@ -314,87 +293,37 @@ export default function ArtistMePage() {
     }
   };
 
-  type Tab = "profile" | "works" | "timeline" | "applications";
-  const initialTab = (searchParams.get("tab") as Tab) || "works";
-  const [tab, setTab] = useState<Tab>(initialTab);
+  type Tab = "works" | "timeline" | "activity";
+  type Panel = "edit" | "manage" | null;
+  const requestedTab = searchParams.get("tab");
+  const [tab, setTab] = useState<Tab>(requestedTab === "timeline" || requestedTab === "activity" ? requestedTab : "works");
+  const [panel, setPanel] = useState<Panel>(requestedTab === "profile" ? "edit" : requestedTab === "applications" ? "manage" : null);
+  const [activityFeed, setActivityFeed] = useState<{
+    posts: { id: string; title: string; context: string; createdAt: string; href: string }[];
+    comments: { id: string; content: string; createdAt: string; href: string }[];
+    collaborations: { id: string; title: string; createdAt: string; href: string }[];
+  } | null>(null);
 
-  const anchorToTab: Record<string, Tab> = {
-    profile_basic: "profile", profile_edit: "profile",
-    portfolio_upload: "works", work_note: "works", series: "works",
-    exhibitions: "timeline", self_exhibitions: "timeline", art_events: "timeline",
-    applications: "applications",
-  };
-
-  function switchToAnchor(anchor: string) {
-    const target = anchorToTab[anchor];
-    if (target && target !== tab) {
-      setTab(target);
-      setTimeout(() => document.getElementById(anchor)?.scrollIntoView({ behavior: "smooth", block: "start" }), 100);
-    } else {
-      document.getElementById(anchor)?.scrollIntoView({ behavior: "smooth", block: "start" });
-    }
-  }
-
-  function openSeriesComposer() {
-    setTab("works");
-    setEditingSeriesId(null);
-    setSeriesForm(emptySeriesForm());
-    setTimeout(() => {
-      document.getElementById("series")?.scrollIntoView({ behavior: "smooth", block: "start" });
-    }, 120);
-  }
-
-  function openArtEventComposer() {
-    setTab("timeline");
-    setEditingArtEventId(null);
-    setArtEventForm(emptyArtEventForm());
-    setTimeout(() => {
-      document.getElementById("art_events")?.scrollIntoView({ behavior: "smooth", block: "start" });
-    }, 120);
-  }
+  useEffect(() => {
+    if (tab !== "activity" || panel) return;
+    let cancel = false;
+    fetch("/api/artist/activity", { credentials: "include" })
+      .then((res) => res.json())
+      .then((data) => {
+        if (cancel) return;
+        setActivityFeed({
+          posts: Array.isArray(data.posts) ? data.posts : [],
+          comments: Array.isArray(data.comments) ? data.comments : [],
+          collaborations: Array.isArray(data.collaborations) ? data.collaborations : [],
+        });
+      })
+      .catch(() => {
+        if (!cancel) setActivityFeed({ posts: [], comments: [], collaborations: [] });
+      });
+    return () => { cancel = true; };
+  }, [tab, panel]);
 
   const canSave = useMemo(() => name.trim() && artistId.trim() && startedYear.trim() && genre.trim() && country.trim() && city.trim(), [name, artistId, startedYear, genre, country, city]);
-
-  const completionData = useMemo((): ProfileCompletionData => ({
-    hasName: !!name.trim(),
-    hasProfileImage: !!(me?.profile as any)?.profileImage,
-    hasGenre: !!genre.trim(),
-    hasLocation: !!country.trim() && !!city.trim(),
-    hasBio: bio.trim().length >= 20,
-    hasSocialOrWebsite: !!(instagram.trim() || website.trim()),
-    hasWorkNote: workNote.trim().length >= 20,
-    hasSeries: seriesList.length > 0,
-    hasArtEvents: artEvents.length > 0,
-    hasPortfolioUrl: !!(me?.profile as any)?.portfolioUrl,
-  }), [name, me?.profile, genre, country, city, bio, instagram, website, workNote, seriesList, artEvents]);
-
-  const evidenceChecklist = useMemo(() => {
-    const items = [
-      {
-        id: "profile",
-        done: completionData.hasName && completionData.hasGenre && completionData.hasLocation,
-        label: lang === "ko" ? "기본 프로필 완성" : "Complete basic profile",
-      },
-      {
-        id: "series",
-        done: seriesList.length > 0,
-        label: lang === "ko" ? "작업 시리즈 1개 이상" : "At least one series",
-      },
-      {
-        id: "portfolio",
-        done: completionData.hasPortfolioUrl,
-        label: lang === "ko" ? "기록 PDF 업로드" : "Upload record PDF",
-      },
-      {
-        id: "context",
-        done: workNote.trim().length >= 20 || artEvents.length > 0,
-        label: lang === "ko" ? "작업 맥락 작성 (노트/활동)" : "Add work context (note/activity)",
-      },
-    ];
-    const done = items.filter((x) => x.done).length;
-    const score = Math.round((done / items.length) * 100);
-    return { items, done, total: items.length, score };
-  }, [completionData, seriesList.length, workNote, artEvents.length, lang]);
 
   const onToggleNotify = async (val: boolean) => {
     setNotifyPost(val);
@@ -449,126 +378,30 @@ export default function ArtistMePage() {
               <a href="/history/start">{lang === "ko" ? "ROB 이력 관리" : "Manage ROB history"}</a>
             </p>
           </div>
-          <span style={{ fontFamily: F, fontSize: 10, fontWeight: 500, letterSpacing: "0.1em", textTransform: "uppercase", color: "#8A8580", padding: "8px 16px", border: "1px solid #E8E3DB" }}>Artist</span>
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap", justifyContent: "flex-end" }}>
+            <button type="button" onClick={() => setPanel(panel === "edit" ? null : "edit")} style={{ fontFamily: F, fontSize: 10, fontWeight: 500, letterSpacing: "0.1em", textTransform: "uppercase", color: panel === "edit" ? "#FDFBF7" : "#1A1A1A", background: panel === "edit" ? "#1A1A1A" : "transparent", padding: "8px 16px", border: "1px solid #1A1A1A", cursor: "pointer" }}>
+              {lang === "ko" ? "프로필 편집" : "Edit profile"}
+            </button>
+            <button type="button" onClick={() => setPanel(panel === "manage" ? null : "manage")} style={{ fontFamily: F, fontSize: 10, fontWeight: 500, letterSpacing: "0.1em", textTransform: "uppercase", color: "#8A8580", padding: "8px 16px", border: "1px solid #E8E3DB", background: "transparent", cursor: "pointer" }}>
+              {lang === "ko" ? "내 관리" : "My account"}
+            </button>
+          </div>
         </div>
-
-        {/* Contribution Points */}
-        {!loadingMe && !adminReadOnly && (
-          <ContributionPoints
-            contribution={
-              contribution ?? {
-                total: 0,
-                level: 1,
-                levelLabelKo: "입문",
-                levelLabelEn: "Beginner",
-                nextMilestone: 50,
-                progressToNext: 0,
-                materialBenefitEligible: false,
-                items: [],
-                summary: { profile: 0, series: 0, activity: 0, exhibition: 0, ritual: 0, artwork: 0 },
-              }
-            }
-            lang={lang}
-            loading={loadingContribution && !contribution}
-            error={contributionError}
-            onRetry={loadContribution}
-          />
-        )}
-
-        {/* My posts — portfolio curation */}
-        {!loadingMe && !adminReadOnly && (
-          <div id="artwork_studio" style={{ marginBottom: 40 }}>
-            <ArtworkPortfolioPicker
-              lang={lang}
-              onChanged={() => {
-                loadContribution();
-                loadSeries();
-              }}
-            />
-          </div>
-        )}
-
-        {/* Profile Completion Widget */}
-        {!loadingMe && !adminReadOnly && (
-          <ProfileCompletion
-            data={completionData}
-            lang={lang}
-            onAnchorClick={switchToAnchor}
-          />
-        )}
-
-        {/* Dashboard Summary */}
-        {!loadingMe && !adminReadOnly && (
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))", gap: 1, background: "#E8E3DB", marginBottom: 40 }}>
-            {[
-              {
-                label: lang === "ko" ? "지원 현황" : "Applications",
-                value: applications.length,
-                sub: applications.filter(a => a.status === "accepted").length + (lang === "ko" ? "개 수락" : " accepted"),
-              },
-              {
-                label: lang === "ko" ? "활동 기록" : "Activities",
-                value: artEvents.length,
-                sub: artEvents.length > 0 ? String(Math.min(...artEvents.map(e => e.year))) + " –" : "–",
-              },
-              {
-                label: lang === "ko" ? "임박한 마감" : "Upcoming",
-                value: Object.values(openCallMap).filter(oc => {
-                  const d = Date.parse(oc.deadline);
-                  return d > Date.now() && d < Date.now() + 30 * 24 * 60 * 60 * 1000;
-                }).length,
-                sub: lang === "ko" ? "30일 이내" : "within 30 days",
-              },
-              {
-                label: lang === "ko" ? "전시 기록" : "Exhibitions",
-                value: exhibitions.length,
-                sub: lang === "ko" ? "전체" : "total",
-              },
-            ].map(({ label, value, sub }) => (
-              <div key={label} style={{ background: "#FFFFFF", padding: "20px 22px" }}>
-                <div style={{ fontFamily: F, fontSize: 9, letterSpacing: "0.14em", textTransform: "uppercase", color: "#8A8580", marginBottom: 8 }}>{label}</div>
-                <div style={{ fontFamily: S, fontSize: 32, color: "#1A1A1A", lineHeight: 1 }}>{value}</div>
-                <div style={{ fontFamily: F, fontSize: 10, color: "#B0AAA2", marginTop: 6 }}>{sub}</div>
-              </div>
-            ))}
-            <div
-              onClick={() => router.push("/shipments")}
-              style={{ background: "#FFFFFF", padding: "20px 22px", cursor: "pointer", transition: "background 0.2s" }}
-              onMouseEnter={(e) => { e.currentTarget.style.background = "#FAF8F4"; }}
-              onMouseLeave={(e) => { e.currentTarget.style.background = "#FFFFFF"; }}
-            >
-              <div style={{ fontFamily: F, fontSize: 9, letterSpacing: "0.14em", textTransform: "uppercase", color: "#8A8580", marginBottom: 8 }}>{t("nav_shipments", lang)}</div>
-              <div style={{ fontFamily: S, fontSize: 18, color: "#8B7355", lineHeight: 1 }}>→</div>
-              <div style={{ fontFamily: F, fontSize: 10, color: "#B0AAA2", marginTop: 6 }}>{lang === "ko" ? "배송 예약·추적" : "Track shipments"}</div>
-            </div>
-            <div
-              onClick={() => router.push("/chat")}
-              style={{ background: "#FFFFFF", padding: "20px 22px", cursor: "pointer", transition: "background 0.2s" }}
-              onMouseEnter={(e) => { e.currentTarget.style.background = "#FAF8F4"; }}
-              onMouseLeave={(e) => { e.currentTarget.style.background = "#FFFFFF"; }}
-            >
-              <div style={{ fontFamily: F, fontSize: 9, letterSpacing: "0.14em", textTransform: "uppercase", color: "#8A8580", marginBottom: 8 }}>{t("nav_messages", lang)}</div>
-              <div style={{ fontFamily: S, fontSize: 18, color: "#8B7355", lineHeight: 1 }}>→</div>
-              <div style={{ fontFamily: F, fontSize: 10, color: "#B0AAA2", marginTop: 6 }}>{lang === "ko" ? "갤러리와 대화" : "Chat with galleries"}</div>
-            </div>
-          </div>
-        )}
 
         {/* Tab Bar */}
         {!loadingMe && (
           <div style={{ display: "flex", gap: 0, borderBottom: "1px solid #E8E3DB", marginBottom: 40 }}>
-            {(["profile", "works", "timeline", "applications"] as Tab[]).map((t_) => {
+            {(["works", "timeline", "activity"] as Tab[]).map((t_) => {
               const labels: Record<Tab, string> = {
-                profile: lang === "ko" ? "프로필" : lang === "ja" ? "プロフィール" : "PROFILE",
-                works: lang === "ko" ? "기록" : lang === "ja" ? "記録" : "RECORDS",
-                timeline: lang === "ko" ? "타임라인" : lang === "ja" ? "タイムライン" : "TIMELINE",
-                applications: lang === "ko" ? "지원" : lang === "ja" ? "応募" : "APPLICATIONS",
+                works: lang === "ko" ? "작품" : lang === "ja" ? "作品" : "WORKS",
+                timeline: lang === "ko" ? "전시 이력" : lang === "ja" ? "展示歴" : "EXHIBITIONS",
+                activity: lang === "ko" ? "활동" : lang === "ja" ? "活動" : "ACTIVITY",
               };
-              const active = tab === t_;
+              const active = panel == null && tab === t_;
               return (
                 <button
                   key={t_}
-                  onClick={() => setTab(t_)}
+                  onClick={() => { setPanel(null); setTab(t_); }}
                   style={{
                     padding: "14px 24px",
                     border: "none",
@@ -595,7 +428,7 @@ export default function ArtistMePage() {
         {loadingMe ? <p style={{ fontFamily: F, color: "#B0AAA2", textAlign: "center", padding: 48 }}>Loading...</p> : (
           <>
             {/* ── PROFILE TAB ─────────────────────────── */}
-            {tab === "profile" && <>
+            {panel === "edit" && <>
             <Section number="01" title={t("profile_section", lang)} id="profile_basic">
               <div style={{ display: "flex", justifyContent: "center", marginBottom: 24 }}>
                 <ProfileImageUpload
@@ -616,48 +449,6 @@ export default function ArtistMePage() {
                 {profile?.instagram && <a href={profile.instagram} target="_blank" rel="noreferrer" style={{ textDecoration: "none" }}><Tag accent>Instagram</Tag></a>}
                 {profile?.website && <a href={profile.website} target="_blank" rel="noreferrer" style={{ textDecoration: "none" }}><Tag accent>Website</Tag></a>}
               </div>
-              {!adminReadOnly && (
-                <div style={{ marginTop: 16, border: "1px solid #E8E3DB", background: "#FFFFFF", padding: 14 }}>
-                  <div style={{ display: "flex", justifyContent: "space-between", gap: 10, flexWrap: "wrap", alignItems: "center", marginBottom: 8 }}>
-                    <strong style={{ fontFamily: F, fontSize: 11, color: "#1A1A1A", letterSpacing: "0.06em", textTransform: "uppercase" }}>
-                      {lang === "ko" ? "활동 증명 준비도" : "Activity Evidence Readiness"}
-                    </strong>
-                    <span style={{ fontFamily: F, fontSize: 10, color: "#8B7355" }}>
-                      {evidenceChecklist.done}/{evidenceChecklist.total} · {evidenceChecklist.score}%
-                    </span>
-                  </div>
-                  <div style={{ display: "grid", gap: 6, marginBottom: 10 }}>
-                    {evidenceChecklist.items.map((item) => (
-                      <div key={item.id} style={{ display: "flex", alignItems: "center", gap: 8, fontFamily: F, fontSize: 11, color: item.done ? "#4A7C59" : "#6A6660" }}>
-                        <span aria-hidden>{item.done ? "✓" : "○"}</span>
-                        <span>{item.label}</span>
-                      </div>
-                    ))}
-                  </div>
-                  <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                    <button
-                      onClick={openSeriesComposer}
-                      style={{ padding: "7px 12px", border: "1px solid #1A1A1A", background: "#1A1A1A", color: "#FDFBF7", fontFamily: F, fontSize: 10, letterSpacing: "0.08em", textTransform: "uppercase", cursor: "pointer" }}
-                    >
-                      {lang === "ko" ? "시리즈 시작" : "Start Series"}
-                    </button>
-                    {!completionData.hasPortfolioUrl && (
-                      <button
-                        onClick={() => switchToAnchor("portfolio_upload")}
-                        style={{ padding: "7px 12px", border: "1px solid #E8E3DB", background: "transparent", color: "#6A6660", fontFamily: F, fontSize: 10, letterSpacing: "0.08em", textTransform: "uppercase", cursor: "pointer" }}
-                      >
-                        {lang === "ko" ? "기록 PDF 업로드" : "Upload Record PDF"}
-                      </button>
-                    )}
-                    <a
-                      href="/guide?role=artist"
-                      style={{ padding: "7px 12px", border: "1px solid #E8E3DB", color: "#8B7355", textDecoration: "none", fontFamily: F, fontSize: 10, letterSpacing: "0.08em", textTransform: "uppercase" }}
-                    >
-                      {lang === "ko" ? "아티스트 안내" : "Artist Guide"}
-                    </a>
-                  </div>
-                </div>
-              )}
               {!adminReadOnly && (
                 <div style={{ marginTop: 18, border: "1px solid #E8E3DB", background: "#FAF8F4", padding: 14 }}>
                   <p style={{ fontFamily: F, fontSize: 11, color: "#6A6660", margin: "0 0 10px" }}>
@@ -759,56 +550,17 @@ export default function ArtistMePage() {
             </>}
 
             {/* ── WORKS TAB ───────────────────────────── */}
-            {tab === "works" && <>
+            {tab === "works" && panel == null && <>
             {!adminReadOnly && (
-              <Section number="02-0" title={lang === "ko" ? "빠른 기록 시작" : "Quick Record Start"}>
-                <div style={{ border: "1px solid #E8E3DB", background: "#FFFFFF", padding: 14 }}>
-                  <p style={{ margin: "0 0 10px 0", fontFamily: F, fontSize: 12, color: "#6A6660" }}>
-                    {lang === "ko"
-                      ? "아래 3가지 중 하나만 먼저 완료해도 기록 증명 준비가 시작됩니다."
-                      : "Complete just one action below to start building record-proof evidence."}
-                  </p>
-                  <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                    <button
-                      onClick={openSeriesComposer}
-                      style={{ padding: "8px 12px", border: "1px solid #1A1A1A", background: "#1A1A1A", color: "#FDFBF7", fontFamily: F, fontSize: 10, letterSpacing: "0.08em", textTransform: "uppercase", cursor: "pointer" }}
-                    >
-                      {lang === "ko" ? "시리즈 1개 기록" : "Add a Series"}
-                    </button>
-                    <button
-                      onClick={openArtEventComposer}
-                      style={{ padding: "8px 12px", border: "1px solid #E8E3DB", background: "transparent", color: "#6A6660", fontFamily: F, fontSize: 10, letterSpacing: "0.08em", textTransform: "uppercase", cursor: "pointer" }}
-                    >
-                      {lang === "ko" ? "활동 타임라인 기록" : "Add Timeline Activity"}
-                    </button>
-                    {!completionData.hasPortfolioUrl && (
-                      <button
-                        onClick={() => switchToAnchor("portfolio_upload")}
-                        style={{ padding: "8px 12px", border: "1px solid #E8E3DB", background: "transparent", color: "#6A6660", fontFamily: F, fontSize: 10, letterSpacing: "0.08em", textTransform: "uppercase", cursor: "pointer" }}
-                      >
-                        {lang === "ko" ? "기록 PDF 업로드" : "Upload Record PDF"}
-                      </button>
-                    )}
-                  </div>
-                </div>
-              </Section>
-            )}
-            {!adminReadOnly && seriesList.length === 0 && (
-              <Section number="02-1" title={lang === "ko" ? "빠른 시작" : "Quick Start"}>
-                <div style={{ border: "1px solid #E8E3DB", background: "#FAF8F4", padding: 14 }}>
-                  <p style={{ margin: "0 0 10px 0", fontFamily: F, fontSize: 12, color: "#6A6660" }}>
-                    {lang === "ko"
-                      ? "초기 단계부터 시리즈를 기록해 두면 활동 증명과 검증 준비에 가장 큰 도움이 됩니다."
-                      : "Starting a series early helps build credible activity records and record-proof readiness."}
-                  </p>
-                  <button
-                    onClick={openSeriesComposer}
-                    style={{ padding: "8px 14px", border: "1px solid #1A1A1A", background: "#1A1A1A", color: "#FDFBF7", fontFamily: F, fontSize: 10, letterSpacing: "0.08em", textTransform: "uppercase", cursor: "pointer" }}
-                  >
-                    {lang === "ko" ? "첫 시리즈 만들기" : "Create First Series"}
-                  </button>
-                </div>
-              </Section>
+              <div id="artwork_studio" style={{ marginBottom: 40 }}>
+                <ArtworkPortfolioPicker
+                  lang={lang}
+                  onChanged={() => {
+                    loadContribution();
+                    loadSeries();
+                  }}
+                />
+              </div>
             )}
             <Section
               number="03"
@@ -845,7 +597,7 @@ export default function ArtistMePage() {
             </>}
 
             {/* ── APPLICATIONS TAB ────────────────────── */}
-            {tab === "applications" && <>
+            {panel === "manage" && <>
             <Section number="04" title={t("profile_applications", lang)} id="applications">
               {applications.length > 0 && (
                 <p style={{ marginBottom: 16, fontFamily: F, fontSize: 11, color: "#8B7355" }}>
@@ -874,8 +626,28 @@ export default function ArtistMePage() {
             </Section>
             </>}
 
+            {tab === "activity" && panel == null && (
+              <div style={{ display: "grid", gap: 28 }}>
+                <ActivityList
+                  title={lang === "ko" ? "게시글" : "Posts"}
+                  empty={lang === "ko" ? "아직 커뮤니티 글이 없습니다." : "No community posts yet."}
+                  items={(activityFeed?.posts ?? []).map((post) => ({ id: post.id, href: post.href, title: post.title, meta: post.context }))}
+                />
+                <ActivityList
+                  title={lang === "ko" ? "댓글" : "Comments"}
+                  empty={lang === "ko" ? "아직 댓글이 없습니다." : "No comments yet."}
+                  items={(activityFeed?.comments ?? []).map((comment) => ({ id: comment.id, href: comment.href, title: comment.content, meta: "" }))}
+                />
+                <ActivityList
+                  title={lang === "ko" ? "공동 작업" : "Collaborations"}
+                  empty={lang === "ko" ? "아직 함께한 작품이 없습니다." : "No collaborative works yet."}
+                  items={(activityFeed?.collaborations ?? []).map((work) => ({ id: work.id, href: work.href, title: work.title, meta: "" }))}
+                />
+              </div>
+            )}
+
             {/* ── TIMELINE TAB ────────────────────────── */}
-            {tab === "timeline" && <>
+            {tab === "timeline" && panel == null && <>
             {!adminReadOnly && (
               <div style={{ marginBottom: 28, padding: "16px 18px", background: "#FAF8F4", border: "1px solid #E8E3DB" }}>
                 <p style={{ fontFamily: F, fontSize: 12, color: "#4A4540", margin: "0 0 10px", lineHeight: 1.65 }}>
@@ -1009,7 +781,7 @@ export default function ArtistMePage() {
             </>}
 
             {/* (works tab continued) */}
-            {tab === "works" && <>
+            {tab === "works" && panel == null && <>
             <Section number="06" title={lang === "ko" ? "작업 노트" : "Work Note"} id="work_note">
               <p style={{ fontFamily: F, fontSize: 11, color: "#8A8580", marginBottom: 14 }}>
                 {lang === "ko" ? "이 작업은 왜 하는가, 어떤 문제의식에서 출발했는가, 작업 방향은 무엇인가 — 자유롭게 기록하세요. 공개 프로필에 표시됩니다." : "Why do you make this work? What drives it? Write freely — this appears on your public profile."}
@@ -1089,7 +861,7 @@ export default function ArtistMePage() {
             </>}
 
             {/* (timeline tab continued) */}
-            {tab === "timeline" && <>
+            {tab === "timeline" && panel == null && <>
             <Section number="08" title={lang === "ko" ? "전시 등록" : "Register Exhibition"} id="self_exhibitions">
               <p style={{ fontFamily: F, fontSize: 11, color: "#8A8580", marginBottom: 16 }}>
                 {lang === "ko" ? "직접 참여한 전시를 등록하고 다른 작가를 초대해 연결하세요." : "Register exhibitions you participated in and invite other artists."}
@@ -1255,7 +1027,7 @@ export default function ArtistMePage() {
             </>}
 
             {/* (profile tab continued) */}
-            {tab === "profile" && <>
+            {panel === "edit" && <>
             <Section number="10" title="Notifications">
               <label style={{ display: "flex", alignItems: "center", gap: 12, cursor: "pointer", fontFamily: F, fontSize: 13, color: "#1A1A1A" }}>
                 <input type="checkbox" checked={notifyPost} onChange={(e) => onToggleNotify(e.target.checked)} />
@@ -1265,7 +1037,7 @@ export default function ArtistMePage() {
             </>}
 
             {/* (applications tab continued) */}
-            {tab === "applications" && <>
+            {panel === "manage" && <>
             <Section number="11" title={t("profile_invites", lang)}>
               {invites.length === 0 ? (
                 <EmptyState compact icon="✉️" title={t("profile_no_invites", lang)} />
@@ -1297,6 +1069,26 @@ export default function ArtistMePage() {
       </main>
       <ArtistBottomNav lang={lang} activeTab="profile" onCreate={() => router.push("/artist/ritual")} />
     </>
+  );
+}
+
+function ActivityList({ title, empty, items }: { title: string; empty: string; items: { id: string; href: string; title: string; meta: string }[] }) {
+  return (
+    <section>
+      <h2 style={{ fontFamily: S, fontSize: 22, fontWeight: 400, color: "#1A1A1A", marginBottom: 12 }}>{title}</h2>
+      {items.length === 0 ? (
+        <p style={{ fontFamily: F, fontSize: 13, color: "#B0AAA2" }}>{empty}</p>
+      ) : (
+        <div style={{ display: "grid", gap: 1, background: "#E8E3DB" }}>
+          {items.map((item) => (
+            <a key={item.id} href={item.href} style={{ display: "block", padding: 18, background: "#FFFFFF", textDecoration: "none", color: "inherit" }}>
+              <div style={{ fontFamily: S, fontSize: 18 }}>{item.title}</div>
+              {item.meta && <div style={{ fontFamily: F, fontSize: 12, color: "#8A8580", marginTop: 4 }}>{item.meta}</div>}
+            </a>
+          ))}
+        </div>
+      )}
+    </section>
   );
 }
 

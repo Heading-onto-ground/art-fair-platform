@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { releasedImageUrl } from "@/lib/artworkStorage";
 
 export type PostCategory =
   | "general"
@@ -219,7 +220,7 @@ export function serializePost(post: SerializablePost, currentUserId?: string): P
     category: post.category as PostCategory,
     title: post.title,
     content: post.content,
-    imageUrl: post.imageUrl ?? undefined,
+    imageUrl: releasedImageUrl(post.imageUrl, false) ?? undefined,
     topicId: post.topicId ?? null,
     kind: post.kind ?? "DISCUSSION",
     hidden: Boolean(post.hidden),

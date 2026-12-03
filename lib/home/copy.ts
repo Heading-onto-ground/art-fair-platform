@@ -1,6 +1,7 @@
 import type { HistoryLocale } from "@/lib/history/locale";
 
 export type ArtworkHomeCopy = {
+  kicker: string;
   masthead: string;
   latest: string;
   viewAll: string;
@@ -15,6 +16,7 @@ export type ArtworkHomeCopy = {
 
 const copy: Record<HistoryLocale, ArtworkHomeCopy> = {
   en: {
+    kicker: "Independent global art platform",
     masthead: "Where artists are discovered, and opportunities begin.",
     latest: "Latest Works",
     viewAll: "View all",
@@ -27,6 +29,7 @@ const copy: Record<HistoryLocale, ArtworkHomeCopy> = {
     noImage: "Image unavailable",
   },
   ko: {
+    kicker: "독립 글로벌 아트 플랫폼",
     masthead: "작가가 발견되고, 기회가 시작되는 곳.",
     latest: "최근 작품",
     viewAll: "모두 보기",
@@ -39,6 +42,7 @@ const copy: Record<HistoryLocale, ArtworkHomeCopy> = {
     noImage: "이미지를 표시할 수 없습니다",
   },
   ja: {
+    kicker: "独立した国際アートプラットフォーム",
     masthead: "作家が見つかり、機会が始まる場所。",
     latest: "最近の作品",
     viewAll: "すべて見る",
@@ -51,6 +55,7 @@ const copy: Record<HistoryLocale, ArtworkHomeCopy> = {
     noImage: "画像を表示できません",
   },
   "zh-Hans": {
+    kicker: "独立的全球艺术平台",
     masthead: "艺术家在这里被发现，机会从这里开始。",
     latest: "最新作品",
     viewAll: "查看全部",
@@ -63,6 +68,7 @@ const copy: Record<HistoryLocale, ArtworkHomeCopy> = {
     noImage: "无法显示图片",
   },
   "zh-Hant": {
+    kicker: "獨立的全球藝術平台",
     masthead: "藝術家在這裡被發現，機會從這裡開始。",
     latest: "最新作品",
     viewAll: "查看全部",

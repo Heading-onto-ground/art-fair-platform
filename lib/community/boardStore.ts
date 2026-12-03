@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { releasedImageUrl } from "@/lib/artworkStorage";
 import { slugifyTopic, canReadSubmission, communityAuthorIdentity, communityWriteLimit, sanitizeCommunityText } from "@/lib/community/policy";
 import type { CommunityViewer } from "@/lib/community/policy";
 import { CommunityError } from "@/lib/community/service";
@@ -181,10 +182,10 @@ export async function readBoard(id: string, viewer: CommunityViewer) {
       createdAt: post.createdAt.toISOString(),
       commentCount: post._count.comments,
     })),
-    works: submissions.map((submission: { id: string; artwork: { title: string | null; imageUrl: string; artist: { name: string } } }) => ({
+    works: submissions.map((submission: { id: string; publicConsent: boolean; artwork: { title: string | null; imageUrl: string; artist: { name: string } } }) => ({
       id: submission.id,
       title: submission.artwork.title,
-      imageUrl: submission.artwork.imageUrl,
+      imageUrl: releasedImageUrl(submission.artwork.imageUrl, submission.publicConsent) ?? "",
       artistName: submission.artwork.artist.name,
     })),
   };

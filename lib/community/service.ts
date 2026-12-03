@@ -1,7 +1,7 @@
 import type { CommunityTopic } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { createNotification } from "@/app/data/notifications";
-import { storeArtworkImage } from "@/lib/artworkStorage";
+import { releasedImageUrl, storeArtworkImage } from "@/lib/artworkStorage";
 import { FREE_PLAN_LIMITS } from "@/lib/freePlan";
 import { consumeRateLimit } from "@/lib/rateLimit";
 import {
@@ -308,7 +308,7 @@ function serializeSubmission(submission: {
     artistName: submission.artwork.artist.name,
     artistPublicId: submission.artwork.artist.artistId,
     title: submission.artwork.title,
-    imageUrl: submission.artwork.imageUrl,
+    imageUrl: releasedImageUrl(submission.artwork.imageUrl, submission.publicConsent) ?? "",
     medium: submission.artwork.medium,
     caption: submission.artwork.caption,
     interpretation: submission.interpretation,
@@ -369,7 +369,7 @@ export async function getTopicDetail(slug: string, viewer: CommunityViewer) {
       id: post.id,
       title: post.title,
       content: post.content,
-      imageUrl: post.imageUrl,
+      imageUrl: releasedImageUrl(post.imageUrl, false),
       kind: post.kind,
       pinned: post.pinned,
       hidden: post.hidden,
@@ -429,7 +429,7 @@ export async function createTopicPost(slug: string, viewer: CommunityViewer, bod
   if (typeof body.imageUrl === "string" && body.imageUrl.trim()) {
     const image = validateCommunityImage(body.imageUrl);
     if (!image.ok) throw new CommunityError(400, image.error);
-    const stored = await storeArtworkImage(actorId, image.value);
+    const stored = await storeArtworkImage(actorId, image.value, { disclosure: "private" });
     if (!stored.ok) throw new CommunityError(400, stored.error);
     imageUrl = stored.url;
   }
@@ -493,7 +493,7 @@ export async function updateOwnPost(postId: string, viewer: CommunityViewer, bod
   else if (typeof body.imageUrl === "string" && body.imageUrl.trim() && body.imageUrl !== post.imageUrl) {
     const image = validateCommunityImage(body.imageUrl);
     if (!image.ok) throw new CommunityError(400, image.error);
-    const stored = await storeArtworkImage(viewer.userId, image.value);
+    const stored = await storeArtworkImage(viewer.userId, image.value, { disclosure: "private" });
     if (!stored.ok) throw new CommunityError(400, stored.error);
     imageUrl = stored.url;
   }
@@ -625,7 +625,9 @@ export async function submitTopicArtwork(slug: string, viewer: CommunityViewer, 
     if (!uploadRate.allowed) throw new CommunityError(429, "artwork upload limit");
     const count = await prisma.artwork.count({ where: { artistId: profile.id } });
     if (count >= FREE_PLAN_LIMITS.maxArtworksPerArtist) throw new CommunityError(403, "artwork limit");
-    const stored = await storeArtworkImage(viewer.userId, image.value);
+    const stored = await storeArtworkImage(viewer.userId, image.value, {
+      disclosure: flags.publicConsent ? "public" : "private",
+    });
     if (!stored.ok) throw new CommunityError(400, stored.error);
     const created = await prisma.artwork.create({
       data: {

@@ -56,14 +56,6 @@ type SelfExhibition = {
   artists: Array<{ artist: { name: string; artistId: string } }>;
 };
 
-type RitualSummary = {
-  currentStreak: number;
-  totalRitualPosts: number;
-  activeDays: number;
-  recentPracticeLogs: { id: string; date: string; state: string; medium: string; imageUrl?: string | null }[];
-  practiceGraphData?: { date: string; count: number }[];
-};
-
 type Data = {
   name: string;
   userId?: string | null;
@@ -94,7 +86,6 @@ export default function ArtistProfileV2({ locale = "en", initialData }: { locale
   const [toastWithShare, setToastWithShare] = useState(false);
   const [onboardingStep, setOnboardingStep] = useState<number | null>(null);
   const [recentlyViewed, setRecentlyViewed] = useState<{ artistId: string; name: string }[]>([]);
-  const [ritualSummary, setRitualSummary] = useState<RitualSummary | null>(null);
 
   const ONBOARDING_KEY = "rob-artist-profile-onboarding-done";
   const RECENTLY_VIEWED_KEY = "rob-recently-viewed-profiles";
@@ -113,10 +104,6 @@ export default function ArtistProfileV2({ locale = "en", initialData }: { locale
       .then((r) => r.json())
       .then((d) => setMe(d))
       .catch(() => setMe(null));
-    fetch(`/api/artist/public/${artistId}/ritual-summary`)
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => (d && !d.error ? setRitualSummary(d) : setRitualSummary(null)))
-      .catch(() => setRitualSummary(null));
   }, [artistId, initialData]);
 
   const isOwner = me?.session?.role === "artist" && me?.session?.userId === data?.userId;
@@ -136,10 +123,6 @@ export default function ArtistProfileV2({ locale = "en", initialData }: { locale
       setOnboardingStep(1);
       return;
     }
-    const done = typeof window !== "undefined" && localStorage.getItem(ONBOARDING_KEY);
-    if (done) return;
-    const t = setTimeout(() => setOnboardingStep(1), 3000);
-    return () => clearTimeout(t);
   }, [isOwner, data, searchParams]);
 
   useEffect(() => {
@@ -415,156 +398,7 @@ export default function ArtistProfileV2({ locale = "en", initialData }: { locale
           </div>
         </section>
 
-        {/* ─── 1.5. Artist Ritual ─── */}
-        {ritualSummary && (ritualSummary.currentStreak > 0 || ritualSummary.totalRitualPosts > 0) && (
-          <section className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10">
-            <h2 className="text-xl font-semibold text-[#1A1A1A] mb-1">Artist Ritual</h2>
-            <p className="text-sm text-[#6B7280] mb-4">Proof of Practice — visible on your profile for galleries and open calls</p>
-            <div className="p-5 sm:p-6 bg-white border border-[#E5E7EB] rounded-xl shadow-sm">
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 sm:gap-6">
-                <div>
-                  <p className="text-2xl sm:text-3xl font-light text-[#1A1A1A]">
-                    {ritualSummary.currentStreak > 0 ? ritualSummary.currentStreak : "—"}
-                  </p>
-                  <p className="text-xs font-medium text-[#6B7280] uppercase tracking-wider mt-1">
-                    Active Artist streak
-                  </p>
-                </div>
-                <div>
-                  <p className="text-2xl sm:text-3xl font-light text-[#1A1A1A]">
-                    {ritualSummary.totalRitualPosts}
-                  </p>
-                  <p className="text-xs font-medium text-[#6B7280] uppercase tracking-wider mt-1">
-                    Ritual posts
-                  </p>
-                </div>
-                <div>
-                  <p className="text-2xl sm:text-3xl font-light text-[#1A1A1A]">
-                    {ritualSummary.activeDays}
-                  </p>
-                  <p className="text-xs font-medium text-[#6B7280] uppercase tracking-wider mt-1">
-                    Active days
-                  </p>
-                </div>
-              </div>
-              {/* Practice Graph (GitHub-style) */}
-              {ritualSummary.practiceGraphData && ritualSummary.practiceGraphData.length > 0 && (
-                <div className="mt-6 pt-4 border-t border-[#E5E7EB]">
-                  <p className="text-xs font-medium text-[#6B7280] uppercase tracking-wider mb-3">
-                    Last 90 days
-                  </p>
-                  <div
-                    className="grid gap-[3px] w-fit"
-                    style={{ gridTemplateColumns: "repeat(15, 10px)", gridAutoRows: "10px" }}
-                    title="Ritual graph — darker = more sessions that day"
-                  >
-                    {ritualSummary.practiceGraphData.map((day) => {
-                      const level = day.count === 0 ? 0 : day.count >= 3 ? 3 : day.count;
-                      const colors = [
-                        "bg-[#EBEDF0]",
-                        "bg-[#9BE9A8]",
-                        "bg-[#40C463]",
-                        "bg-[#216E39]",
-                      ];
-                      return (
-                        <div
-                          key={day.date}
-                          className={`rounded-[2px] ${colors[level]}`}
-                          title={`${day.date}: ${day.count} session${day.count !== 1 ? "s" : ""}`}
-                        />
-                      );
-                    })}
-                  </div>
-                  <div className="flex items-center gap-3 mt-2 text-[10px] text-[#9CA3AF]">
-                    <span>Less</span>
-                    <div className="flex gap-[2px]">
-                      {["bg-[#EBEDF0]", "bg-[#9BE9A8]", "bg-[#40C463]", "bg-[#216E39]"].map(
-                        (c, i) => (
-                          <div key={i} className={`w-2 h-2 rounded-[1px] ${c}`} />
-                        )
-                      )}
-                    </div>
-                    <span>More</span>
-                  </div>
-                </div>
-              )}
-              {ritualSummary.recentPracticeLogs.length > 0 && (
-                <div className="mt-6 pt-4 border-t border-[#E5E7EB]">
-                  <p className="text-xs font-medium text-[#6B7280] uppercase tracking-wider mb-3">
-                    Recent Ritual
-                  </p>
-                  {(() => {
-                    const stateCounts = ritualSummary.recentPracticeLogs.reduce(
-                      (acc, log) => {
-                        acc[log.state] = (acc[log.state] || 0) + 1;
-                        return acc;
-                      },
-                      {} as Record<string, number>
-                    );
-                    const topStates = Object.entries(stateCounts)
-                      .sort((a, b) => b[1] - a[1])
-                      .slice(0, 5);
-                    return topStates.length > 0 ? (
-                      <div className="flex flex-wrap gap-1.5 mb-3">
-                        {topStates.map(([state, count]) => (
-                          <span
-                            key={state}
-                            className="px-2 py-0.5 text-[10px] rounded bg-[#E8E3DB] text-[#5A7A5A] capitalize"
-                          >
-                            {state} {count > 1 ? `×${count}` : ""}
-                          </span>
-                        ))}
-                      </div>
-                    ) : null;
-                  })()}
-                  <div className="grid grid-cols-3 gap-3">
-                    {ritualSummary.recentPracticeLogs.slice(0, 3).map((log) => (
-                      <div
-                        key={log.id}
-                        className="rounded-lg overflow-hidden border border-[#E5E7EB] bg-[#F9FAFB] aspect-square"
-                      >
-                        {log.imageUrl ? (
-                          <img
-                            src={log.imageUrl}
-                            alt=""
-                            className="w-full h-full object-cover"
-                          />
-                        ) : (
-                          <div className="w-full h-full flex items-center justify-center text-[#9CA3AF] text-xs">
-                            {log.state}
-                          </div>
-                        )}
-                        <div className="p-1.5 bg-white/90 text-[10px] text-[#6B7280] truncate">
-                          {new Date(log.date).toLocaleDateString("en-US", {
-                            month: "short",
-                            day: "numeric",
-                          })}{" "}
-                          · {log.state}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                  {ritualSummary.recentPracticeLogs.length > 3 && (
-                    <div className="flex flex-wrap gap-2 mt-2">
-                      {ritualSummary.recentPracticeLogs.slice(3).map((log) => (
-                        <span
-                          key={log.id}
-                          className="px-2.5 py-1 text-xs rounded bg-[#F3F4F6] text-[#6B7280]"
-                        >
-                          {new Date(log.date).toLocaleDateString("en-US", {
-                            month: "short",
-                            day: "numeric",
-                          })}{" "}
-                          · {log.state} · {log.medium}
-                        </span>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
-          </section>
-        )}
+        {/* Practice totals stay on the ritual page. */}
 
         {(timelineItems.length > 0 || isOwner) && (
         <section className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-12">

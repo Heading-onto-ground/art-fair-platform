@@ -1,6 +1,6 @@
 .af-page {
   min-height: 100vh;
-  background: #f7f4ef;
+  background: #f7f6f2;
   color: #181818;
 }
 
@@ -18,9 +18,28 @@
   letter-spacing: -0.03em;
 }
 
+.af-kicker,
+.af-role,
+.af-section h2 span {
+  font-family: var(--font-inter), "Inter", "Malgun Gothic", sans-serif;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.af-kicker {
+  margin: 0 0 14px;
+}
+
 .af-masthead h1 {
-  font-size: clamp(72px, 12vw, 128px);
-  line-height: 0.86;
+  font-size: clamp(84px, 14vw, 156px);
+  line-height: 0.82;
+}
+
+.af-role {
+  margin: 14px 0 0;
+  color: #181818;
 }
 
 .af-masthead p {
@@ -91,7 +110,17 @@
 }
 
 .af-section h2 {
-  font-size: clamp(32px, 4vw, 44px);
+  font-size: clamp(36px, 5vw, 56px);
+}
+
+.af-section h2 span {
+  margin-right: 12px;
+  color: #6e6860;
+  letter-spacing: 0.08em;
+}
+
+.af-live h2 span {
+  color: #c83228;
 }
 
 .af-section-head a,
@@ -105,8 +134,16 @@
   font-size: 14px;
 }
 
-.af-hero {
-  margin-top: 28px;
+.af-stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(220px, 0.72fr);
+  gap: 36px 48px;
+  align-items: start;
+  margin-top: 32px;
+}
+
+.af-companion {
+  margin-top: 14vh;
 }
 
 .af-hero img,
@@ -122,11 +159,17 @@
   line-height: 1.5;
 }
 
-.af-grid,
+.af-grid {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 40px 32px;
+}
+
 .af-records {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 32px 24px;
+  gap: 28px 24px;
   margin-top: 28px;
 }
 
@@ -163,9 +206,14 @@
     padding: 18px 16px 108px;
   }
 
+  .af-stage,
   .af-grid,
   .af-records {
     grid-template-columns: 1fr;
     gap: 28px;
+  }
+
+  .af-companion {
+    margin-top: 0;
   }
 }

@@ -83,7 +83,7 @@ export async function POST(req: NextRequest) {
     if (typeof imageUrl === "string" && imageUrl.trim()) {
       const image = validateCommunityImage(imageUrl);
       if (!image.ok) return NextResponse.json({ error: image.error }, { status: 400 });
-      const stored = await storeArtworkImage(session.userId, image.value);
+      const stored = await storeArtworkImage(session.userId, image.value, { disclosure: "private" });
       if (!stored.ok) return NextResponse.json({ error: stored.error }, { status: 400 });
       storedImage = stored.url;
     }

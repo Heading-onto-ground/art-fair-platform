@@ -118,7 +118,7 @@ export default function BoardShell() {
               width: "100%",
               textAlign: "left",
               border: "none",
-              borderLeft: selected ? "2px solid #1A1A1A" : "2px solid transparent",
+              borderLeft: selected ? "2px solid #C83228" : "2px solid transparent",
               background: selected ? "#F4F0E8" : "transparent",
               color: colors.textPrimary,
               fontFamily: F,

@@ -83,7 +83,7 @@ export default function NowFeed({ lang }: Props) {
 
   return (
     <>
-      <div className="now-feed" style={{ maxWidth: 520, margin: "0 auto", paddingBottom: 24 }}>
+      <div className="now-feed" style={{ maxWidth: 1080, margin: "0 auto", paddingBottom: 24 }}>
         <header
           className="now-feed-header"
           style={{
@@ -248,7 +248,7 @@ export default function NowFeed({ lang }: Props) {
             )}
           </div>
         ) : (
-          <div>
+          <div className="now-works">
             {posts.map((post) => (
               <FeedPostCard key={post.id} post={post} lang={lang} isLoggedIn={isLoggedIn} />
             ))}

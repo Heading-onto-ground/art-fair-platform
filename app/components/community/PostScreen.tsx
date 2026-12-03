@@ -179,7 +179,7 @@ export default function PostScreen({ id }: { id: string }) {
         </form>
       ) : (
         <>
-          <h2 style={{ fontFamily: S, fontSize: "clamp(32px, 5vw, 48px)", fontWeight: 400 }}>{post.title}</h2>
+          <h2 style={{ fontFamily: S, fontSize: "clamp(40px, 6vw, 68px)", fontWeight: 400, lineHeight: 0.95, letterSpacing: "-0.03em" }}>{post.title}</h2>
           {post.imageUrl && <img src={post.imageUrl} alt="" style={{ width: "100%", maxHeight: 480, objectFit: "contain", background: colors.bgSecondary }} />}
           <p style={{ fontFamily: F, fontSize: 16, lineHeight: 1.7, whiteSpace: "pre-wrap" }}>{post.content}</p>
         </>

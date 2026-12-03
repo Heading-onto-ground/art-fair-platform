@@ -14,7 +14,7 @@ export default function NowPage() {
         id="main-content"
         className="mobile-app-main now-main"
         style={{
-          maxWidth: 560,
+          maxWidth: 1120,
           margin: "0 auto",
           padding: "0 12px",
           background: "#FDFBF7",

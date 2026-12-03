@@ -49,7 +49,9 @@ export default function ArtworkFirstHome({
       <TopBar locale={locale} />
       <main className="af-wrap mobile-app-main">
         <header className="af-masthead">
+          <p className="af-kicker">{copy.kicker}</p>
           <h1>ROB.</h1>
+          <p className="af-role">Role of Bridge</p>
           <p>{copy.masthead}</p>
         </header>
 
@@ -62,11 +64,11 @@ export default function ArtworkFirstHome({
 
         <section className="af-section" aria-labelledby="latest-works">
           <div className="af-section-head">
-            <h2 id="latest-works">{copy.latest}</h2>
+            <h2 id="latest-works"><span>01</span>{copy.latest}</h2>
             <Link href={href("/now")}>{copy.viewAll} →</Link>
           </div>
           {hero ? (
-            <>
+            <div className="af-stage">
               <article className="af-hero">
                 <Link href={href(`/artists/${hero.artistPublicId}`)}>
                   {/* Plain img keeps the file's own ratio. next/image would box or crop it, so the no-img warning stays. */}
@@ -74,9 +76,17 @@ export default function ArtworkFirstHome({
                 </Link>
                 <p className="af-meta">{details(hero, locale)}</p>
               </article>
-              {rest.length > 0 ? (
+              {rest[0] ? (
+                <article className="af-companion">
+                  <Link href={href(`/artists/${rest[0].artistPublicId}`)}>
+                    <img src={`/api/public-artwork/${rest[0].id}/image`} alt={rest[0].title || rest[0].artistName} />
+                  </Link>
+                  <p className="af-meta">{details(rest[0], locale)}</p>
+                </article>
+              ) : null}
+              {rest.length > 1 ? (
                 <div className="af-grid">
-                  {rest.map((work) => (
+                  {rest.slice(1).map((work) => (
                     <article key={work.id}>
                       <Link href={href(`/artists/${work.artistPublicId}`)}>
                         <img src={`/api/public-artwork/${work.id}/image`} alt={work.title || work.artistName} />
@@ -86,7 +96,7 @@ export default function ArtworkFirstHome({
                   ))}
                 </div>
               ) : null}
-            </>
+            </div>
           ) : (
             <p className="af-note">{copy.emptyWorks}</p>
           )}
@@ -94,7 +104,7 @@ export default function ArtworkFirstHome({
 
         <section className="af-section" aria-labelledby="exhibitions">
           <div className="af-section-head">
-            <h2 id="exhibitions">{copy.exhibitions}</h2>
+            <h2 id="exhibitions"><span>02</span>{copy.exhibitions}</h2>
             <Link href={href("/history/explore")}>{copy.explore} →</Link>
           </div>
           {exhibitions.length > 0 ? (
@@ -109,9 +119,9 @@ export default function ArtworkFirstHome({
           ) : null}
         </section>
 
-        <section className="af-section" aria-labelledby="community">
+        <section className={topics.length > 0 ? "af-section af-live" : "af-section"} aria-labelledby="community">
           <div className="af-section-head">
-            <h2 id="community">{copy.community}</h2>
+            <h2 id="community"><span>03</span>{copy.community}</h2>
             <Link href="/community">{copy.viewAll} →</Link>
           </div>
           {topics.length > 0 || discussions.length > 0 ? (
@@ -133,7 +143,7 @@ export default function ArtworkFirstHome({
 
         <section className="af-section" aria-labelledby="open-calls">
           <div className="af-section-head">
-            <h2 id="open-calls">{copy.openCalls}</h2>
+            <h2 id="open-calls"><span>04</span>{copy.openCalls}</h2>
             <Link href={href("/open-calls")}>{copy.viewAll} →</Link>
           </div>
           {calls.length > 0 ? (
@@ -150,7 +160,7 @@ export default function ArtworkFirstHome({
 
         <section className="af-section" aria-labelledby="advancement">
           <div className="af-section-head">
-            <h2 id="advancement">{copy.advancement}</h2>
+            <h2 id="advancement"><span>05</span>{copy.advancement}</h2>
           </div>
           <ul className="af-steps">
             <li>{advancement.stepPortfolio}</li>

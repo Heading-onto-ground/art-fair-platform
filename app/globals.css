@@ -3,25 +3,26 @@
 /* Fonts are now loaded via next/font in layout.tsx (no render-blocking @import) */
 
 :root {
-  /* Céline — Warm Minimal Luxury */
-  --bg-primary: #FDFBF7;
-  --bg-secondary: #F5F1EB;
+  /* Editorial canvas. Signal red is for current activity only. */
+  --bg-primary: #F7F6F2;
+  --bg-secondary: #F1EFEA;
   --bg-card: #FFFFFF;
-  --bg-card-hover: #FAF8F4;
-  --bg-accent: #F0EBE3;
-  
-  --text-primary: #1A1A1A;
-  --text-secondary: #4A4A4A;
-  --text-muted: #8A8580;
-  --text-light: #B0AAA2;
-  
-  --border-color: #E8E3DB;
-  --border-light: #F0EBE3;
-  --border-dark: #D4CEC4;
-  
-  --accent: #8B7355;
-  --accent-hover: #6B5A45;
-  --accent-soft: rgba(139, 115, 85, 0.08);
+  --bg-card-hover: #FBFAF7;
+  --bg-accent: #E7E4DE;
+
+  --text-primary: #181818;
+  --text-secondary: #4A4742;
+  --text-muted: #6E6860;
+  --text-light: #A39E96;
+
+  --border-color: #DAD6CE;
+  --border-light: #E7E4DE;
+  --border-dark: #C8C3BA;
+
+  --accent: #181818;
+  --accent-hover: #3A3834;
+  --accent-soft: rgba(24, 24, 24, 0.06);
+  --signal: #C83228;
 
   --success: #5A7A5A;
   --error: #8B4A4A;
@@ -40,7 +41,7 @@
 body {
   background: var(--bg-primary);
   color: var(--text-primary);
-  font-family: var(--font-inter), 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-family: var(--font-inter), "Inter", "Malgun Gothic", "Apple SD Gothic Neo", "PingFang SC", "Microsoft YaHei", sans-serif;
   font-weight: 400;
   line-height: 1.6;
   margin: 0;
@@ -53,7 +54,7 @@ body {
 
 /* Elegant serif headings — Céline */
 h1, h2, h3, h4, h5, h6 {
-  font-family: var(--font-cormorant), 'Cormorant Garamond', serif;
+  font-family: var(--font-cormorant), "Cormorant Garamond", "Batang", "Songti SC", "Yu Mincho", Georgia, serif;
   font-weight: 400;
   letter-spacing: 0.02em;
 }
@@ -173,6 +174,20 @@ select {
   background-repeat: no-repeat;
   background-position: right 16px center;
   padding-right: 40px;
+}
+
+.now-works {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 36px;
+}
+
+@media (min-width: 900px) {
+  .now-works {
+    grid-template-columns: 1fr 1fr;
+    gap: 40px 28px;
+    align-items: start;
+  }
 }
 
 /* Divider */

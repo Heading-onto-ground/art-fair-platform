@@ -112,14 +112,14 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const stored = await storeArtworkImage(session.userId, imageUrl);
+  const stored = await storeArtworkImage(session.userId, imageUrl, { disclosure: "public" });
   if (!stored.ok) {
     return NextResponse.json({ ok: false, error: stored.error }, { status: 400 });
   }
 
   const storedExtraUrls: string[] = [];
   for (const extra of extraImageUrls) {
-    const storedExtra = await storeArtworkImage(session.userId, extra);
+    const storedExtra = await storeArtworkImage(session.userId, extra, { disclosure: "public" });
     if (!storedExtra.ok) {
       return NextResponse.json({ ok: false, error: storedExtra.error }, { status: 400 });
     }

@@ -5,8 +5,8 @@
 
 // Font families — uses CSS variables set by next/font in layout.tsx
 // Fallback font names included for compatibility
-export const FONT_BODY = "var(--font-inter), 'Inter', -apple-system, BlinkMacSystemFont, sans-serif";
-export const FONT_DISPLAY = "var(--font-cormorant), 'Cormorant Garamond', Georgia, serif";
+export const FONT_BODY = "var(--font-inter), 'Inter', 'Malgun Gothic', 'Apple SD Gothic Neo', 'PingFang SC', 'Microsoft YaHei', sans-serif";
+export const FONT_DISPLAY = "var(--font-cormorant), 'Cormorant Garamond', 'Batang', 'Songti SC', 'Yu Mincho', Georgia, serif";
 
 // Shorthand aliases (for backward compat with existing F/S pattern)
 export const F = FONT_BODY;
@@ -17,24 +17,25 @@ export const S = FONT_DISPLAY;
 // Use these in inline styles; CSS variables are preferred in stylesheets
 // ──────────────────────────────────────────
 export const colors = {
-  bgPrimary: "#FDFBF7",
-  bgSecondary: "#F5F1EB",
+  bgPrimary: "#F7F6F2",
+  bgSecondary: "#F1EFEA",
   bgCard: "#FFFFFF",
-  bgCardHover: "#FAF8F4",
-  bgAccent: "#F0EBE3",
+  bgCardHover: "#FBFAF7",
+  bgAccent: "#E7E4DE",
 
-  textPrimary: "#1A1A1A",
-  textSecondary: "#4A4A4A",
-  textMuted: "#8A8580",
-  textLight: "#B0AAA2",
+  textPrimary: "#181818",
+  textSecondary: "#4A4742",
+  textMuted: "#6E6860",
+  textLight: "#A39E96",
 
-  border: "#E8E3DB",
-  borderLight: "#F0EBE3",
-  borderDark: "#D4CEC4",
+  border: "#DAD6CE",
+  borderLight: "#E7E4DE",
+  borderDark: "#C8C3BA",
 
-  accent: "#8B7355",
-  accentHover: "#6B5A45",
-  accentSoft: "rgba(139, 115, 85, 0.08)",
+  accent: "#181818",
+  accentHover: "#3A3834",
+  accentSoft: "rgba(24, 24, 24, 0.06)",
+  signal: "#C83228",
 
   success: "#5A7A5A",
   error: "#8B4A4A",
