@@ -45,8 +45,9 @@ export default function ArtworkFirstHome({
             <h2 id="latest-works">{copy.latest}</h2>
             <Link href={href("/now")}>{copy.viewAll} →</Link>
           </div>
-          <div className="af-home-works">
+          <div className="af-home-works gallery-hall">
             <InstagramEmbedGrid posts={embeds} />
+            <div className="gallery-floor" aria-hidden="true" />
           </div>
         </section>
 

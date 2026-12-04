@@ -11,7 +11,7 @@
 
 .af-section h2 {
   margin: 0;
-  font-family: var(--font-cormorant), "Cormorant Garamond", "Batang", serif;
+  font-family: var(--font-inter), "Inter", "Malgun Gothic", sans-serif;
   font-weight: 500;
   letter-spacing: -0.03em;
   color: #181818;
@@ -49,8 +49,8 @@
   gap: 8px;
   margin: 0 0 18px;
   color: #191919;
-  font-family: var(--font-cormorant), "Cormorant Garamond", "Batang", serif;
-  font-size: 28px;
+  font-family: var(--font-inter), "Inter", "Malgun Gothic", sans-serif;
+  font-size: 26px;
   font-weight: 500;
   letter-spacing: -0.03em;
   line-height: 1.25;
@@ -99,7 +99,9 @@ label.af-search-lead {
 }
 
 .af-section h2 {
-  font-size: 28px;
+  font-size: 15px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
 
 .af-section-head a {
@@ -143,8 +145,8 @@ label.af-search-lead {
 
 .af-post strong,
 .af-call strong {
-  font-family: var(--font-cormorant), "Cormorant Garamond", "Batang", serif;
-  font-size: 22px;
+  font-family: var(--font-inter), "Inter", "Malgun Gothic", sans-serif;
+  font-size: 18px;
   font-weight: 500;
   letter-spacing: -0.02em;
   line-height: 1.25;
@@ -167,8 +169,8 @@ label.af-search-lead {
 .af-count {
   grid-area: count;
   align-self: center;
-  font-family: var(--font-cormorant), "Cormorant Garamond", "Batang", serif;
-  font-size: 22px;
+  font-family: var(--font-inter), "Inter", "Malgun Gothic", sans-serif;
+  font-size: 16px;
   color: #181818;
 }
 
@@ -201,7 +203,7 @@ label.af-search-lead {
   }
 
   .af-section h2 {
-    font-size: 24px !important;
+    font-size: 13px !important;
   }
 
   .af-posts,

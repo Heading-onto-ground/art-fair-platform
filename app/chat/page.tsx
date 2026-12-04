@@ -73,8 +73,8 @@ export default function ChatListPage() {
             </span>
             <h1
               style={{
-                fontFamily: S,
-                fontSize: 42,
+                fontFamily: F,
+                fontSize: 32,
                 fontWeight: 500,
                 color: "#191919",
                 marginTop: 8,
@@ -150,9 +150,9 @@ export default function ChatListPage() {
           >
             <p
               style={{
-                fontFamily: S,
-                fontSize: 24,
-                fontStyle: "italic",
+                fontFamily: F,
+                fontSize: 18,
+                fontStyle: "normal",
                 color: "#8A8A8A",
                 marginBottom: 24,
               }}
@@ -239,9 +239,9 @@ export default function ChatListPage() {
                       </div>
                       <h3
                         style={{
-                          fontFamily: S,
-                          fontSize: 20,
-                          fontWeight: 400,
+                          fontFamily: F,
+                          fontSize: 18,
+                          fontWeight: 500,
                           color: "#1A1A1A",
                           marginBottom: 12,
                         }}

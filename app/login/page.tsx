@@ -280,7 +280,7 @@ export default function LoginPage() {
       `}</style>
       <main className="rob-shell" style={{ maxWidth: 460, padding: "48px 0 72px", minHeight: "calc(100vh - 60px)" }}>
         <div style={{ textAlign: "center", marginBottom: 36 }}>
-          <h1 style={{ fontFamily: S, fontSize: "clamp(32px, 6vw, 48px)", fontWeight: 500, color: "#191919", marginBottom: 12, letterSpacing: "-0.03em" }}>
+          <h1 style={{ fontFamily: F, fontSize: "clamp(28px, 4vw, 36px)", fontWeight: 500, color: "#191919", marginBottom: 12, letterSpacing: "-0.03em" }}>
             {mode === "login" ? t("login_welcome", lang) : t("login_create", lang)}
           </h1>
           <p style={{ fontFamily: F, fontSize: 13, fontWeight: 300, color: "#8A8580" }}>

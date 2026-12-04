@@ -20,7 +20,7 @@
   display: inline-flex;
   margin: 18px 0 8px;
   color: #191919;
-  font-family: var(--font-cormorant), "Cormorant Garamond", "Batang", serif;
+  font-family: var(--font-inter), "Inter", "Malgun Gothic", sans-serif;
   font-size: 28px;
   line-height: 1.25;
   text-decoration: underline;
@@ -58,8 +58,10 @@
   left: 0;
   right: 0;
   bottom: 0;
-  height: 22%;
-  background: linear-gradient(180deg, transparent, rgba(25, 25, 25, 0.08));
+  height: 30%;
+  background:
+    linear-gradient(180deg, rgba(40, 32, 24, 0.22), transparent 28%),
+    linear-gradient(180deg, #c8c0b4 0%, #ddd6cc 100%);
   pointer-events: none;
 }
 
@@ -96,6 +98,10 @@
 .gallery-room[data-room="0"] { background: linear-gradient(#f7f5f0, #e9e6df); }
 .gallery-room[data-room="1"] { background: linear-gradient(#d7d4ce, #c4c1bb); }
 .gallery-room[data-room="2"] { background: radial-gradient(80% 50% at 50% 0%, #4a4a4a, #1c1c1c 70%); color: #f5f4f0; }
+.gallery-room[data-room="2"]::after,
+.gallery-room[data-room="6"]::after {
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.5), transparent 30%), linear-gradient(180deg, #242424, #3a3a3a);
+}
 .gallery-room[data-room="3"] { background: linear-gradient(#efe4d4, #e2d3bc); }
 .gallery-room[data-room="4"] { background: linear-gradient(#cfd0d2, #b7b8bb); }
 .gallery-room[data-room="5"] { background: linear-gradient(#fbf8f2, #f3efe6); }
@@ -116,7 +122,7 @@
 .gallery-archive h2,
 .gallery-note h2 {
   margin: 0 0 8px;
-  font-family: var(--font-cormorant), "Cormorant Garamond", "Batang", serif;
+  font-family: var(--font-inter), "Inter", "Malgun Gothic", sans-serif;
   font-size: 28px;
   font-weight: 500;
 }

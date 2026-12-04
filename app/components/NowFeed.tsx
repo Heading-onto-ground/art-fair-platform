@@ -194,7 +194,12 @@ export default function NowFeed({ lang }: Props) {
           })}
         </div>
 
-        {feedScope === "all" ? <InstagramEmbedGrid posts={publishedInstagramEmbeds()} /> : null}
+        {feedScope === "all" ? (
+          <div className="gallery-hall">
+            <InstagramEmbedGrid posts={publishedInstagramEmbeds()} />
+            <div className="gallery-floor" aria-hidden="true" />
+          </div>
+        ) : null}
 
         {loading ? (
           <p style={{ fontFamily: F, fontSize: 12, color: colors.textMuted, textAlign: "center", padding: "48px 0" }}>

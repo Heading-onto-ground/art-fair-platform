@@ -4,14 +4,14 @@
 }
 
 .artist-show h1 {
-  font-family: var(--font-cormorant), "Cormorant Garamond", "Batang", serif;
+  font-family: var(--font-inter), "Inter", "Malgun Gothic", sans-serif;
   font-weight: 500;
   letter-spacing: -0.03em;
 }
 
 .artist-heading {
   margin: 0 0 24px;
-  font-family: var(--font-cormorant), "Cormorant Garamond", "Batang", serif;
+  font-family: var(--font-inter), "Inter", "Malgun Gothic", sans-serif;
   font-size: 32px;
   font-weight: 500;
   letter-spacing: -0.03em;
