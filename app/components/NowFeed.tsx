@@ -7,6 +7,8 @@ import { F, S, colors } from "@/lib/design";
 import ArtistBottomNav from "@/app/components/ArtistBottomNav";
 import FeedPostCard from "@/app/components/FeedPostCard";
 import type { FeedPost } from "@/app/components/FeedPostCard";
+import InstagramEmbedGrid from "@/app/components/instagram/InstagramEmbedGrid";
+import { publishedInstagramEmbeds } from "@/lib/instagram/publicEmbeds";
 import NotificationsBell from "@/app/components/NotificationsBell";
 import MobileInstallHint from "@/app/components/MobileInstallHint";
 import { useLanguage } from "@/lib/useLanguage";
@@ -192,12 +194,14 @@ export default function NowFeed({ lang }: Props) {
           })}
         </div>
 
+        {feedScope === "all" ? <InstagramEmbedGrid posts={publishedInstagramEmbeds()} /> : null}
+
         {loading ? (
           <p style={{ fontFamily: F, fontSize: 12, color: colors.textMuted, textAlign: "center", padding: "48px 0" }}>
             {ko ? "불러오는 중…" : "Loading…"}
           </p>
         ) : posts.length === 0 ? (
-          <div style={{ textAlign: "center", padding: "48px 20px" }}>
+          feedScope === "all" ? null : <div style={{ textAlign: "center", padding: "48px 20px" }}>
             <p style={{ fontFamily: F, fontSize: 13, color: colors.textMuted, margin: "0 0 16px", lineHeight: 1.6 }}>
               {feedScope === "following"
                 ? ko
