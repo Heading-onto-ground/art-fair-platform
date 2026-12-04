@@ -30,9 +30,7 @@ export default async function HomePage() {
         locale={locale}
         hero={home.hero}
         rest={home.rest}
-        exhibitions={home.exhibitions}
-        topics={home.community.topics}
-        discussions={home.community.discussions}
+        posts={home.posts}
         calls={home.calls}
       />
     </>

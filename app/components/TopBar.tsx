@@ -2,8 +2,7 @@
 
 import { useEffect, useMemo, useState, useRef } from "react";
 import NotificationsBell from "./NotificationsBell";
-import ArtistSearch from "@/app/components/home/ArtistSearch";
-import { historyCopy, type HistoryLocale } from "@/lib/history/locale";
+import { type HistoryLocale } from "@/lib/history/locale";
 import { useRouter, usePathname } from "next/navigation";
 import { useLanguage, type Language } from "@/lib/useLanguage";
 import { useAutoLocale } from "@/lib/useAutoLocale";
@@ -65,7 +64,7 @@ function SearchIconButton({ label, open, onClick }: { label: string; open: boole
       type="button"
       aria-label={label}
       aria-expanded={open}
-      aria-controls="artist-search"
+      aria-controls="recent-search"
       onClick={onClick}
       style={{ background: "none", border: "none", cursor: "pointer", padding: "8px 10px", color: "#181818", textTransform: "none", letterSpacing: 0, lineHeight: 0 }}
     >
@@ -127,7 +126,7 @@ export default function TopBar({ hideOnMobile = false, locale }: { hideOnMobile?
   // Mobile menu state
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
-  const searchCopy = historyCopy(isProductionLocale(lang) ? lang : "en");
+  const searchLabel = navText("Search recent artworks.", "최근 작업물을 검색하세요.", "最新の作品を検索。");
 
   useEffect(() => {
     setMounted(true);
@@ -152,7 +151,7 @@ export default function TopBar({ hideOnMobile = false, locale }: { hideOnMobile?
 
   useEffect(() => {
     if (!searchOpen) return;
-    document.getElementById("artist-search")?.focus();
+    document.getElementById("recent-search")?.focus();
     function onKey(event: KeyboardEvent) {
       if (event.key === "Escape") setSearchOpen(false);
     }
@@ -227,7 +226,6 @@ export default function TopBar({ hideOnMobile = false, locale }: { hideOnMobile?
   const { toastOpen, dismissToast, unreadCount: supportUnread } = useUserSupportAlerts(!!session);
 
   const primaryNav = useMemo((): NavItem[] => [
-    { path: "/now", label: navText("Discover", "발견", "発見", "发现", "發現") },
     { path: "/community", label: navText("Community", "커뮤니티", "コミュニティ", "社区", "社群") },
     { path: "/open-calls", label: navText("Open Calls", "오픈콜", "オープンコール", "开放征集", "開放徵件") },
   ], [lang]);
@@ -248,7 +246,8 @@ export default function TopBar({ hideOnMobile = false, locale }: { hideOnMobile?
 
   return (
     <>
-      <header className={hideOnMobile ? "topbar-hide-mobile" : undefined} style={{ position: "sticky", top: 0, zIndex: 50, background: "#FDFBF7", borderBottom: "1px solid #E8E3DB", padding: "14px 20px", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+      <header className={hideOnMobile ? "topbar-hide-mobile" : undefined} style={{ position: "sticky", top: 0, zIndex: 50, background: "#F7F6F2", borderBottom: "1px solid #DAD6CE", padding: "14px 0" }}>
+        <div className="rob-shell" style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
         {/* Logo */}
         <div onClick={() => navigate("/")} style={{ cursor: "pointer", display: "flex", alignItems: "baseline", gap: 10, flexShrink: 0 }}>
           <span style={{ fontFamily: S, fontSize: 26, fontWeight: 600, color: "#1A1A1A", letterSpacing: "0.05em" }} suppressHydrationWarning>
@@ -263,7 +262,7 @@ export default function TopBar({ hideOnMobile = false, locale }: { hideOnMobile?
 
         {/* Desktop Nav */}
         <nav className="desktop-nav" style={{ display: "flex", gap: 0, alignItems: "center" }}>
-          <SearchIconButton label={searchCopy.searchLabel} open={searchOpen} onClick={toggleSearch} />
+          <SearchIconButton label={searchLabel} open={searchOpen} onClick={toggleSearch} />
           {session ? (
             <>
               {primaryNav.map((item) => (
@@ -416,7 +415,7 @@ export default function TopBar({ hideOnMobile = false, locale }: { hideOnMobile?
             </span>
           )}
 
-          <SearchIconButton label={searchCopy.searchLabel} open={searchOpen} onClick={toggleSearch} />
+          <SearchIconButton label={searchLabel} open={searchOpen} onClick={toggleSearch} />
           <button
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
             aria-label="Menu"
@@ -435,15 +434,19 @@ export default function TopBar({ hideOnMobile = false, locale }: { hideOnMobile?
             {mobileMenuOpen ? "✕" : "☰"}
           </button>
         </div>
+        </div>
       </header>
       {searchOpen ? (
-        <div className="nav-artist-search">
-          <ArtistSearch
-            label={searchCopy.searchLabel}
-            placeholder={searchCopy.searchPlaceholder}
-            empty={searchCopy.searchEmpty}
-            unavailable={searchCopy.searchError}
-          />
+        <div className="nav-artist-search rob-shell">
+          <form className="af-search" role="search" action={publicHref("/search")} method="get">
+            <label htmlFor="recent-search">{navText("Search recent artworks.", "최근 작업물을 검색하세요.", "最新の作品を検索。")}</label>
+            <input
+              id="recent-search"
+              name="q"
+              placeholder={navText("Artist, artwork, #hashtag", "작가, 작품, #해시태그", "作家、作品、#ハッシュタグ")}
+              autoComplete="off"
+            />
+          </form>
         </div>
       ) : null}
 
@@ -557,7 +560,7 @@ export default function TopBar({ hideOnMobile = false, locale }: { hideOnMobile?
           .mobile-menu-panel { display: block !important; }
           .mobile-menu-overlay { display: block !important; }
           .hide-mobile { display: none !important; }
-          header { padding: 12px 16px !important; }
+          header { padding: 12px 0 !important; }
         }
       `}</style>
 

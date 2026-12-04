@@ -161,7 +161,7 @@ const ja: Overlay = {
   nativeNameField: "原語の名前",
   birthYearField: "生年",
   officialWebsiteField: "公式サイト",
-  pageTitle: "ROB — 美術の世界を見つける",
+  pageTitle: "ROB — 最新の作品を検索",
   pageDescription: "作家、展示、ギャラリーを探します。自分の制作に合う機会を見つけてください。",
   recordsDocumented: "現在ROBに記録されている履歴",
   exhibitionsDocumented: "現在ROBに記録されている展示",

@@ -9,6 +9,12 @@ export type ArtworkHomeCopy = {
   explore: string;
   community: string;
   openCalls: string;
+  deadline: string;
+  comments: string;
+  searchLead: string;
+  searchPlaceholder: string;
+  searchEmpty: string;
+  searchHistory: string;
   advancement: string;
   emptyWorks: string;
   noImage: string;
@@ -24,6 +30,12 @@ const copy: Record<HistoryLocale, ArtworkHomeCopy> = {
     explore: "Explore",
     community: "Community",
     openCalls: "Open Calls",
+    deadline: "Deadline",
+    comments: "comments",
+    searchLead: "Search recent artworks.",
+    searchPlaceholder: "Artist, artwork, #hashtag",
+    searchEmpty: "No public posts.",
+    searchHistory: "Artist and exhibition history",
     advancement: "Artist Advancement",
     emptyWorks: "No public works yet.",
     noImage: "Image unavailable",
@@ -37,6 +49,12 @@ const copy: Record<HistoryLocale, ArtworkHomeCopy> = {
     explore: "살펴보기",
     community: "커뮤니티",
     openCalls: "오픈콜",
+    deadline: "신청 마감",
+    comments: "댓글",
+    searchLead: "최근 작업물을 검색하세요.",
+    searchPlaceholder: "작가, 작품, #해시태그",
+    searchEmpty: "공개된 게시물이 없습니다.",
+    searchHistory: "작가 · 전시 이력",
     advancement: "작가의 다음 단계",
     emptyWorks: "공개된 작품이 아직 없습니다.",
     noImage: "이미지를 표시할 수 없습니다",
@@ -50,6 +68,12 @@ const copy: Record<HistoryLocale, ArtworkHomeCopy> = {
     explore: "見る",
     community: "コミュニティ",
     openCalls: "公募",
+    deadline: "締切",
+    comments: "コメント",
+    searchLead: "最新の作品を検索。",
+    searchPlaceholder: "作家、作品、#ハッシュタグ",
+    searchEmpty: "公開された投稿はありません。",
+    searchHistory: "作家と展示の履歴",
     advancement: "作家の次の段階",
     emptyWorks: "公開された作品はまだありません。",
     noImage: "画像を表示できません",
@@ -63,6 +87,12 @@ const copy: Record<HistoryLocale, ArtworkHomeCopy> = {
     explore: "探索",
     community: "社区",
     openCalls: "公开征集",
+    deadline: "截止日期",
+    comments: "评论",
+    searchLead: "搜索近期作品。",
+    searchPlaceholder: "艺术家、作品、#标签",
+    searchEmpty: "没有公开的帖子。",
+    searchHistory: "艺术家与展览记录",
     advancement: "艺术家的下一步",
     emptyWorks: "还没有公开作品。",
     noImage: "无法显示图片",
@@ -76,6 +106,12 @@ const copy: Record<HistoryLocale, ArtworkHomeCopy> = {
     explore: "探索",
     community: "社群",
     openCalls: "公開徵集",
+    deadline: "截止日期",
+    comments: "評論",
+    searchLead: "搜尋近期作品。",
+    searchPlaceholder: "藝術家、作品、#標籤",
+    searchEmpty: "沒有公開的貼文。",
+    searchHistory: "藝術家與展覽紀錄",
     advancement: "藝術家的下一步",
     emptyWorks: "還沒有公開作品。",
     noImage: "無法顯示圖片",
