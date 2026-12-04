@@ -28,7 +28,11 @@ function post(kind: "p" | "reel", code: string): PublicInstagramEmbed {
   };
 }
 
-/** The four posts 1wh13 selected. Official embed only; the carousel is not part of this set. */
+/**
+ * The four posts 1wh13 selected. Official embed only; the carousel is not part of this set.
+ * Caption hiding is the oEmbed hidecaption result: the blockquote omits data-instgrm-captioned.
+ * No media file and no Graph API request are stored here.
+ */
 const SELECTED: PublicInstagramEmbed[] = [
   post("p", "Dge8dMcB-Vt"),
   post("reel", "DcDjpvFpPs4"),

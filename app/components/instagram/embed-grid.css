@@ -27,11 +27,18 @@
   min-width: 0 !important;
 }
 
-.ig-embed-artist {
-  margin: 10px 0 0;
+.ig-embed-wait {
+  display: flex;
+  align-items: flex-end;
+  box-sizing: border-box;
+  min-height: 420px;
+  padding: 16px;
+  border: 1px solid #e4e0d8;
+  background: #fff;
+  color: #181818;
   font-family: var(--font-cormorant), "Cormorant Garamond", "Batang", serif;
   font-size: 16px;
-  color: #181818;
+  text-decoration: none;
 }
 
 @media (max-width: 960px) {
