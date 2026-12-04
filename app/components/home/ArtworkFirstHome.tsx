@@ -1,20 +1,16 @@
 import Link from "next/link";
 import TopBar from "@/app/components/TopBar";
 import ArtistBottomNav from "@/app/components/ArtistBottomNav";
+import InstagramEmbedGrid from "@/app/components/instagram/InstagramEmbedGrid";
 import { artworkHomeCopy } from "@/lib/home/copy";
 import type { HomeCall, HomeDiscussion, HomeExhibition, HomeTopic, HomeWork } from "@/lib/home/loadArtworkHome";
+import { publishedInstagramEmbeds } from "@/lib/instagram/publicEmbeds";
 import type { HistoryLocale } from "@/lib/history/locale";
 import { pinnedPath } from "@/lib/history/requestLocale";
 import "./artwork-home.css";
 
-function details(work: HomeWork) {
-  return [work.title, work.artistName].filter(Boolean).join(" · ");
-}
-
 export default function ArtworkFirstHome({
   locale,
-  hero,
-  rest,
   exhibitions,
   topics,
   discussions,
@@ -30,48 +26,19 @@ export default function ArtworkFirstHome({
 }) {
   const copy = artworkHomeCopy(locale);
   const href = (path: string) => pinnedPath(path);
+  const embeds = publishedInstagramEmbeds();
 
   return (
     <div className="af-page">
       <TopBar locale={locale} />
       <main className="af-wrap mobile-app-main">
-        {hero ? <section className="af-section" aria-labelledby="latest-works">
+        <section className="af-section" aria-labelledby="latest-works">
           <div className="af-section-head">
             <h2 id="latest-works">{copy.latest}</h2>
             <Link href={href("/now")}>{copy.viewAll} →</Link>
           </div>
-          {hero ? (
-            <div className="af-stage">
-              <article className="af-hero">
-                <Link href={href(`/artists/${hero.artistPublicId}`)}>
-                  {/* Plain img keeps the file's own ratio. next/image would box or crop it, so the no-img warning stays. */}
-                  <img src={`/api/public-artwork/${hero.id}/image`} alt={hero.title || hero.artistName} />
-                </Link>
-                <p className="af-meta">{details(hero)}</p>
-              </article>
-              {rest[0] ? (
-                <article className="af-companion">
-                  <Link href={href(`/artists/${rest[0].artistPublicId}`)}>
-                    <img src={`/api/public-artwork/${rest[0].id}/image`} alt={rest[0].title || rest[0].artistName} />
-                  </Link>
-                  <p className="af-meta">{details(rest[0])}</p>
-                </article>
-              ) : null}
-              {rest.length > 1 ? (
-                <div className="af-grid">
-                  {rest.slice(1).map((work) => (
-                    <article key={work.id}>
-                      <Link href={href(`/artists/${work.artistPublicId}`)}>
-                        <img src={`/api/public-artwork/${work.id}/image`} alt={work.title || work.artistName} />
-                      </Link>
-                      <p className="af-meta">{details(work)}</p>
-                    </article>
-                  ))}
-                </div>
-              ) : null}
-            </div>
-          ) : null}
-        </section> : null}
+          <InstagramEmbedGrid posts={embeds} />
+        </section>
 
         <section className={topics.length > 0 ? "af-section af-live" : "af-section"} aria-labelledby="community">
           <div className="af-section-head">
