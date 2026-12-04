@@ -5,8 +5,8 @@
 }
 
 .af-wrap {
-  padding-top: 28px;
-  padding-bottom: 56px;
+  padding-top: 20px;
+  padding-bottom: 48px;
 }
 
 .af-section h2 {
@@ -18,7 +18,7 @@
 }
 
 .af-section {
-  margin-top: 56px;
+  margin-top: 28px;
 }
 
 .af-section:first-child {
@@ -44,15 +44,37 @@
 }
 
 .af-search-lead {
-  display: block;
-  margin: 0 0 18px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 16px;
   color: #181818;
   font-family: var(--font-cormorant), "Cormorant Garamond", "Batang", serif;
   font-size: 22px;
   font-weight: 500;
   letter-spacing: -0.03em;
-  line-height: 1.35;
+  line-height: 1.2;
   text-decoration: none;
+}
+
+.af-search-lead span {
+  border-bottom: 1px solid #181818;
+}
+
+.af-home-works .ig-embed-card:nth-child(n + 4) {
+  display: none;
+}
+
+@media (max-width: 1107px) {
+  .af-home-works .ig-embed-card:nth-child(n + 3) {
+    display: none;
+  }
+}
+
+@media (max-width: 739px) {
+  .af-home-works .ig-embed-card:nth-child(n + 2) {
+    display: none;
+  }
 }
 
 .af-section-head {
@@ -157,7 +179,7 @@
   }
 
   .af-section {
-    margin-top: 40px;
+    margin-top: 28px;
   }
 
   .af-section h2 {

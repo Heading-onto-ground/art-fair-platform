@@ -275,13 +275,8 @@ select {
 
 /* ── Tablet (≤ 1024px) ── */
 @media (max-width: 1024px) {
-  /* TopBar nav wraps */
   header nav {
     gap: 2px !important;
-  }
-  header nav button {
-    padding: 6px 8px !important;
-    font-size: 9px !important;
   }
 }
 
@@ -451,8 +446,8 @@ select {
     padding: 11px 12px;
   }
 
-  button {
-    font-size: 10px !important;
+  header button {
+    font-size: 14px !important;
   }
 }
 

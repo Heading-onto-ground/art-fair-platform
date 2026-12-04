@@ -34,12 +34,20 @@ export default function ArtworkFirstHome({
       <TopBar locale={locale} />
       <main className="af-wrap rob-shell mobile-app-main">
         <section className="af-section" aria-labelledby="latest-works">
-          <Link className="af-search-lead" href={href("/search")}>{copy.searchLead}</Link>
+          <Link className="af-search-lead" href={href("/search")}>
+            <svg width="18" height="18" viewBox="0 0 16 16" aria-hidden="true">
+              <circle cx="7" cy="7" r="4.2" fill="none" stroke="currentColor" strokeWidth="1.4" />
+              <path d="M10.2 10.2 13.2 13.2" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+            </svg>
+            <span>{copy.searchLead}</span>
+          </Link>
           <div className="af-section-head">
             <h2 id="latest-works">{copy.latest}</h2>
             <Link href={href("/now")}>{copy.viewAll} →</Link>
           </div>
-          <InstagramEmbedGrid posts={embeds} />
+          <div className="af-home-works">
+            <InstagramEmbedGrid posts={embeds} />
+          </div>
         </section>
 
         {posts.length > 0 ? (
