@@ -1,0 +1,19 @@
+# Draft only. Not submitted. Not legal advice. Not an approval.
+
+ROB (Role of Bridge), https://rob-roleofbridge.com, is an artist discovery service. An artist connects their own Instagram professional account and chooses which of their own posts may appear. ROB does not search Instagram at large, does not scrape the web, and does not republish another person's media.
+
+The product uses those chosen works inside services that are independent of an Instagram feed widget:
+
+- a place to find artists across regions
+- an artist portfolio
+- search of recent works by the original publish time
+- a way for galleries and artists to meet
+- open calls and exhibition opportunities
+- an artist community
+- a later matching aid between artists and exhibition opportunities
+
+Official Instagram embeds remain available. A native gallery card is a separate display, and it stays off until Meta confirms the allowed range. ROB will not treat a returned media URL as permission to download, store, or publicly republish the file.
+
+Question for Meta: under Developer Policy 6.2 and the Instagram Platform Terms, may an artist-authorized app show that artist's own chosen public media inside this discovery, portfolio, and exhibition service, with attribution, or is prior written permission or App Review required before any public native card?
+
+ROB will not submit this note, turn on native cards, or change production until that answer and a separate user approval exist.
