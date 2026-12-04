@@ -66,7 +66,7 @@ export async function generateMetadata(): Promise<Metadata> {
     ...(verification ? { verification } : {}),
     appleWebApp: { capable: true, statusBarStyle: "default", title: "ROB" },
     applicationName: "ROB",
-    themeColor: "#8B7355",
+    themeColor: "#F5F4F0",
     viewport: { width: "device-width", initialScale: 1, maximumScale: 1, viewportFit: "cover" },
   };
 }

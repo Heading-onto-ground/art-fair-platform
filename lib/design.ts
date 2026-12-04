@@ -17,25 +17,25 @@ export const S = FONT_DISPLAY;
 // Use these in inline styles; CSS variables are preferred in stylesheets
 // ──────────────────────────────────────────
 export const colors = {
-  bgPrimary: "#F7F6F2",
-  bgSecondary: "#F1EFEA",
-  bgCard: "#FFFFFF",
-  bgCardHover: "#FBFAF7",
-  bgAccent: "#E7E4DE",
+  bgPrimary: "#F5F4F0",
+  bgSecondary: "#F0EFEB",
+  bgCard: "#F7F6F2",
+  bgCardHover: "#E8E6E0",
+  bgAccent: "#E8E6E0",
 
-  textPrimary: "#181818",
-  textSecondary: "#4A4742",
-  textMuted: "#6E6860",
-  textLight: "#A39E96",
+  textPrimary: "#191919",
+  textSecondary: "#62615D",
+  textMuted: "#777671",
+  textLight: "#8A8882",
 
-  border: "#DAD6CE",
-  borderLight: "#E7E4DE",
-  borderDark: "#C8C3BA",
+  border: "#D8D6D0",
+  borderLight: "#E4E1DA",
+  borderDark: "#C9C6BE",
 
-  accent: "#181818",
+  accent: "#191919",
   accentHover: "#3A3834",
-  accentSoft: "rgba(24, 24, 24, 0.06)",
-  signal: "#C83228",
+  accentSoft: "rgba(25, 25, 25, 0.06)",
+  signal: "#B63E32",
 
   success: "#5A7A5A",
   error: "#8B4A4A",

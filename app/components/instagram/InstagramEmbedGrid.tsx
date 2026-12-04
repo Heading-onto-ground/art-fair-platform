@@ -24,6 +24,14 @@ function ensureEmbedScript() {
   document.body.appendChild(script);
 }
 
+function roomFor(id: string) {
+  let hash = 0;
+  for (let index = 0; index < id.length; index += 1) {
+    hash = (hash + id.charCodeAt(index) * (index + 1)) % 9;
+  }
+  return String(hash);
+}
+
 function EmbedCard({ post }: { post: PublicInstagramEmbed }) {
   const ref = useRef<HTMLElement>(null);
   const [show, setShow] = useState(false);
@@ -53,7 +61,7 @@ function EmbedCard({ post }: { post: PublicInstagramEmbed }) {
   }, [show]);
 
   return (
-    <article ref={ref} className="ig-embed-card">
+    <article ref={ref} className="ig-embed-card" data-room={roomFor(post.id)}>
       {show ? (
         <blockquote
           className="instagram-media"

@@ -1,7 +1,7 @@
 .af-page {
   min-height: 100vh;
-  background: #f7f6f2;
-  color: #181818;
+  background: transparent;
+  color: #191919;
 }
 
 .af-wrap {
@@ -47,13 +47,13 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  margin: 0 0 16px;
-  color: #181818;
+  margin: 0 0 18px;
+  color: #191919;
   font-family: var(--font-cormorant), "Cormorant Garamond", "Batang", serif;
-  font-size: 22px;
+  font-size: 28px;
   font-weight: 500;
   letter-spacing: -0.03em;
-  line-height: 1.2;
+  line-height: 1.25;
   text-decoration: none;
 }
 
@@ -61,18 +61,20 @@
   border-bottom: 1px solid #181818;
 }
 
-.af-home-works .ig-embed-card:nth-child(n + 4) {
-  display: none;
+@media (min-width: 1108px) {
+  .af-home-works .ig-embed-card:nth-child(n + 4) {
+    display: none;
+  }
 }
 
-@media (max-width: 1107px) {
+@media (max-width: 1107px) and (min-width: 740px) {
   .af-home-works .ig-embed-card:nth-child(n + 3) {
     display: none;
   }
 }
 
 @media (max-width: 739px) {
-  .af-home-works .ig-embed-card:nth-child(n + 2) {
+  .af-home-works .ig-embed-card:nth-child(n + 10) {
     display: none;
   }
 }
@@ -173,6 +175,10 @@
 }
 
 @media (max-width: 739px) {
+  .af-search-lead {
+    font-size: 22px;
+  }
+
   .af-wrap {
     padding-top: 18px;
     padding-bottom: 36px;

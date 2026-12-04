@@ -11,6 +11,8 @@
 .ig-embed-card {
   min-width: 0;
   max-width: 340px;
+  background: transparent;
+  box-shadow: 0 22px 40px rgba(25, 25, 25, 0.08);
 }
 
 .ig-embed-card .instagram-media {
@@ -49,6 +51,30 @@
 
 @media (max-width: 739px) {
   .ig-embed-grid {
-    grid-template-columns: minmax(0, 340px);
+    grid-template-columns: minmax(0, 1fr);
+    gap: 28px 0;
+  }
+
+  .ig-embed-card {
+    max-width: none;
+    padding: 22px 8%;
+    box-shadow: none;
+  }
+
+  .ig-embed-card[data-room="0"] { background: #F4F2EC; }
+  .ig-embed-card[data-room="1"] { background: #D9D6D0; }
+  .ig-embed-card[data-room="2"] { background: #2C2C2C; }
+  .ig-embed-card[data-room="3"] { background: #E6DCCB; }
+  .ig-embed-card[data-room="4"] { background: #C9C7C3; }
+  .ig-embed-card[data-room="5"] { background: #F7F4EC; }
+  .ig-embed-card[data-room="6"] { background: #3C3C3C; }
+  .ig-embed-card[data-room="7"] { background: #E7E2D8; }
+  .ig-embed-card[data-room="8"] { background: #D5D6D0; }
+
+  .ig-embed-card[data-room="2"] .ig-embed-wait,
+  .ig-embed-card[data-room="6"] .ig-embed-wait {
+    color: #F5F4F0;
+    background: transparent;
+    border-color: transparent;
   }
 }
