@@ -6,7 +6,7 @@ import { useSearchParams } from "next/navigation";
 import TopBar from "@/app/components/TopBar";
 import ArtistBottomNav from "@/app/components/ArtistBottomNav";
 import { useLanguage } from "@/lib/useLanguage";
-import { colors, F, S } from "@/lib/design";
+import { colors, F } from "@/lib/design";
 import { buttonStyle, fieldStyle, timeAgo } from "@/app/components/community/CommunityChrome";
 
 type Board = {

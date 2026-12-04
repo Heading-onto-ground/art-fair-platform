@@ -47,7 +47,6 @@ export default function ArtworkFirstHome({
           </div>
           <div className="af-home-works gallery-hall">
             <InstagramEmbedGrid posts={embeds} />
-            <div className="gallery-floor" aria-hidden="true" />
           </div>
         </section>
 

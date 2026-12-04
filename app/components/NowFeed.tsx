@@ -197,7 +197,6 @@ export default function NowFeed({ lang }: Props) {
         {feedScope === "all" ? (
           <div className="gallery-hall">
             <InstagramEmbedGrid posts={publishedInstagramEmbeds()} />
-            <div className="gallery-floor" aria-hidden="true" />
           </div>
         ) : null}
 

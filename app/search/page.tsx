@@ -52,7 +52,6 @@ export default function SearchPage({ searchParams }: { searchParams?: { q?: stri
         {posts.length > 0 ? (
           <div className="af-search-results gallery-hall">
             <InstagramEmbedGrid posts={posts} />
-            <div className="gallery-floor" aria-hidden="true" />
           </div>
         ) : (
           <p className="af-search-empty">{copy.searchEmpty}</p>

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { PublicInstagramEmbed } from "@/lib/instagram/publicEmbeds";
+import { galleryRoomIndex, galleryRoomSrc } from "@/lib/gallery/rooms";
 import "./embed-grid.css";
 
 type EmbedWindow = Window & { instgrm?: { Embeds?: { process?: () => void } } };
@@ -22,14 +23,6 @@ function ensureEmbedScript() {
   script.dataset.instagramEmbed = "1";
   script.onload = () => processEmbeds();
   document.body.appendChild(script);
-}
-
-function roomFor(id: string) {
-  let hash = 0;
-  for (let index = 0; index < id.length; index += 1) {
-    hash = (hash + id.charCodeAt(index) * (index + 1)) % 9;
-  }
-  return String(hash);
 }
 
 function EmbedCard({ post }: { post: PublicInstagramEmbed }) {
@@ -61,7 +54,12 @@ function EmbedCard({ post }: { post: PublicInstagramEmbed }) {
   }, [show]);
 
   return (
-    <article ref={ref} className="ig-embed-card" data-room={roomFor(post.id)}>
+    <article
+      ref={ref}
+      className="ig-embed-card"
+      data-room={galleryRoomIndex(post.id)}
+      style={{ ["--room" as string]: `url("${galleryRoomSrc(post.id)}")` }}
+    >
       {show ? (
         <blockquote
           className="instagram-media"

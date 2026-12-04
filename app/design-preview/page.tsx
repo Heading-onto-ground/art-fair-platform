@@ -5,6 +5,7 @@ import TopBar from "@/app/components/TopBar";
 import ArtistBottomNav from "@/app/components/ArtistBottomNav";
 import { GalleryArtworkCard, type GalleryStudy } from "@/app/components/gallery/GalleryArtworkCard";
 import { nativeInstagramGalleryEnabled } from "@/lib/gallery/nativeGate";
+import { DESKTOP_GALLERY_SRC, GALLERY_ROOM_NAMES, GALLERY_ROOMS } from "@/lib/gallery/rooms";
 import "@/app/components/gallery/gallery.css";
 import "@/app/components/home/artwork-home.css";
 
@@ -39,10 +40,25 @@ export default function DesignPreviewPage({ searchParams }: { searchParams?: { s
       <main className="af-wrap rob-shell mobile-app-main">
         <Link className="gallery-lead" href="/search">최근 작업물을 검색하세요.</Link>
         <div className="af-section-head">
-          <h2>{view === "search" ? "검색" : view === "all" ? "모두 보기" : view === "profile" ? "작가" : view === "detail" ? "작품" : view === "community" ? "커뮤니티" : view === "calls" ? "오픈콜" : "작품"}</h2>
+          <h2>{view === "assets" ? "공간" : view === "search" ? "검색" : view === "all" ? "모두 보기" : view === "profile" ? "작가" : view === "detail" ? "작품" : view === "community" ? "커뮤니티" : view === "calls" ? "오픈콜" : "작품"}</h2>
           <Link href={href(view === "home" ? "all" : "home")}>{nine ? "9개 검토" : "4개 상태"}</Link>
         </div>
-        {view === "profile" || view === "detail" || view === "community" || view === "calls" ? (
+        {view === "assets" ? (
+          <section className="asset-sheet">
+            <figure>
+              <img src={DESKTOP_GALLERY_SRC} width={2400} height={1100} alt="Empty desktop white cube, 2400 by 1100" />
+              <figcaption>Desktop White Cube · empty room</figcaption>
+            </figure>
+            <div className="asset-rooms">
+              {GALLERY_ROOMS.map((src, index) => (
+                <figure key={src}>
+                  <img src={src} width={800} height={800} alt={`Empty ${GALLERY_ROOM_NAMES[index]} room`} />
+                  <figcaption>{`0${index + 1} ${GALLERY_ROOM_NAMES[index]}`}</figcaption>
+                </figure>
+              ))}
+            </div>
+          </section>
+        ) : view === "profile" || view === "detail" || view === "community" || view === "calls" ? (
           <section className="gallery-archive">
             {view === "profile" ? <p>작가 이름, 짧은 소개, 그리고 아래 전시가 한 개인전의 순서입니다.</p> : null}
             {view === "detail" ? <p>한 작품을 원본 비율로 두고, 작가명과 제목만 캡션으로 둡니다.</p> : null}
@@ -77,6 +93,8 @@ export default function DesignPreviewPage({ searchParams }: { searchParams?: { s
           <Link href={href("community")}>커뮤니티</Link>
           {" · "}
           <Link href={href("calls")}>오픈콜</Link>
+          {" · "}
+          <Link href={href("assets")}>공간 에셋</Link>
           {" · "}
           <Link href={`/design-preview?set=${nine ? "four" : "nine"}&view=${view}`}>{nine ? "4점 보기" : "9점 보기"}</Link>
         </nav>

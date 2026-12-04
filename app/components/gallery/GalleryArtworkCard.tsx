@@ -1,3 +1,5 @@
+import { GALLERY_ROOMS } from "@/lib/gallery/rooms";
+
 export type GalleryStudy = {
   id: string;
   artist: string;
@@ -13,7 +15,11 @@ export function GalleryArtworkCard({ study }: { study: GalleryStudy }) {
   const height = Math.max(48, Math.round(80 / study.ratio));
   const ink = INK[Number(study.room) % INK.length];
   return (
-    <article className="gallery-room" data-room={study.room}>
+    <article
+      className="gallery-room"
+      data-room={study.room}
+      style={{ ["--room" as string]: `url("${GALLERY_ROOMS[Number(study.room) % GALLERY_ROOMS.length]}")` }}
+    >
       <div className="gallery-stage">
         <svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label={`${study.artist} ${study.title}`}>
           <rect width={width} height={height} fill="#f7f4ee" />

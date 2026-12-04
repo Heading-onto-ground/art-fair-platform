@@ -1,25 +1,13 @@
 .gallery-hall {
   position: relative;
   margin-top: 18px;
-  padding: 64px 40px 0;
+  padding: 56px 36px 18%;
   overflow: hidden;
-  background:
-    radial-gradient(80% 55% at 12% 0%, rgba(255, 255, 255, 0.78), transparent 60%),
-    linear-gradient(180deg, rgba(255, 255, 255, 0.28), transparent 34%),
-    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.035) 0 1px, transparent 1px 6px),
-    repeating-linear-gradient(0deg, rgba(80, 70, 50, 0.018) 0 1px, transparent 1px 4px),
-    linear-gradient(180deg, #f7f4ee 0%, #efeae3 100%);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85);
-}
-
-.gallery-floor {
-  height: 92px;
-  margin: 48px -40px 0;
-  background:
-    linear-gradient(180deg, rgba(70, 58, 42, 0.18), transparent 26%),
-    linear-gradient(180deg, #cfc7bb 0%, #ddd6cb 42%, #e8e2d8 100%);
-  transform: perspective(520px) rotateX(16deg);
-  transform-origin: center top;
+  background-color: #f3efe8;
+  background-image: url("/gallery/desktop/gallery-desktop-white-cube.webp");
+  background-repeat: no-repeat;
+  background-position: center bottom;
+  background-size: cover;
 }
 
 .ig-embed-grid {
@@ -97,20 +85,28 @@
   .gallery-hall {
     margin-right: -20px;
     margin-left: -20px;
-    padding: 28px 16px 0;
-  }
-
-  .gallery-floor {
-    height: 56px;
-    margin: 24px -16px 0;
+    padding: 12px 12px 16px;
+    background-image: none;
+    background-color: transparent;
   }
 
   .ig-embed-grid {
     grid-template-columns: minmax(0, 1fr);
-    gap: 28px 0;
+    gap: 16px 0;
   }
 
   .ig-embed-card {
     max-width: none;
+    padding: 28px 8% 18%;
+    background-color: #f3efe8;
+    background-image: var(--room);
+    background-repeat: no-repeat;
+    background-position: center bottom;
+    background-size: cover;
+  }
+
+  .ig-embed-card[data-room="2"] .ig-embed-caption,
+  .ig-embed-card[data-room="6"] .ig-embed-caption {
+    color: #f5f4f0;
   }
 }
