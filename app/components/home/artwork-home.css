@@ -57,8 +57,20 @@
   text-decoration: none;
 }
 
-.af-search-lead span {
+.af-search-lead span,
+label.af-search-lead {
   border-bottom: 1px solid #181818;
+}
+
+.af-search label.af-search-lead {
+  position: static;
+  width: auto;
+  height: auto;
+  margin: 0 0 18px;
+  padding: 0;
+  overflow: visible;
+  clip: auto;
+  white-space: normal;
 }
 
 @media (min-width: 1108px) {

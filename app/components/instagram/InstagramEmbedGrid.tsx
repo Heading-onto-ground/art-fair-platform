@@ -77,6 +77,7 @@ function EmbedCard({ post }: { post: PublicInstagramEmbed }) {
           {post.artistName}
         </a>
       )}
+      <p className="ig-embed-caption">{post.artistName}</p>
     </article>
   );
 }

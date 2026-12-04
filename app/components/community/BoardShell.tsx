@@ -154,9 +154,9 @@ export default function BoardShell() {
   );
 
   return (
-    <div style={{ minHeight: "100vh", background: colors.bgPrimary, color: colors.textPrimary }}>
+    <div className="community-page" style={{ minHeight: "100vh", background: "transparent", color: colors.textPrimary }}>
       <TopBar />
-      <main style={{ maxWidth: 1180, margin: "0 auto", padding: "24px 16px 96px" }}>
+      <main className="rob-shell" style={{ padding: "28px 0 96px" }}>
         <div style={{ display: "flex", justifyContent: "space-between", gap: 12, alignItems: "flex-end" }}>
           <div>
             <h1 style={{ fontFamily: S, fontSize: "clamp(36px, 6vw, 52px)", fontWeight: 400, margin: 0 }}>{ko ? "커뮤니티" : "Community"}</h1>

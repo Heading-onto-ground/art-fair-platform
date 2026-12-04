@@ -40,7 +40,7 @@ export default function SearchPage({ searchParams }: { searchParams?: { q?: stri
       <TopBar locale={locale} />
       <main className="af-wrap rob-shell mobile-app-main">
         <form className="af-search" role="search" action={pinnedPath("/search")} method="get">
-          <label htmlFor="recent-search-page">{copy.searchLead}</label>
+          <label className="af-search-lead" htmlFor="recent-search-page">{copy.searchLead}</label>
           <input
             id="recent-search-page"
             name="q"

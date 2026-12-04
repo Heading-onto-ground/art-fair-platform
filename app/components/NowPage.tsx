@@ -12,12 +12,12 @@ export default function NowPage() {
       <TopBar hideOnMobile />
       <main
         id="main-content"
-        className="mobile-app-main now-main"
+        className="mobile-app-main now-main af-page"
         style={{
           maxWidth: 1120,
           margin: "0 auto",
-          padding: "0 12px",
-          background: "#FDFBF7",
+          padding: "20px 12px 48px",
+          background: "transparent",
           minHeight: "calc(100vh - 56px)",
         }}
       >
