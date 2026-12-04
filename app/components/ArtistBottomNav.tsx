@@ -95,9 +95,6 @@ export default function ArtistBottomNav({ lang, activeTab }: Props) {
       <button type="button" style={itemStyle(tab === "home")} onClick={() => router.push(publicHref("/"))}>
         {copy.home}
       </button>
-      <button type="button" style={itemStyle(tab === "discover")} onClick={() => router.push(publicHref("/now"))}>
-        {copy.discover}
-      </button>
       <button type="button" style={itemStyle(tab === "community")} onClick={() => router.push("/community")}>
         {copy.community}
       </button>

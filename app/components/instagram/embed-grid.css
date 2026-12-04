@@ -1,8 +1,8 @@
 .ig-embed-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 340px));
-  justify-content: center;
-  gap: 28px 16px;
+  justify-content: start;
+  gap: 28px 20px;
   width: 100%;
   margin-top: 18px;
   overflow-x: clip;
@@ -41,13 +41,13 @@
   text-decoration: none;
 }
 
-@media (max-width: 960px) {
+@media (max-width: 1107px) {
   .ig-embed-grid {
     grid-template-columns: repeat(2, minmax(0, 340px));
   }
 }
 
-@media (max-width: 680px) {
+@media (max-width: 739px) {
   .ig-embed-grid {
     grid-template-columns: minmax(0, 340px);
   }

@@ -33,6 +33,10 @@ On PRs to `main`, **web** runs: `lint:web` → `typecheck` → `npm run test` �
 
 Before opening a PR, run at least the same web steps locally to avoid churn.
 
+## Product
+
+Core service direction is `docs/ROB_CORE_PRODUCT_PRINCIPLES.md`. Home ranking and search ordering stay separate. Do not add role-specific home pages, restore direct artwork upload, or search Instagram outside connected artists.
+
 ## Style of change
 
 - Match existing patterns in nearby files (imports, error handling, naming).  

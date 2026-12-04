@@ -1,6 +1,11 @@
 @import "tailwindcss";
 
-/* Fonts are now loaded via next/font in layout.tsx (no render-blocking @import) */
+.rob-shell {
+  box-sizing: border-box;
+  width: min(1108px, 100%);
+  margin-inline: auto;
+  padding-inline: 24px;
+}
 
 :root {
   /* Editorial canvas. Signal red is for current activity only. */
@@ -193,7 +198,7 @@ select {
 .nav-artist-search {
   background: #f7f6f2;
   border-bottom: 1px solid #dad6ce;
-  padding: 4px 28px 14px;
+  padding: 4px 0 14px;
 }
 
 .nav-artist-search .af-search {
@@ -330,13 +335,11 @@ select {
   background: #F7F6F2;
   color: #181818;
   border-top: 1px solid #DAD6CE;
-  margin-top: 72px;
-  padding: 56px 40px 72px;
+  margin-top: 0;
+  padding: 48px 0 64px;
 }
 
 .site-footer-inner {
-  max-width: 1120px;
-  margin: 0 auto;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -392,9 +395,21 @@ select {
 }
 
 @media (max-width: 768px) {
+  .rob-shell {
+    padding-inline: 20px;
+  }
+
+  .af-page main.af-wrap {
+    padding: 18px 20px 36px !important;
+  }
+
+  .af-page section {
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+  }
+
   .site-footer {
-    margin-top: 48px;
-    padding: 40px 20px 36px;
+    padding: 40px 0 36px;
   }
 
   body:has(.artist-bottom-nav) .site-footer {
@@ -412,6 +427,15 @@ select {
 @media (max-width: 480px) {
   main {
     padding: 20px 14px !important;
+  }
+
+  .af-page main.af-wrap {
+    padding: 8px 20px 32px !important;
+  }
+
+  .af-page section {
+    padding-left: 0 !important;
+    padding-right: 0 !important;
   }
 
   h1 { font-size: 24px !important; }

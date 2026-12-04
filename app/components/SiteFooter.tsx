@@ -7,7 +7,7 @@ const THREADS = "https://www.threads.net/@noas_no_art_special";
 export default function SiteFooter() {
   return (
     <footer className="site-footer">
-      <div className="site-footer-inner">
+      <div className="site-footer-inner rob-shell">
         <p>
           Operated by <a href={NOAS}>noasart.kr</a>
         </p>
