@@ -68,7 +68,7 @@ function SearchIconButton({ label, open, onClick }: { label: string; open: boole
       onClick={onClick}
       style={{ background: "none", border: "none", cursor: "pointer", padding: "8px 10px", color: "#181818", textTransform: "none", letterSpacing: 0, lineHeight: 0 }}
     >
-      <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.4">
+      <svg width="18" height="18" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.6">
         <circle cx="7" cy="7" r="4.2" />
         <path d="M10.2 10.2 13.2 13.2" strokeLinecap="round" />
       </svg>
@@ -336,18 +336,18 @@ export default function TopBar({ hideOnMobile = false, locale }: { hideOnMobile?
                 aria-label={navText("Language", "언어", "言語", "语言", "語言")}
                 value={lang}
                 onChange={(e) => chooseLanguage(e.target.value)}
-                style={{ width: 42, padding: "4px 0", border: "none", background: "transparent", color: "#1A1A1A", fontFamily: F, fontSize: 11, fontWeight: 500, cursor: "pointer", outline: "none" }}
+                style={{ width: 52, padding: "4px 0", border: "none", background: "transparent", color: "#181818", fontFamily: F, fontSize: 14, fontWeight: 500, cursor: "pointer", outline: "none" }}
               >
                 {getAvailableLanguages().map((l) => (
                   <option key={l.code} value={l.code}>{l.code === "zh-Hans" ? "简" : l.code === "zh-Hant" ? "繁" : l.code.slice(0, 2).toUpperCase()}</option>
                 ))}
               </select>
               {primaryNav.map((item) => (
-                <button key={item.path} onClick={() => router.push(publicHref(item.path))} style={{ padding: "8px 12px", border: "none", background: "transparent", color: isActive(item.path) ? "#1A1A1A" : "#4A4A4A", fontFamily: F, fontSize: 10, fontWeight: 500, letterSpacing: "0.08em", textTransform: "uppercase", cursor: "pointer" }}>
+                <button key={item.path} onClick={() => router.push(publicHref(item.path))} style={{ padding: "8px 12px", border: "none", background: "transparent", color: "#181818", fontFamily: F, fontSize: 14, fontWeight: 500, letterSpacing: "0.04em", textTransform: "uppercase", cursor: "pointer" }}>
                   {item.label}
                 </button>
               ))}
-              <button onClick={() => router.push(publicHref("/login"))} style={{ padding: "10px 28px", border: "1px solid #1A1A1A", background: "transparent", color: "#1A1A1A", fontFamily: F, fontSize: 10, fontWeight: 500, letterSpacing: "0.1em", textTransform: "uppercase", cursor: "pointer" }}
+              <button onClick={() => router.push(publicHref("/login"))} style={{ padding: "8px 16px", border: "1px solid #181818", background: "transparent", color: "#181818", fontFamily: F, fontSize: 14, fontWeight: 500, letterSpacing: "0.04em", textTransform: "uppercase", cursor: "pointer" }}
                 onMouseEnter={(e) => { e.currentTarget.style.background = "#1A1A1A"; e.currentTarget.style.color = "#FDFBF7"; }}
                 onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; e.currentTarget.style.color = "#1A1A1A"; }}>
                 {navCopy.navSignIn}
@@ -620,11 +620,11 @@ function NavBtn({ onClick, children, active }: { onClick: () => void; children: 
         padding: "8px 14px",
         border: "none",
         background: "transparent",
-        color: active ? "#1A1A1A" : "#8A8580",
+        color: "#181818",
         fontFamily: F,
-        fontSize: 10,
+        fontSize: 14,
         fontWeight: active ? 600 : 500,
-        letterSpacing: "0.08em",
+        letterSpacing: "0.04em",
         textTransform: "uppercase",
         cursor: "pointer",
         transition: "color 0.2s ease",

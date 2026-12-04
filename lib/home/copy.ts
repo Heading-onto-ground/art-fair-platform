@@ -24,7 +24,7 @@ const copy: Record<HistoryLocale, ArtworkHomeCopy> = {
   en: {
     kicker: "Independent global art platform",
     masthead: "Where artists are discovered, and opportunities begin.",
-    latest: "Latest Works",
+    latest: "Works",
     viewAll: "View all",
     exhibitions: "Exhibitions",
     explore: "Explore",
@@ -43,7 +43,7 @@ const copy: Record<HistoryLocale, ArtworkHomeCopy> = {
   ko: {
     kicker: "독립 글로벌 아트 플랫폼",
     masthead: "작가가 발견되고, 기회가 시작되는 곳.",
-    latest: "최근 작품",
+    latest: "작품",
     viewAll: "모두 보기",
     exhibitions: "전시",
     explore: "살펴보기",
@@ -62,7 +62,7 @@ const copy: Record<HistoryLocale, ArtworkHomeCopy> = {
   ja: {
     kicker: "独立した国際アートプラットフォーム",
     masthead: "作家が見つかり、機会が始まる場所。",
-    latest: "最近の作品",
+    latest: "作品",
     viewAll: "すべて見る",
     exhibitions: "展覧会",
     explore: "見る",
@@ -81,7 +81,7 @@ const copy: Record<HistoryLocale, ArtworkHomeCopy> = {
   "zh-Hans": {
     kicker: "独立的全球艺术平台",
     masthead: "艺术家在这里被发现，机会从这里开始。",
-    latest: "最新作品",
+    latest: "作品",
     viewAll: "查看全部",
     exhibitions: "展览",
     explore: "探索",
@@ -100,7 +100,7 @@ const copy: Record<HistoryLocale, ArtworkHomeCopy> = {
   "zh-Hant": {
     kicker: "獨立的全球藝術平台",
     masthead: "藝術家在這裡被發現，機會從這裡開始。",
-    latest: "最新作品",
+    latest: "作品",
     viewAll: "查看全部",
     exhibitions: "展覽",
     explore: "探索",
