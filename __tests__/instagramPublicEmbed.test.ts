@@ -50,5 +50,6 @@ describe("public Instagram embeds", () => {
     expect(css).toContain("flex: 0 0 340px");
     expect(css).toContain("calc((100% - 72px) / 3)");
     expect(css).toContain("flex-basis: 100%");
+    expect(css).not.toContain("rotateY");
   });
 });

@@ -1,4 +1,5 @@
 export const DESKTOP_GALLERY_SRC = "/gallery/desktop/gallery-desktop-white-cube.webp";
+export const IMMERSIVE_GALLERY_SRC = "/gallery/desktop/gallery-immersive-skylight.webp";
 
 export const GALLERY_ROOMS = [
   "/gallery/rooms/gallery-room-01-white-cube.webp",

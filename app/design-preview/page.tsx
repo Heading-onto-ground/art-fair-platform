@@ -5,7 +5,8 @@ import TopBar from "@/app/components/TopBar";
 import ArtistBottomNav from "@/app/components/ArtistBottomNav";
 import { GalleryArtworkCard, type GalleryStudy } from "@/app/components/gallery/GalleryArtworkCard";
 import { nativeInstagramGalleryEnabled } from "@/lib/gallery/nativeGate";
-import { DESKTOP_GALLERY_SRC, GALLERY_ROOM_NAMES, GALLERY_ROOMS } from "@/lib/gallery/rooms";
+import { ImmersiveGallery } from "@/app/components/gallery/ImmersiveGallery";
+import { DESKTOP_GALLERY_SRC, GALLERY_ROOM_NAMES, GALLERY_ROOMS, IMMERSIVE_GALLERY_SRC } from "@/lib/gallery/rooms";
 import "@/app/components/gallery/gallery.css";
 import "@/app/components/home/artwork-home.css";
 
@@ -26,14 +27,24 @@ const STUDIES: GalleryStudy[] = [
   { id: "study-09", artist: "Preview", title: "Study 09", room: "8", ratio: 0.78 },
 ];
 
-export default function DesignPreviewPage({ searchParams }: { searchParams?: { set?: string; view?: string; device?: string } }) {
+export default function DesignPreviewPage({
+  searchParams,
+}: {
+  searchParams?: { set?: string; view?: string; device?: string; gallery?: string };
+}) {
   if (process.env.NODE_ENV === "production") notFound();
   const nine = searchParams?.set === "nine";
   const view = searchParams?.view ?? "home";
   const mobile = searchParams?.device === "mobile";
+  const immersive = searchParams?.gallery === "immersive";
   const studies = nine ? STUDIES : STUDIES.slice(0, 4);
-  const href = (next: string, frame = mobile) =>
-    `/design-preview?set=${nine ? "nine" : "four"}&view=${next}${frame ? "&device=mobile" : ""}`;
+  const href = (next: string, frame = mobile, space = immersive) => {
+    const query = new URLSearchParams({ set: nine ? "nine" : "four", view: next });
+    if (frame) query.set("device", "mobile");
+    if (space && !frame) query.set("gallery", "immersive");
+    return `/design-preview?${query.toString()}`;
+  };
+  const showImmersive = immersive && !mobile && (view === "home" || view === "all" || view === "search");
 
   if (mobile) {
     const frameSrc = href(view, false);
@@ -55,17 +66,25 @@ export default function DesignPreviewPage({ searchParams }: { searchParams?: { s
     <div className="gallery-page af-page">
       <p className="gallery-banner">Design preview · not operational artwork · native Instagram cards {nativeInstagramGalleryEnabled() ? "on" : "off"}</p>
       <TopBar />
-      <main className="af-wrap rob-shell mobile-app-main">
+      <main className={`af-wrap mobile-app-main${showImmersive ? "" : " rob-shell"}`}>
+        <div className={showImmersive ? "rob-shell" : undefined}>
         <Link className="gallery-lead" href="/search">최근 작업물을 검색하세요.</Link>
         <div className="af-section-head">
           <h2>{view === "assets" ? "공간" : view === "search" ? "검색" : view === "all" ? "모두 보기" : view === "profile" ? "작가" : view === "detail" ? "작품" : view === "community" ? "커뮤니티" : view === "calls" ? "오픈콜" : "작품"}</h2>
           <Link href={href(view === "home" ? "all" : "home")}>{nine ? "9개 검토" : "4개 상태"}</Link>
         </div>
-        {view === "assets" ? (
+        </div>
+        {showImmersive ? (
+          <ImmersiveGallery studies={studies} />
+        ) : view === "assets" ? (
           <section className="asset-sheet">
             <figure>
               <img src={DESKTOP_GALLERY_SRC} width={2400} height={1100} alt="Empty desktop white cube, 2400 by 1100" />
               <figcaption>Desktop White Cube · empty room</figcaption>
+            </figure>
+            <figure>
+              <img src={IMMERSIVE_GALLERY_SRC} width={2400} height={1350} alt="Empty immersive skylight gallery, 2400 by 1350" />
+              <figcaption>Desktop immersive skylight · empty room</figcaption>
             </figure>
             <div className="asset-rooms">
               {GALLERY_ROOMS.map((src, index) => (
@@ -97,7 +116,7 @@ export default function DesignPreviewPage({ searchParams }: { searchParams?: { s
             ))}
           </div>
         )}
-        <nav className="gallery-note" aria-label="Design preview sections">
+        <nav className={`gallery-note${showImmersive ? " rob-shell" : ""}`} aria-label="Design preview sections">
           <Link href={href("home")}>메인</Link>
           {" · "}
           <Link href={href("all")}>모두 보기</Link>
@@ -114,9 +133,11 @@ export default function DesignPreviewPage({ searchParams }: { searchParams?: { s
           {" · "}
           <Link href={href("assets")}>공간 에셋</Link>
           {" · "}
-          <Link href={`/design-preview?set=${nine ? "four" : "nine"}&view=${view}`}>{nine ? "4점 보기" : "9점 보기"}</Link>
+          <Link href={`/design-preview?set=${nine ? "four" : "nine"}&view=${view}${immersive ? "&gallery=immersive" : ""}`}>{nine ? "4점 보기" : "9점 보기"}</Link>
           {" · "}
-          <Link href={href(view, true)}>모바일 9분할</Link>
+          <Link href={href(view, true, false)}>모바일 9분할</Link>
+          {" · "}
+          <Link href={href(view, false, !immersive)}>{immersive ? "평면 전시" : "입체 전시"}</Link>
         </nav>
       </main>
       <ArtistBottomNav lang="ko" />
