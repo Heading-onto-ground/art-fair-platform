@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { GALLERY_ROOMS, galleryRoomIndex, galleryRoomSrc, galleryRows } from "@/lib/gallery/rooms";
 
@@ -10,6 +12,13 @@ describe("gallery rooms", () => {
   it("spreads distinct ids across the nine rooms", () => {
     const seen = new Set(Array.from({ length: 90 }, (_, index) => galleryRoomIndex(`work-${index}`)));
     expect(seen.size).toBe(9);
+  });
+
+  it("keeps the mobile preview grid at three columns", () => {
+    const css = readFileSync(resolve(__dirname, "../app/components/gallery/gallery.css"), "utf8");
+    expect(css).toContain("grid-template-columns: repeat(3, minmax(0, 1fr))");
+    expect(css).toContain(".immersive-fallback.gallery-grid { display: grid; }");
+    expect(css).not.toContain(".immersive-fallback { display: block");
   });
 
   it("keeps each wall to three works and leaves a short last row", () => {

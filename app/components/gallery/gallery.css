@@ -66,12 +66,12 @@
 
 .gallery-grid .gallery-stage {
   min-height: 0;
-  height: 88%;
+  height: 92%;
 }
 
 .gallery-grid .gallery-stage svg {
-  max-width: 84%;
-  max-height: 96%;
+  max-width: 90%;
+  max-height: 100%;
 }
 
 .gallery-grid .gallery-caption {
@@ -334,7 +334,7 @@
   transform-origin: center center;
 }
 
-.immersive-fallback {
+.immersive-fallback.gallery-grid {
   display: none;
 }
 
@@ -354,8 +354,12 @@
 }
 
 @media (max-width: 739px) {
+  .gallery-page.af-page main.af-wrap {
+    padding-left: 10px !important;
+    padding-right: 10px !important;
+  }
   .immersive-rooms { display: none; }
-  .immersive-fallback { display: block; }
+  .immersive-fallback.gallery-grid { display: grid; }
   .gallery-lead { font-size: 22px; }
   .gallery-show {
     grid-template-columns: repeat(3, minmax(0, 1fr));
