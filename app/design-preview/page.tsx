@@ -31,7 +31,7 @@ const STUDIES: GalleryStudy[] = [
 export default function DesignPreviewPage({
   searchParams,
 }: {
-  searchParams?: { set?: string; view?: string; device?: string; gallery?: string; works?: string };
+  searchParams?: { set?: string; view?: string; device?: string; gallery?: string; works?: string; hang?: string };
 }) {
   if (process.env.NODE_ENV === "production") notFound();
   const nine = searchParams?.set === "nine";
@@ -39,6 +39,7 @@ export default function DesignPreviewPage({
   const mobile = searchParams?.device === "mobile";
   const flat = searchParams?.gallery === "flat";
   const localMode = searchParams?.works === "local";
+  const plain = searchParams?.hang === "before";
   const localWorks = localMode ? loadSelectedLocalArtworks() : null;
   const usingLocal = Boolean(localWorks && localWorks.length > 0);
   const studies = usingLocal && localWorks ? localWorks.slice(0, 3) : nine ? STUDIES : STUDIES.slice(0, 4);
@@ -48,6 +49,7 @@ export default function DesignPreviewPage({
     const query = new URLSearchParams({ set: nine ? "nine" : "four", view: next });
     if (frame) query.set("device", "mobile");
     if (localMode) query.set("works", "local");
+    if (plain) query.set("hang", "before");
     if (!frame && next === "home" && !space) query.set("gallery", "flat");
     return `/design-preview?${query.toString()}`;
   };
@@ -70,7 +72,7 @@ export default function DesignPreviewPage({
   }
 
   return (
-    <div className="gallery-page af-page">
+    <div className={`gallery-page af-page${plain ? " gallery-hang-before" : " gallery-hang-framed"}`}>
       <p className="gallery-banner">{usingLocal ? "Local 1wh13 preview · not operational" : localMode ? "Local artwork files were not found · study preview" : "Design preview · not operational artwork"} · native Instagram cards {nativeInstagramGalleryEnabled() ? "on" : "off"}</p>
       <TopBar />
       <main className={`af-wrap mobile-app-main${showImmersive ? "" : " rob-shell"}`}>
@@ -78,13 +80,14 @@ export default function DesignPreviewPage({
         <Link className={showImmersive ? "gallery-lead immersive-lead-mobile" : "gallery-lead"} href="/search">최근 작업물을 검색하세요.</Link>
         <div className="af-section-head">
           <h2>{view === "assets" ? "공간" : view === "search" ? "검색" : view === "all" ? "모두 보기" : view === "profile" ? "작가" : view === "detail" ? "작품" : view === "community" ? "커뮤니티" : view === "calls" ? "오픈콜" : "작품"}</h2>
-          <Link href={href(view === "home" ? "all" : "home")}>{nine ? "9개 검토" : "4개 상태"}</Link>
+          <Link href={href(view === "home" ? "all" : "home")}>{usingLocal ? `${catalog.length}점` : nine ? "9개 검토" : "4개 상태"}</Link>
         </div>
         </div>
         {showImmersive ? (
           <ImmersiveGallery
             studies={studies}
             gridStudies={usingLocal ? catalog : undefined}
+            framed={!plain}
             lead={<Link className="immersive-search" href="/search">최근 작업물을 검색하세요.</Link>}
           />
         ) : view === "assets" ? (
@@ -115,7 +118,7 @@ export default function DesignPreviewPage({
             {view === "profile" || view === "detail" ? (
               <div className="gallery-show">
                 {(view === "detail" ? catalog.slice(0, 1) : catalog.slice(0, 3)).map((study) => (
-                  <GalleryArtworkCard key={study.id} study={study} />
+                  <GalleryArtworkCard key={study.id} study={study} framed={!plain} />
                 ))}
               </div>
             ) : null}
@@ -123,13 +126,13 @@ export default function DesignPreviewPage({
         ) : discovery ? (
           <div className="gallery-grid">
             {catalog.map((study) => (
-              <GalleryArtworkCard key={study.id} study={study} />
+              <GalleryArtworkCard key={study.id} study={study} framed={!plain} />
             ))}
           </div>
         ) : (
           <div className="gallery-show">
             {studies.map((study) => (
-              <GalleryArtworkCard key={study.id} study={study} />
+              <GalleryArtworkCard key={study.id} study={study} framed={!plain} />
             ))}
           </div>
         )}
@@ -150,7 +153,9 @@ export default function DesignPreviewPage({
           {" · "}
           <Link href={href("assets")}>공간 에셋</Link>
           {" · "}
-          <Link href={`/design-preview?set=${nine ? "four" : "nine"}&view=${view}${localMode ? "&works=local" : ""}${flat && view === "home" ? "&gallery=flat" : ""}`}>{nine ? "4점 보기" : "9점 보기"}</Link>
+          <Link href={`/design-preview?set=${nine ? "four" : "nine"}&view=${view}${localMode ? "&works=local" : ""}${plain ? "&hang=before" : ""}${flat && view === "home" ? "&gallery=flat" : ""}`}>{nine ? "4점 보기" : "9점 보기"}</Link>
+          {" · "}
+          <Link href={`/design-preview?set=${nine ? "nine" : "four"}&view=${view}${localMode ? "&works=local" : ""}${plain ? "" : "&hang=before"}${flat && view === "home" ? "&gallery=flat" : ""}`}>{plain ? "액자 적용" : "이전 크기"}</Link>
           {" · "}
           <Link href={href(view, true)}>모바일 9분할</Link>
           {view === "home" ? (
