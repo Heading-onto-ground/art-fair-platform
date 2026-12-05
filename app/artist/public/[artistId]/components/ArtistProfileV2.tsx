@@ -9,6 +9,7 @@ import { practiceLine } from "@/lib/artist/publicProfile";
 import type { HistoryLocale } from "@/lib/history/locale";
 import { withLocalePrefix } from "@/lib/history/localeUrl";
 import { t } from "@/lib/translate";
+import "./artist-show.css";
 
 type Exhibition = {
   galleryName: string;
@@ -231,8 +232,8 @@ export default function ArtistProfileV2({ locale = "en", initialData }: { locale
     return (
       <>
         <TopBar locale={locale} />
-        <main className="min-h-screen bg-[#F8F9FA] flex items-center justify-center p-6 sm:p-8">
-          <p className="text-[#6B7280] text-sm">{copy.notPublic}</p>
+        <main className="artist-show min-h-screen flex items-center justify-center p-6 sm:p-8">
+          <p className="text-[#62615D] text-base">{copy.notPublic}</p>
         </main>
       </>
     );
@@ -242,8 +243,8 @@ export default function ArtistProfileV2({ locale = "en", initialData }: { locale
     return (
       <>
         <TopBar locale={locale} />
-        <main className="min-h-screen bg-[#F8F9FA] flex items-center justify-center p-6 sm:p-8">
-          <p className="text-[#6B7280] text-sm">{copy.loading}</p>
+        <main className="artist-show min-h-screen flex items-center justify-center p-6 sm:p-8">
+          <p className="text-[#62615D] text-base">{copy.loading}</p>
         </main>
       </>
     );
@@ -305,7 +306,7 @@ export default function ArtistProfileV2({ locale = "en", initialData }: { locale
   return (
     <>
       <TopBar locale={locale} />
-      <main className="min-h-screen bg-[#F8F9FA] text-[#1A1A1A]">
+      <main className="artist-show min-h-screen text-[#191919]">
         <section className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 sm:pt-12 pb-10 sm:pb-12">
           <div className="mb-6 flex items-center justify-end gap-2">
             <button
@@ -329,7 +330,7 @@ export default function ArtistProfileV2({ locale = "en", initialData }: { locale
                 className="mb-5 h-24 w-24 rounded-full border-4 border-white object-cover shadow-xl sm:h-[100px] sm:w-[100px]"
               />
             ) : null}
-            <h1 className="text-2xl sm:text-3xl md:text-4xl lg:text-[48px] font-bold text-[#1A1A1A] tracking-tight">
+            <h1 className="text-2xl sm:text-3xl md:text-4xl lg:text-[48px] font-normal tracking-tight">
               {data.name}
             </h1>
             {place && (
@@ -348,7 +349,7 @@ export default function ArtistProfileV2({ locale = "en", initialData }: { locale
                 <button
                   type="button"
                   onClick={() => setShowAddModal(true)}
-                  className="px-6 py-3 bg-[#0066FF] hover:bg-[#0052CC] text-white text-xs font-semibold uppercase tracking-wider rounded-lg transition-colors shadow-sm"
+                  className="px-6 py-3 bg-[#191919] hover:bg-[#3A3834] text-[#F5F4F0] text-xs font-semibold uppercase tracking-wider transition-colors"
                 >
                   Add Exhibition
                 </button>
@@ -482,7 +483,7 @@ export default function ArtistProfileV2({ locale = "en", initialData }: { locale
                 <button
                   type="button"
                   onClick={() => setShowAddModal(true)}
-                  className="px-6 py-3 bg-[#0066FF] hover:bg-[#0052CC] text-white text-sm font-semibold rounded-lg transition-colors shadow-sm"
+                  className="px-6 py-3 bg-[#191919] hover:bg-[#3A3834] text-[#F5F4F0] text-sm font-semibold transition-colors"
                 >
                   Add Exhibition
                 </button>
@@ -508,14 +509,14 @@ export default function ArtistProfileV2({ locale = "en", initialData }: { locale
 
         {(data.artworks?.length ?? 0) > 0 && (
           <section className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-12">
-            <h2 className="text-xl font-semibold text-[#1A1A1A] mb-6">{copy.selectedWorks}</h2>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <h2 className="artist-heading">{copy.selectedWorks}</h2>
+            <div className="portfolio-grid grid grid-cols-1 sm:grid-cols-2 gap-4">
               {data.artworks?.map((work) => {
                 const detail = work.medium?.trim();
                 return (
-                  <figure key={work.id} className="bg-white border border-[#E5E7EB] rounded-xl overflow-hidden">
+                  <figure key={work.id} className="portfolio-room">
                     {work.imageUrl ? (
-                      <img src={work.imageUrl} alt={work.title || ""} className="h-auto w-full bg-[#F8F9FA]" />
+                      <img src={work.imageUrl} alt={work.title || ""} />
                     ) : null}
                     <figcaption className="p-4">
                       {work.title ? <h3 className="font-semibold text-[#1A1A1A]">{work.title}</h3> : null}
@@ -530,7 +531,7 @@ export default function ArtistProfileV2({ locale = "en", initialData }: { locale
 
         {statementText && (
           <section className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-12">
-            <h2 className="text-xl font-semibold text-[#1A1A1A] mb-4">{copy.statement}</h2>
+            <h2 className="artist-heading">{copy.statement}</h2>
             <p className="text-base text-[#6B7280] leading-relaxed whitespace-pre-wrap max-w-[720px]">{statementText}</p>
           </section>
         )}
@@ -538,7 +539,7 @@ export default function ArtistProfileV2({ locale = "en", initialData }: { locale
         {/* ─── 3. Works Grid ─── */}
         {data.series && data.series.length > 0 && (
           <section className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-12">
-            <h2 className="text-xl font-semibold text-[#1A1A1A] mb-6">{copy.series}</h2>
+            <h2 className="artist-heading">{copy.series}</h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
               {data.series.map((s) => (
                 <div
@@ -565,7 +566,7 @@ export default function ArtistProfileV2({ locale = "en", initialData }: { locale
         {/* ─── 4. Exhibitions & Collaborations ─── */}
         {data.exhibitions.length > 0 && (
           <section className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-12">
-            <h2 className="text-xl font-semibold text-[#1A1A1A] mb-6">
+            <h2 className="artist-heading">
               Public Activity Evidence
             </h2>
             <div className="grid gap-3 sm:grid-cols-2">
@@ -588,7 +589,7 @@ export default function ArtistProfileV2({ locale = "en", initialData }: { locale
 
         {(uniqueCollabs.length > 0 || collaborators.length > 0) && (
         <section className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-12">
-          <h2 className="text-xl font-semibold text-[#1A1A1A] mb-6">{copy.collaborated}</h2>
+          <h2 className="artist-heading">{copy.collaborated}</h2>
           <div className="flex flex-col sm:flex-row sm:items-center gap-6">
             {/* Circular node graph: 3개 이상일 때만 표시 (적을 때 빈 원만 여러 개 뜨는 것 방지) */}
             {(() => {

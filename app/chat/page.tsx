@@ -56,7 +56,7 @@ export default function ChatListPage() {
   return (
     <>
       <TopBar />
-      <main style={{ padding: "48px 40px", maxWidth: 1000, margin: "0 auto" }}>
+      <main className="rob-shell" style={{ padding: "36px 0 72px" }}>
         {/* Header - Margiela Style */}
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 48 }}>
           <div>
@@ -73,10 +73,10 @@ export default function ChatListPage() {
             </span>
             <h1
               style={{
-                fontFamily: S,
-                fontSize: 42,
-                fontWeight: 300,
-                color: "#1A1A1A",
+                fontFamily: F,
+                fontSize: 32,
+                fontWeight: 500,
+                color: "#191919",
                 marginTop: 8,
                 letterSpacing: "-0.01em",
               }}
@@ -142,17 +142,17 @@ export default function ChatListPage() {
         ) : rooms.length === 0 ? (
           <div
             style={{
-              padding: 64,
+              padding: "48px 0",
               textAlign: "center",
-              background: "#FFFFFF",
-              border: "1px solid #E5E0DB",
+              background: "transparent",
+              borderTop: "1px solid #D8D6D0",
             }}
           >
             <p
               style={{
-                fontFamily: S,
-                fontSize: 24,
-                fontStyle: "italic",
+                fontFamily: F,
+                fontSize: 18,
+                fontStyle: "normal",
                 color: "#8A8A8A",
                 marginBottom: 24,
               }}
@@ -239,9 +239,9 @@ export default function ChatListPage() {
                       </div>
                       <h3
                         style={{
-                          fontFamily: S,
-                          fontSize: 20,
-                          fontWeight: 400,
+                          fontFamily: F,
+                          fontSize: 18,
+                          fontWeight: 500,
                           color: "#1A1A1A",
                           marginBottom: 12,
                         }}

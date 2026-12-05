@@ -32,24 +32,27 @@ export default function ArtworkFirstHome({
   return (
     <div className="af-page">
       <TopBar locale={locale} />
-      <main className="af-wrap rob-shell mobile-app-main">
+      <main className="af-wrap mobile-app-main">
         <section className="af-section" aria-labelledby="latest-works">
-          <Link className="af-search-lead" href={href("/search")}>
-            <svg width="18" height="18" viewBox="0 0 16 16" aria-hidden="true">
-              <circle cx="7" cy="7" r="4.2" fill="none" stroke="currentColor" strokeWidth="1.4" />
-              <path d="M10.2 10.2 13.2 13.2" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
-            </svg>
-            <span>{copy.searchLead}</span>
-          </Link>
-          <div className="af-section-head">
-            <h2 id="latest-works">{copy.latest}</h2>
-            <Link href={href("/now")}>{copy.viewAll} →</Link>
+          <div className="rob-shell">
+            <Link className="af-search-lead" href={href("/search")}>
+              <svg width="18" height="18" viewBox="0 0 16 16" aria-hidden="true">
+                <circle cx="7" cy="7" r="4.2" fill="none" stroke="currentColor" strokeWidth="1.4" />
+                <path d="M10.2 10.2 13.2 13.2" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+              </svg>
+              <span>{copy.searchLead}</span>
+            </Link>
+            <div className="af-section-head">
+              <h2 id="latest-works">{copy.latest}</h2>
+              <Link href={href("/now")}>{copy.viewAll} →</Link>
+            </div>
           </div>
           <div className="af-home-works">
             <InstagramEmbedGrid posts={embeds} />
           </div>
         </section>
 
+        <div className="rob-shell">
         {posts.length > 0 ? (
           <section className="af-section" aria-labelledby="community">
             <div className="af-section-head">
@@ -90,6 +93,7 @@ export default function ArtworkFirstHome({
             </div>
           </section>
         ) : null}
+        </div>
       </main>
       <ArtistBottomNav lang={locale} activeTab="home" />
     </div>
