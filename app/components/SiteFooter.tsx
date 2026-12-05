@@ -15,6 +15,13 @@ export default function SiteFooter() {
           Contact · <a href={EMAIL}>contactnoaslab@gmail.com</a>
         </p>
         <p>
+          <a href="/privacy">Privacy</a>
+          {" · "}
+          <a href="/terms">Terms</a>
+          {" · "}
+          <a href="/data-deletion">Data deletion</a>
+        </p>
+        <p>
           <a href={INSTAGRAM}>Instagram</a>
           {" / "}
           <a href={THREADS}>Threads</a>
