@@ -73,20 +73,8 @@ label.af-search-lead {
   white-space: normal;
 }
 
-@media (min-width: 1108px) {
-  .af-home-works .ig-embed-card:nth-child(n + 4) {
-    display: none;
-  }
-}
-
-@media (max-width: 1107px) and (min-width: 740px) {
-  .af-home-works .ig-embed-card:nth-child(n + 3) {
-    display: none;
-  }
-}
-
-@media (max-width: 739px) {
-  .af-home-works .ig-embed-card:nth-child(n + 10) {
+@media (min-width: 740px) {
+  .af-home-works .gallery-hall:nth-child(n + 2) {
     display: none;
   }
 }

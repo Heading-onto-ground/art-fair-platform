@@ -26,12 +26,30 @@ const STUDIES: GalleryStudy[] = [
   { id: "study-09", artist: "Preview", title: "Study 09", room: "8", ratio: 0.78 },
 ];
 
-export default function DesignPreviewPage({ searchParams }: { searchParams?: { set?: string; view?: string } }) {
+export default function DesignPreviewPage({ searchParams }: { searchParams?: { set?: string; view?: string; device?: string } }) {
   if (process.env.NODE_ENV === "production") notFound();
   const nine = searchParams?.set === "nine";
   const view = searchParams?.view ?? "home";
+  const mobile = searchParams?.device === "mobile";
   const studies = nine ? STUDIES : STUDIES.slice(0, 4);
-  const href = (next: string) => `/design-preview?set=${nine ? "nine" : "four"}&view=${next}`;
+  const href = (next: string, frame = mobile) =>
+    `/design-preview?set=${nine ? "nine" : "four"}&view=${next}${frame ? "&device=mobile" : ""}`;
+
+  if (mobile) {
+    const frameSrc = href(view, false);
+    return (
+      <div className="phone-stage">
+        <p className="gallery-banner">Mobile preview · 390px · design studies · native Instagram cards {nativeInstagramGalleryEnabled() ? "on" : "off"}</p>
+        <nav className="phone-nav" aria-label="Mobile preview sections">
+          <Link href={href("home")}>메인</Link>
+          <Link href={href("all")}>모두 보기</Link>
+          <Link href={href("search")}>검색</Link>
+          <Link href={frameSrc}>넓은 화면</Link>
+        </nav>
+        <iframe className="phone-frame" src={frameSrc} title="ROB mobile gallery preview" width={390} height={844} />
+      </div>
+    );
+  }
 
   return (
     <div className="gallery-page af-page">
@@ -97,6 +115,8 @@ export default function DesignPreviewPage({ searchParams }: { searchParams?: { s
           <Link href={href("assets")}>공간 에셋</Link>
           {" · "}
           <Link href={`/design-preview?set=${nine ? "four" : "nine"}&view=${view}`}>{nine ? "4점 보기" : "9점 보기"}</Link>
+          {" · "}
+          <Link href={href(view, true)}>모바일 9분할</Link>
         </nav>
       </main>
       <ArtistBottomNav lang="ko" />

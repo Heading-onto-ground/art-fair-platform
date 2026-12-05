@@ -36,3 +36,13 @@ export function galleryRoomIndex(id: string) {
 export function galleryRoomSrc(id: string) {
   return GALLERY_ROOMS[galleryRoomIndex(id)];
 }
+
+/** Keep source order. A short last row stays short. */
+export function galleryRows<T>(items: readonly T[], size = 3): T[][] {
+  const width = Math.max(1, size);
+  const rows: T[][] = [];
+  for (let index = 0; index < items.length; index += width) {
+    rows.push(items.slice(index, index + width));
+  }
+  return rows;
+}

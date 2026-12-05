@@ -46,8 +46,9 @@ describe("public Instagram embeds", () => {
     expect(page).not.toContain("/api/public-artwork/");
     expect(now).toContain("InstagramEmbedGrid");
     const css = readFileSync(resolve(root, "app/components/instagram/embed-grid.css"), "utf8");
-    expect(css).toContain("repeat(3, minmax(0, 340px))");
-    expect(css).toContain("repeat(2, minmax(0, 340px))");
-    expect(css).toContain("minmax(0, 340px)");
+    expect(view).toContain("galleryRows(posts, 3)");
+    expect(css).toContain("flex: 0 0 340px");
+    expect(css).toContain("calc((100% - 72px) / 3)");
+    expect(css).toContain("flex-basis: 100%");
   });
 });

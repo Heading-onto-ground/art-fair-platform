@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { PublicInstagramEmbed } from "@/lib/instagram/publicEmbeds";
-import { galleryRoomIndex, galleryRoomSrc } from "@/lib/gallery/rooms";
+import { galleryRoomIndex, galleryRoomSrc, galleryRows } from "@/lib/gallery/rooms";
 import "./embed-grid.css";
 
 type EmbedWindow = Window & { instgrm?: { Embeds?: { process?: () => void } } };
@@ -82,9 +82,15 @@ function EmbedCard({ post }: { post: PublicInstagramEmbed }) {
 
 export default function InstagramEmbedGrid({ posts }: { posts: PublicInstagramEmbed[] }) {
   return (
-    <div className="ig-embed-grid">
-      {posts.map((post) => (
-        <EmbedCard key={post.id} post={post} />
+    <div className="gallery-rows">
+      {galleryRows(posts, 3).map((row) => (
+        <section className="gallery-hall" key={row[0].id}>
+          <div className="ig-embed-grid">
+            {row.map((post) => (
+              <EmbedCard key={post.id} post={post} />
+            ))}
+          </div>
+        </section>
       ))}
     </div>
   );
