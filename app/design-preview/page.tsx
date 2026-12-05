@@ -36,15 +36,16 @@ export default function DesignPreviewPage({
   const nine = searchParams?.set === "nine";
   const view = searchParams?.view ?? "home";
   const mobile = searchParams?.device === "mobile";
-  const immersive = searchParams?.gallery === "immersive";
+  const flat = searchParams?.gallery === "flat";
   const studies = nine ? STUDIES : STUDIES.slice(0, 4);
-  const href = (next: string, frame = mobile, space = immersive) => {
+  const discovery = view === "search" || view === "all";
+  const href = (next: string, frame = mobile, space = !flat) => {
     const query = new URLSearchParams({ set: nine ? "nine" : "four", view: next });
     if (frame) query.set("device", "mobile");
-    if (space && !frame) query.set("gallery", "immersive");
+    if (!frame && next === "home" && !space) query.set("gallery", "flat");
     return `/design-preview?${query.toString()}`;
   };
-  const showImmersive = immersive && !mobile && (view === "home" || view === "all" || view === "search");
+  const showImmersive = !mobile && view === "home" && !flat;
 
   if (mobile) {
     const frameSrc = href(view, false);
@@ -68,14 +69,17 @@ export default function DesignPreviewPage({
       <TopBar />
       <main className={`af-wrap mobile-app-main${showImmersive ? "" : " rob-shell"}`}>
         <div className={showImmersive ? "rob-shell" : undefined}>
-        <Link className="gallery-lead" href="/search">최근 작업물을 검색하세요.</Link>
+        <Link className={showImmersive ? "gallery-lead immersive-lead-mobile" : "gallery-lead"} href="/search">최근 작업물을 검색하세요.</Link>
         <div className="af-section-head">
           <h2>{view === "assets" ? "공간" : view === "search" ? "검색" : view === "all" ? "모두 보기" : view === "profile" ? "작가" : view === "detail" ? "작품" : view === "community" ? "커뮤니티" : view === "calls" ? "오픈콜" : "작품"}</h2>
           <Link href={href(view === "home" ? "all" : "home")}>{nine ? "9개 검토" : "4개 상태"}</Link>
         </div>
         </div>
         {showImmersive ? (
-          <ImmersiveGallery studies={studies} />
+          <ImmersiveGallery
+            studies={studies}
+            lead={<Link className="immersive-search" href="/search">최근 작업물을 검색하세요.</Link>}
+          />
         ) : view === "assets" ? (
           <section className="asset-sheet">
             <figure>
@@ -109,6 +113,12 @@ export default function DesignPreviewPage({
               </div>
             ) : null}
           </section>
+        ) : discovery ? (
+          <div className="gallery-grid">
+            {STUDIES.map((study) => (
+              <GalleryArtworkCard key={study.id} study={study} />
+            ))}
+          </div>
         ) : (
           <div className="gallery-show">
             {studies.map((study) => (
@@ -133,11 +143,15 @@ export default function DesignPreviewPage({
           {" · "}
           <Link href={href("assets")}>공간 에셋</Link>
           {" · "}
-          <Link href={`/design-preview?set=${nine ? "four" : "nine"}&view=${view}${immersive ? "&gallery=immersive" : ""}`}>{nine ? "4점 보기" : "9점 보기"}</Link>
+          <Link href={`/design-preview?set=${nine ? "four" : "nine"}&view=${view}${flat && view === "home" ? "&gallery=flat" : ""}`}>{nine ? "4점 보기" : "9점 보기"}</Link>
           {" · "}
-          <Link href={href(view, true, false)}>모바일 9분할</Link>
-          {" · "}
-          <Link href={href(view, false, !immersive)}>{immersive ? "평면 전시" : "입체 전시"}</Link>
+          <Link href={href(view, true)}>모바일 9분할</Link>
+          {view === "home" ? (
+            <>
+              {" · "}
+              <Link href={href("home", false, !showImmersive)}>{showImmersive ? "평면 전시" : "입체 전시"}</Link>
+            </>
+          ) : null}
         </nav>
       </main>
       <ArtistBottomNav lang="ko" />
