@@ -6,6 +6,7 @@ export type GalleryStudy = {
   title: string;
   room: string;
   ratio: number;
+  imageSrc?: string;
 };
 
 const INK = ["#191919", "#3c3c3c", "#6a6258", "#8d8376", "#2f3a36"];
@@ -21,11 +22,15 @@ export function GalleryArtworkCard({ study }: { study: GalleryStudy }) {
       style={{ ["--room" as string]: `url("${GALLERY_ROOMS[Number(study.room) % GALLERY_ROOMS.length]}")` }}
     >
       <div className="gallery-stage">
-        <svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label={`${study.artist} ${study.title}`}>
-          <rect width={width} height={height} fill="#f7f4ee" />
-          <rect x="6" y="6" width={width - 12} height={height - 12} fill="none" stroke={ink} strokeWidth="1.4" />
-          <line x1="10" y1={height - 14} x2={width - 10} y2="14" stroke={ink} strokeWidth="1.2" />
-        </svg>
+        {study.imageSrc ? (
+          <img src={study.imageSrc} alt={`${study.artist} ${study.title}`} width={width} height={height} />
+        ) : (
+          <svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label={`${study.artist} ${study.title}`}>
+            <rect width={width} height={height} fill="#f7f4ee" />
+            <rect x="6" y="6" width={width - 12} height={height - 12} fill="none" stroke={ink} strokeWidth="1.4" />
+            <line x1="10" y1={height - 14} x2={width - 10} y2="14" stroke={ink} strokeWidth="1.2" />
+          </svg>
+        )}
       </div>
       <p className="gallery-caption">
         <strong>{study.artist}</strong>

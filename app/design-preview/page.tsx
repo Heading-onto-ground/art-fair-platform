@@ -6,6 +6,7 @@ import ArtistBottomNav from "@/app/components/ArtistBottomNav";
 import { GalleryArtworkCard, type GalleryStudy } from "@/app/components/gallery/GalleryArtworkCard";
 import { nativeInstagramGalleryEnabled } from "@/lib/gallery/nativeGate";
 import { ImmersiveGallery } from "@/app/components/gallery/ImmersiveGallery";
+import { loadSelectedLocalArtworks } from "@/lib/gallery/localPreviewArtworks";
 import { DESKTOP_GALLERY_SRC, GALLERY_ROOM_NAMES, GALLERY_ROOMS, IMMERSIVE_GALLERY_SRC } from "@/lib/gallery/rooms";
 import "@/app/components/gallery/gallery.css";
 import "@/app/components/home/artwork-home.css";
@@ -30,18 +31,23 @@ const STUDIES: GalleryStudy[] = [
 export default function DesignPreviewPage({
   searchParams,
 }: {
-  searchParams?: { set?: string; view?: string; device?: string; gallery?: string };
+  searchParams?: { set?: string; view?: string; device?: string; gallery?: string; works?: string };
 }) {
   if (process.env.NODE_ENV === "production") notFound();
   const nine = searchParams?.set === "nine";
   const view = searchParams?.view ?? "home";
   const mobile = searchParams?.device === "mobile";
   const flat = searchParams?.gallery === "flat";
-  const studies = nine ? STUDIES : STUDIES.slice(0, 4);
+  const localMode = searchParams?.works === "local";
+  const localWorks = localMode ? loadSelectedLocalArtworks() : null;
+  const usingLocal = Boolean(localWorks && localWorks.length > 0);
+  const studies = usingLocal && localWorks ? localWorks.slice(0, 3) : nine ? STUDIES : STUDIES.slice(0, 4);
+  const catalog = usingLocal && localWorks ? localWorks : STUDIES;
   const discovery = view === "search" || view === "all";
   const href = (next: string, frame = mobile, space = !flat) => {
     const query = new URLSearchParams({ set: nine ? "nine" : "four", view: next });
     if (frame) query.set("device", "mobile");
+    if (localMode) query.set("works", "local");
     if (!frame && next === "home" && !space) query.set("gallery", "flat");
     return `/design-preview?${query.toString()}`;
   };
@@ -51,7 +57,7 @@ export default function DesignPreviewPage({
     const frameSrc = href(view, false);
     return (
       <div className="phone-stage">
-        <p className="gallery-banner">Mobile preview · 390px · design studies · native Instagram cards {nativeInstagramGalleryEnabled() ? "on" : "off"}</p>
+        <p className="gallery-banner">Mobile preview · 390px · {usingLocal ? "local 1wh13 artworks" : localMode ? "local files missing, study preview" : "design studies"} · native Instagram cards {nativeInstagramGalleryEnabled() ? "on" : "off"}</p>
         <nav className="phone-nav" aria-label="Mobile preview sections">
           <Link href={href("home")}>메인</Link>
           <Link href={href("all")}>모두 보기</Link>
@@ -65,7 +71,7 @@ export default function DesignPreviewPage({
 
   return (
     <div className="gallery-page af-page">
-      <p className="gallery-banner">Design preview · not operational artwork · native Instagram cards {nativeInstagramGalleryEnabled() ? "on" : "off"}</p>
+      <p className="gallery-banner">{usingLocal ? "Local 1wh13 preview · not operational" : localMode ? "Local artwork files were not found · study preview" : "Design preview · not operational artwork"} · native Instagram cards {nativeInstagramGalleryEnabled() ? "on" : "off"}</p>
       <TopBar />
       <main className={`af-wrap mobile-app-main${showImmersive ? "" : " rob-shell"}`}>
         <div className={showImmersive ? "rob-shell" : undefined}>
@@ -78,6 +84,7 @@ export default function DesignPreviewPage({
         {showImmersive ? (
           <ImmersiveGallery
             studies={studies}
+            gridStudies={usingLocal ? catalog : undefined}
             lead={<Link className="immersive-search" href="/search">최근 작업물을 검색하세요.</Link>}
           />
         ) : view === "assets" ? (
@@ -107,7 +114,7 @@ export default function DesignPreviewPage({
             {view === "calls" ? <article><h2>전시 기회</h2><p>장소 · 마감. 정보는 장식보다 앞에 둡니다.</p></article> : null}
             {view === "profile" || view === "detail" ? (
               <div className="gallery-show">
-                {(view === "detail" ? studies.slice(0, 1) : studies.slice(0, 3)).map((study) => (
+                {(view === "detail" ? catalog.slice(0, 1) : catalog.slice(0, 3)).map((study) => (
                   <GalleryArtworkCard key={study.id} study={study} />
                 ))}
               </div>
@@ -115,7 +122,7 @@ export default function DesignPreviewPage({
           </section>
         ) : discovery ? (
           <div className="gallery-grid">
-            {STUDIES.map((study) => (
+            {catalog.map((study) => (
               <GalleryArtworkCard key={study.id} study={study} />
             ))}
           </div>
@@ -143,7 +150,7 @@ export default function DesignPreviewPage({
           {" · "}
           <Link href={href("assets")}>공간 에셋</Link>
           {" · "}
-          <Link href={`/design-preview?set=${nine ? "four" : "nine"}&view=${view}${flat && view === "home" ? "&gallery=flat" : ""}`}>{nine ? "4점 보기" : "9점 보기"}</Link>
+          <Link href={`/design-preview?set=${nine ? "four" : "nine"}&view=${view}${localMode ? "&works=local" : ""}${flat && view === "home" ? "&gallery=flat" : ""}`}>{nine ? "4점 보기" : "9점 보기"}</Link>
           {" · "}
           <Link href={href(view, true)}>모바일 9분할</Link>
           {view === "home" ? (

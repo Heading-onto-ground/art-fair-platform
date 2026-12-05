@@ -9,6 +9,18 @@ function StudyMark({ study, reflect = false }: { study: GalleryStudy; reflect?: 
   const width = 80;
   const height = Math.max(48, Math.round(80 / study.ratio));
   const ink = INK[Number(study.room) % INK.length];
+  if (study.imageSrc) {
+    return (
+      <img
+        className={reflect ? "immersive-reflection" : undefined}
+        src={study.imageSrc}
+        alt={reflect ? "" : `${study.artist} ${study.title}`}
+        aria-hidden={reflect || undefined}
+        width={width}
+        height={height}
+      />
+    );
+  }
   return (
     <svg
       className={reflect ? "immersive-reflection" : undefined}
@@ -24,7 +36,16 @@ function StudyMark({ study, reflect = false }: { study: GalleryStudy; reflect?: 
   );
 }
 
-export function ImmersiveGallery({ studies, lead }: { studies: GalleryStudy[]; lead?: ReactNode }) {
+export function ImmersiveGallery({
+  studies,
+  gridStudies,
+  lead,
+}: {
+  studies: GalleryStudy[];
+  gridStudies?: GalleryStudy[];
+  lead?: ReactNode;
+}) {
+  const grid = gridStudies ?? studies;
   return (
     <>
       <div className="immersive-rooms">
@@ -47,7 +68,7 @@ export function ImmersiveGallery({ studies, lead }: { studies: GalleryStudy[]; l
         ))}
       </div>
       <div className="immersive-fallback gallery-grid">
-        {studies.map((study) => (
+        {grid.map((study) => (
           <GalleryArtworkCard key={study.id} study={study} />
         ))}
       </div>

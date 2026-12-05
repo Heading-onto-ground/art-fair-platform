@@ -61,6 +61,9 @@ scripts/partners.csv
 # local launcher isolation
 .logs/
 
+# Owner-authorized artwork extracts for local design checks. Never deploy.
+/local-preview/
+
 # Art history pilot: fetched page bodies stay local and are not product data.
 experiments/art-history-pilot/.local-snapshots/
 /.swc

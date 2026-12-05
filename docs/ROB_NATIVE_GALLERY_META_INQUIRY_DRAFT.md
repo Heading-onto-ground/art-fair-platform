@@ -1,5 +1,7 @@
 # Draft only. Not submitted. Not legal advice. Not an approval.
 
+Status checked 2026-12-05, still not submitted. This design branch does not contain the artist Instagram login or the connection tables. The committed sync code is on `feat/rob-v6-discover-instagram`. A later uncommitted copy sits in the `feat/rob-instagram-production-rc` worktree. The open-call crawler in this branch calls `graph.facebook.com/v21.0` and is a different feature. The v6 login constants name Graph `v27.0`, while some media reads in that same branch still call `v21.0`. Native gallery cards remain off. Do not describe the login, the 26-post sync, or the native card as live on this branch.
+
 ROB (Role of Bridge), https://rob-roleofbridge.com, is an artist discovery service. An artist connects their own Instagram professional account and chooses which of their own posts may appear. ROB does not search Instagram at large, does not scrape the web, and does not republish another person's media.
 
 The product uses those chosen works inside services that are independent of an Instagram feed widget:
