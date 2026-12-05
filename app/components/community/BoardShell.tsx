@@ -6,7 +6,7 @@ import { useSearchParams } from "next/navigation";
 import TopBar from "@/app/components/TopBar";
 import ArtistBottomNav from "@/app/components/ArtistBottomNav";
 import { useLanguage } from "@/lib/useLanguage";
-import { colors, F, S } from "@/lib/design";
+import { colors, F } from "@/lib/design";
 import { buttonStyle, fieldStyle, timeAgo } from "@/app/components/community/CommunityChrome";
 
 type Board = {
@@ -154,12 +154,12 @@ export default function BoardShell() {
   );
 
   return (
-    <div style={{ minHeight: "100vh", background: colors.bgPrimary, color: colors.textPrimary }}>
+    <div className="community-page" style={{ minHeight: "100vh", background: "transparent", color: colors.textPrimary }}>
       <TopBar />
-      <main style={{ maxWidth: 1180, margin: "0 auto", padding: "24px 16px 96px" }}>
+      <main className="rob-shell" style={{ padding: "28px 0 96px" }}>
         <div style={{ display: "flex", justifyContent: "space-between", gap: 12, alignItems: "flex-end" }}>
           <div>
-            <h1 style={{ fontFamily: S, fontSize: "clamp(36px, 6vw, 52px)", fontWeight: 400, margin: 0 }}>{ko ? "커뮤니티" : "Community"}</h1>
+            <h1 style={{ fontFamily: F, fontSize: "clamp(28px, 4vw, 36px)", fontWeight: 500, letterSpacing: "-0.03em", margin: 0 }}>{ko ? "커뮤니티" : "Community"}</h1>
             <p style={{ fontFamily: F, fontSize: 13, color: colors.textMuted, margin: "8px 0 0" }}>
               {ko ? "로그인하면 열린 게시판에 바로 글을 쓸 수 있습니다." : "Signed-in artists can write on an open board."}
             </p>
@@ -175,7 +175,7 @@ export default function BoardShell() {
             {detail && (
               <>
                 <div style={{ display: "flex", justifyContent: "space-between", gap: 12, alignItems: "baseline", flexWrap: "wrap" }}>
-                  <h2 style={{ fontFamily: S, fontSize: 32, fontWeight: 400, margin: 0 }}>{detail.board.name}</h2>
+                  <h2 style={{ fontFamily: F, fontSize: 24, fontWeight: 500, letterSpacing: "-0.03em", margin: 0 }}>{detail.board.name}</h2>
                   {detail.board.canWrite && detail.board.boardType !== "GROUP" && detail.board.boardType !== "ARTWORK" && (
                     <a href="#write" style={{ fontFamily: F, fontSize: 14, color: colors.textPrimary }}>{ko ? "글쓰기" : "Write"}</a>
                   )}
@@ -185,7 +185,7 @@ export default function BoardShell() {
                 {detail.board.boardType === "GROUP" && (
                   <div style={{ marginTop: 16 }}>
                     {(childrenOf.get(detail.board.id) ?? []).map((child) => (
-                      <button key={child.id} type="button" onClick={() => choose(child.id)} style={{ display: "block", width: "100%", textAlign: "left", background: "transparent", border: "none", borderTop: `1px solid ${colors.border}`, padding: "14px 0", fontFamily: S, fontSize: 22, fontWeight: 400, letterSpacing: 0, textTransform: "none", cursor: "pointer" }}>
+                      <button key={child.id} type="button" onClick={() => choose(child.id)} style={{ display: "block", width: "100%", textAlign: "left", background: "transparent", border: "none", borderTop: `1px solid ${colors.border}`, padding: "14px 0", fontFamily: F, fontSize: 18, fontWeight: 500, letterSpacing: "-0.02em", textTransform: "none", cursor: "pointer" }}>
                         {child.name}
                       </button>
                     ))}
@@ -195,7 +195,7 @@ export default function BoardShell() {
                   <div style={{ marginTop: 18 }}>
                     {detail.posts.map((post) => (
                       <Link key={post.id} href={`/community/posts/${post.id}`} style={{ display: "block", textDecoration: "none", color: "inherit", borderTop: `1px solid ${colors.border}`, padding: "14px 0" }}>
-                        <div style={{ fontFamily: S, fontSize: 22 }}>{post.title}</div>
+                        <div style={{ fontFamily: F, fontSize: 18, fontWeight: 500, letterSpacing: "-0.02em" }}>{post.title}</div>
                         <div style={{ fontFamily: F, fontSize: 12, color: colors.textMuted }}>{post.authorName} · {ko ? `댓글 ${post.commentCount}` : `${post.commentCount} comments`} · {timeAgo(post.createdAt, lang)}</div>
                       </Link>
                     ))}

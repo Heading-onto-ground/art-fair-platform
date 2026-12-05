@@ -85,7 +85,8 @@ export default function NowFeed({ lang }: Props) {
 
   return (
     <>
-      <div className="now-feed" style={{ maxWidth: 1080, margin: "0 auto", paddingBottom: 24 }}>
+      <div className="now-feed" style={{ paddingBottom: 24 }}>
+        <div className="rob-shell">
         <header
           className="now-feed-header"
           style={{
@@ -193,8 +194,13 @@ export default function NowFeed({ lang }: Props) {
             );
           })}
         </div>
+        </div>
 
-        {feedScope === "all" ? <InstagramEmbedGrid posts={publishedInstagramEmbeds()} /> : null}
+        {feedScope === "all" ? (
+          <InstagramEmbedGrid posts={publishedInstagramEmbeds()} />
+        ) : null}
+
+        <div className="rob-shell">
 
         {loading ? (
           <p style={{ fontFamily: F, fontSize: 12, color: colors.textMuted, textAlign: "center", padding: "48px 0" }}>
@@ -263,6 +269,7 @@ export default function NowFeed({ lang }: Props) {
             )}
           </div>
         )}
+        </div>
       </div>
 
       <ArtistBottomNav lang={lang} activeTab="now" />

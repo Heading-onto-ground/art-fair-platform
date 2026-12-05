@@ -9,25 +9,25 @@
 
 :root {
   /* Editorial canvas. Signal red is for current activity only. */
-  --bg-primary: #F7F6F2;
-  --bg-secondary: #F1EFEA;
-  --bg-card: #FFFFFF;
-  --bg-card-hover: #FBFAF7;
-  --bg-accent: #E7E4DE;
+  --bg-primary: #F5F4F0;
+  --bg-secondary: #F0EFEB;
+  --bg-card: #F7F6F2;
+  --bg-card-hover: #E8E6E0;
+  --bg-accent: #E8E6E0;
 
-  --text-primary: #181818;
-  --text-secondary: #4A4742;
-  --text-muted: #6E6860;
-  --text-light: #A39E96;
+  --text-primary: #191919;
+  --text-secondary: #62615D;
+  --text-muted: #777671;
+  --text-light: #8A8882;
 
-  --border-color: #DAD6CE;
-  --border-light: #E7E4DE;
-  --border-dark: #C8C3BA;
+  --border-color: #D8D6D0;
+  --border-light: #E4E1DA;
+  --border-dark: #C9C6BE;
 
-  --accent: #181818;
+  --accent: #191919;
   --accent-hover: #3A3834;
-  --accent-soft: rgba(24, 24, 24, 0.06);
-  --signal: #C83228;
+  --accent-soft: rgba(25, 25, 25, 0.06);
+  --signal: #B63E32;
 
   --success: #5A7A5A;
   --error: #8B4A4A;
@@ -44,7 +44,10 @@
 }
 
 body {
-  background: var(--bg-primary);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.45), transparent 220px),
+    linear-gradient(180deg, var(--bg-primary) 0%, var(--bg-secondary) 78%, #E4E1DA 100%);
+  background-attachment: fixed;
   color: var(--text-primary);
   font-family: var(--font-inter), "Inter", "Malgun Gothic", "Apple SD Gothic Neo", "PingFang SC", "Microsoft YaHei", sans-serif;
   font-weight: 400;
@@ -57,11 +60,10 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
-/* Elegant serif headings — Céline */
 h1, h2, h3, h4, h5, h6 {
-  font-family: var(--font-cormorant), "Cormorant Garamond", "Batang", "Songti SC", "Yu Mincho", Georgia, serif;
-  font-weight: 400;
-  letter-spacing: 0.02em;
+  font-family: var(--font-inter), "Inter", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
+  font-weight: 500;
+  letter-spacing: -0.02em;
 }
 
 /* Scrollbar — barely visible */

@@ -1,0 +1,42 @@
+.artist-show {
+  background: transparent;
+  color: #191919;
+}
+
+.artist-show h1 {
+  font-family: var(--font-inter), "Inter", "Malgun Gothic", sans-serif;
+  font-weight: 500;
+  letter-spacing: -0.03em;
+}
+
+.artist-heading {
+  margin: 0 0 24px;
+  font-family: var(--font-inter), "Inter", "Malgun Gothic", sans-serif;
+  font-size: 32px;
+  font-weight: 500;
+  letter-spacing: -0.03em;
+  color: #191919;
+}
+
+.portfolio-room {
+  position: relative;
+  margin: 0;
+  padding: 28px 16px 16px;
+  background:
+    radial-gradient(90% 46% at 50% 0%, rgba(255, 255, 255, 0.62), transparent 68%),
+    linear-gradient(#f7f5f0, #e8e4dc);
+}
+
+.portfolio-room img {
+  display: block;
+  width: auto;
+  max-width: 84%;
+  height: auto;
+  margin: 0 auto;
+  object-fit: contain;
+  filter: drop-shadow(0 16px 18px rgba(25, 25, 25, 0.16));
+}
+
+.portfolio-room figcaption {
+  padding: 14px 4px 0;
+}

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { PublicInstagramEmbed } from "@/lib/instagram/publicEmbeds";
+import { galleryRoomIndex, galleryRoomSrc, galleryRows } from "@/lib/gallery/rooms";
 import "./embed-grid.css";
 
 type EmbedWindow = Window & { instgrm?: { Embeds?: { process?: () => void } } };
@@ -53,7 +54,12 @@ function EmbedCard({ post }: { post: PublicInstagramEmbed }) {
   }, [show]);
 
   return (
-    <article ref={ref} className="ig-embed-card">
+    <article
+      ref={ref}
+      className="ig-embed-card"
+      data-room={galleryRoomIndex(post.id)}
+      style={{ ["--room" as string]: `url("${galleryRoomSrc(post.id)}")` }}
+    >
       {show ? (
         <blockquote
           className="instagram-media"
@@ -69,15 +75,22 @@ function EmbedCard({ post }: { post: PublicInstagramEmbed }) {
           {post.artistName}
         </a>
       )}
+      <p className="ig-embed-caption">{post.artistName}</p>
     </article>
   );
 }
 
 export default function InstagramEmbedGrid({ posts }: { posts: PublicInstagramEmbed[] }) {
   return (
-    <div className="ig-embed-grid">
-      {posts.map((post) => (
-        <EmbedCard key={post.id} post={post} />
+    <div className="gallery-rows">
+      {galleryRows(posts, 3).map((row) => (
+        <section className="gallery-hall" key={row[0].id}>
+          <div className="ig-embed-grid">
+            {row.map((post) => (
+              <EmbedCard key={post.id} post={post} />
+            ))}
+          </div>
+        </section>
       ))}
     </div>
   );

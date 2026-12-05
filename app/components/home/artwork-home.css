@@ -1,7 +1,7 @@
 .af-page {
   min-height: 100vh;
-  background: #f7f6f2;
-  color: #181818;
+  background: transparent;
+  color: #191919;
 }
 
 .af-wrap {
@@ -11,7 +11,7 @@
 
 .af-section h2 {
   margin: 0;
-  font-family: var(--font-cormorant), "Cormorant Garamond", "Batang", serif;
+  font-family: var(--font-inter), "Inter", "Malgun Gothic", sans-serif;
   font-weight: 500;
   letter-spacing: -0.03em;
   color: #181818;
@@ -47,32 +47,34 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  margin: 0 0 16px;
-  color: #181818;
-  font-family: var(--font-cormorant), "Cormorant Garamond", "Batang", serif;
-  font-size: 22px;
+  margin: 0 0 18px;
+  color: #191919;
+  font-family: var(--font-inter), "Inter", "Malgun Gothic", sans-serif;
+  font-size: 26px;
   font-weight: 500;
   letter-spacing: -0.03em;
-  line-height: 1.2;
+  line-height: 1.25;
   text-decoration: none;
 }
 
-.af-search-lead span {
+.af-search-lead span,
+label.af-search-lead {
   border-bottom: 1px solid #181818;
 }
 
-.af-home-works .ig-embed-card:nth-child(n + 4) {
-  display: none;
+.af-search label.af-search-lead {
+  position: static;
+  width: auto;
+  height: auto;
+  margin: 0 0 18px;
+  padding: 0;
+  overflow: visible;
+  clip: auto;
+  white-space: normal;
 }
 
-@media (max-width: 1107px) {
-  .af-home-works .ig-embed-card:nth-child(n + 3) {
-    display: none;
-  }
-}
-
-@media (max-width: 739px) {
-  .af-home-works .ig-embed-card:nth-child(n + 2) {
+@media (min-width: 740px) {
+  .af-home-works .gallery-hall:nth-child(n + 2) {
     display: none;
   }
 }
@@ -85,7 +87,9 @@
 }
 
 .af-section h2 {
-  font-size: 28px;
+  font-size: 15px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
 
 .af-section-head a {
@@ -129,8 +133,8 @@
 
 .af-post strong,
 .af-call strong {
-  font-family: var(--font-cormorant), "Cormorant Garamond", "Batang", serif;
-  font-size: 22px;
+  font-family: var(--font-inter), "Inter", "Malgun Gothic", sans-serif;
+  font-size: 18px;
   font-weight: 500;
   letter-spacing: -0.02em;
   line-height: 1.25;
@@ -153,8 +157,8 @@
 .af-count {
   grid-area: count;
   align-self: center;
-  font-family: var(--font-cormorant), "Cormorant Garamond", "Batang", serif;
-  font-size: 22px;
+  font-family: var(--font-inter), "Inter", "Malgun Gothic", sans-serif;
+  font-size: 16px;
   color: #181818;
 }
 
@@ -173,6 +177,10 @@
 }
 
 @media (max-width: 739px) {
+  .af-search-lead {
+    font-size: 22px;
+  }
+
   .af-wrap {
     padding-top: 18px;
     padding-bottom: 36px;
@@ -183,7 +191,7 @@
   }
 
   .af-section h2 {
-    font-size: 24px !important;
+    font-size: 13px !important;
   }
 
   .af-posts,
