@@ -1,16 +1,50 @@
-.ig-embed-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 340px));
-  justify-content: start;
-  gap: 28px 20px;
+.gallery-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
   width: 100%;
   margin-top: 18px;
+}
+
+.gallery-hall {
+  position: relative;
+  margin: 0;
+  padding: 48px max(24px, 4vw) 8%;
+  overflow: hidden;
+  background-color: #f3efe8;
+  background-image: url("/gallery/desktop/gallery-desktop-white-cube.webp");
+  background-repeat: no-repeat;
+  background-position: center bottom;
+  background-size: 100% auto;
+}
+
+.ig-embed-grid {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 28px 36px;
+  width: 100%;
+  margin: 0;
   overflow-x: clip;
 }
 
 .ig-embed-card {
+  position: relative;
+  flex: 0 0 340px;
+  width: 340px;
+  max-width: calc((100% - 72px) / 3);
   min-width: 0;
-  max-width: 340px;
+  padding: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.ig-embed-card .instagram-media,
+.ig-embed-wait {
+  position: relative;
+  z-index: 1;
+  box-shadow: 16px 24px 36px rgba(48, 40, 30, 0.18);
 }
 
 .ig-embed-card .instagram-media {
@@ -33,22 +67,57 @@
   box-sizing: border-box;
   min-height: 420px;
   padding: 16px;
-  border: 1px solid #e4e0d8;
-  background: #fff;
-  color: #181818;
-  font-family: var(--font-cormorant), "Cormorant Garamond", "Batang", serif;
-  font-size: 16px;
+  border: 0;
+  background: #f7f4ee;
+  color: #191919;
+  font-family: var(--font-inter), "Inter", "Malgun Gothic", sans-serif;
+  font-size: 15px;
   text-decoration: none;
 }
 
-@media (max-width: 1107px) {
-  .ig-embed-grid {
-    grid-template-columns: repeat(2, minmax(0, 340px));
+.ig-embed-caption {
+  position: relative;
+  z-index: 1;
+  margin: 12px 0 0;
+  color: #3c3a36;
+  font-family: var(--font-inter), "Inter", "Malgun Gothic", sans-serif;
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  line-height: 1.4;
+}
+
+@media (max-width: 1107px) and (min-width: 740px) {
+  .ig-embed-card {
+    flex-basis: 340px;
+    max-width: calc((100% - 36px) / 2);
   }
 }
 
 @media (max-width: 739px) {
+  .gallery-hall {
+    padding: 0 0 12px;
+    background-image: none;
+    background-color: transparent;
+  }
+
   .ig-embed-grid {
-    grid-template-columns: minmax(0, 340px);
+    gap: 16px 0;
+  }
+
+  .ig-embed-card {
+    flex-basis: 100%;
+    width: 100%;
+    max-width: none;
+    padding: 28px 8% 18%;
+    background-color: #f3efe8;
+    background-image: var(--room);
+    background-repeat: no-repeat;
+    background-position: center bottom;
+    background-size: cover;
+  }
+
+  .ig-embed-card[data-room="2"] .ig-embed-caption,
+  .ig-embed-card[data-room="6"] .ig-embed-caption {
+    color: #f5f4f0;
   }
 }

@@ -38,9 +38,9 @@ export default function SearchPage({ searchParams }: { searchParams?: { q?: stri
   return (
     <div className="af-page">
       <TopBar locale={locale} />
-      <main className="af-wrap rob-shell mobile-app-main">
-        <form className="af-search" role="search" action={pinnedPath("/search")} method="get">
-          <label htmlFor="recent-search-page">{copy.searchLead}</label>
+      <main className="af-wrap mobile-app-main">
+        <form className="af-search rob-shell" role="search" action={pinnedPath("/search")} method="get">
+          <label className="af-search-lead" htmlFor="recent-search-page">{copy.searchLead}</label>
           <input
             id="recent-search-page"
             name="q"
@@ -54,9 +54,9 @@ export default function SearchPage({ searchParams }: { searchParams?: { q?: stri
             <InstagramEmbedGrid posts={posts} />
           </div>
         ) : (
-          <p className="af-search-empty">{copy.searchEmpty}</p>
+          <p className="af-search-empty rob-shell">{copy.searchEmpty}</p>
         )}
-        <section className="af-history-search" aria-labelledby="history-search">
+        <section className="af-history-search rob-shell" aria-labelledby="history-search">
           <h2 id="history-search">{copy.searchHistory}</h2>
           <ArtistSearch
             label={history.searchLabel}

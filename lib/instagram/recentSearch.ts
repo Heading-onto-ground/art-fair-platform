@@ -1,4 +1,5 @@
 import { normalizeHashtag } from "@/lib/hashtags";
+import { confirmedPublishInstant } from "@/lib/instagram/time";
 
 /**
  * Recent-post search. Sorted only by the stored Instagram publish time.
@@ -24,7 +25,7 @@ const APPROVED_PUBLIC: SearchablePost[] = [
     id: "Dge8dMcB-Vt",
     permalink: "https://www.instagram.com/p/Dge8dMcB-Vt/",
     artistName: "1wh13",
-    publishedAt: "2026-12-03T01:44:56.000Z",
+    publishedAt: confirmedPublishInstant("Dge8dMcB-Vt", "2026-12-03T01:44:56.000Z"),
     caption: "",
     hashtags: [],
     publicConsent: true,

@@ -246,7 +246,7 @@ export default function TopBar({ hideOnMobile = false, locale }: { hideOnMobile?
 
   return (
     <>
-      <header className={hideOnMobile ? "topbar-hide-mobile" : undefined} style={{ position: "sticky", top: 0, zIndex: 50, background: "#F7F6F2", borderBottom: "1px solid #DAD6CE", padding: "14px 0" }}>
+      <header className={hideOnMobile ? "topbar-hide-mobile" : undefined} style={{ position: "sticky", top: 0, zIndex: 50, background: "#F5F4F0", borderBottom: "1px solid #D8D6D0", padding: "14px 0" }}>
         <div className="rob-shell" style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
         {/* Logo */}
         <div onClick={() => navigate("/")} style={{ cursor: "pointer", display: "flex", alignItems: "baseline", gap: 10, flexShrink: 0 }}>

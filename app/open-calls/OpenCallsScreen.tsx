@@ -212,11 +212,11 @@ export default function OpenCallsScreen({ initialOpenCalls }: { initialOpenCalls
           .oc-list-poster { width: 100% !important; height: auto !important; aspect-ratio: 3/4 !important; max-height: 300px !important; }
         }
       `}</style>
-      <main className="mobile-app-main" style={{ padding: "56px 40px", maxWidth: 960, margin: "0 auto" }}>
+      <main className="mobile-app-main rob-shell" style={{ padding: "36px 0 72px" }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", marginBottom: 48 }}>
           <div>
             <span style={{ fontFamily: F, fontSize: 10, fontWeight: 500, letterSpacing: "0.2em", color: "#8B7355", textTransform: "uppercase" }}>{t("oc_opportunities", lang)}</span>
-            <h1 style={{ fontFamily: S, fontSize: 42, fontWeight: 300, color: "#1A1A1A", marginTop: 8 }}>{t("oc_title", lang)}</h1>
+            <h1 style={{ fontFamily: F, fontSize: 32, fontWeight: 500, color: "#191919", marginTop: 8, letterSpacing: "-0.03em" }}>{t("oc_title", lang)}</h1>
           </div>
           <button onClick={load} style={{ padding: "10px 20px", border: "1px solid #E8E3DB", background: "transparent", color: "#8A8580", fontFamily: F, fontSize: 10, fontWeight: 500, letterSpacing: "0.1em", textTransform: "uppercase", cursor: "pointer" }}>
             {t("refresh", lang)}
@@ -273,7 +273,7 @@ export default function OpenCallsScreen({ initialOpenCalls }: { initialOpenCalls
         ) : error ? (
           <div style={{ padding: 20, border: "1px solid rgba(139,74,74,0.2)", background: "rgba(139,74,74,0.04)", color: "#8B4A4A", fontFamily: F, fontSize: 12 }}>{error?.message ?? "Failed to load"}</div>
         ) : (
-          <div style={{ display: "grid", gap: 1, background: "#E8E3DB" }}>
+          <div style={{ display: "grid", gap: 0 }}>
             {filtered.map((o) => {
               const place = locationLine(listingFacts(o), o.city);
               const themeText = lang !== "en" && translatedById[o.id]?.theme && !showOriginalById[o.id]
@@ -281,9 +281,9 @@ export default function OpenCallsScreen({ initialOpenCalls }: { initialOpenCalls
                 : o.theme;
               const showTheme = !themeRepeatsTitle(themeText, o.gallery);
               return (
-              <div key={o.id} onClick={() => { if (!isLoggedIn) { setShowSignup(true); return; } router.push(`/open-calls/${o.id}`); }} style={{ background: "#FFFFFF", padding: "32px 36px", cursor: "pointer", transition: "background 0.3s" }}
-                onMouseEnter={(e) => { e.currentTarget.style.background = "#FAF8F4"; }}
-                onMouseLeave={(e) => { e.currentTarget.style.background = "#FFFFFF"; }}>
+              <div key={o.id} onClick={() => { if (!isLoggedIn) { setShowSignup(true); return; } router.push(`/open-calls/${o.id}`); }} style={{ background: "transparent", padding: "28px 0", cursor: "pointer", borderTop: "1px solid #D8D6D0" }}
+                onMouseEnter={(e) => { e.currentTarget.style.background = "rgba(255,255,255,0.35)"; }}
+                onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; }}>
                 <div className="oc-list-inner" style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 20 }}>
                   {/* Poster Image */}
                   <OpenCallPoster
@@ -302,7 +302,7 @@ export default function OpenCallsScreen({ initialOpenCalls }: { initialOpenCalls
                         {o.country} / {place.text}
                       </span>
                     </div>
-                    <h3 style={{ fontFamily: S, fontSize: 24, fontWeight: 400, color: "#1A1A1A", marginBottom: 6 }}>
+                    <h3 style={{ fontFamily: F, fontSize: 22, fontWeight: 500, color: "#191919", marginBottom: 6, letterSpacing: "-0.03em" }}>
                       {o.gallery}
                     </h3>
                     {showTheme && (
@@ -375,7 +375,7 @@ export default function OpenCallsScreen({ initialOpenCalls }: { initialOpenCalls
                     <span style={{ fontFamily: F, fontSize: 9, fontWeight: 500, letterSpacing: "0.1em", textTransform: "uppercase", color: "#B0AAA2" }}>
                       {lang === "ko" ? "작가 지원 마감일" : t("deadline", lang)}
                     </span>
-                    <div style={{ fontFamily: S, fontSize: 18, fontWeight: 400, color: "#1A1A1A", marginTop: 4 }}>{formatDeadlineLocal(o.deadline, lang)}</div>
+                    <div style={{ fontFamily: F, fontSize: 15, fontWeight: 500, color: "#191919", marginTop: 4 }}>{formatDeadlineLocal(o.deadline, lang)}</div>
                     <a
                       href={`/api/open-calls/${o.id}/calendar`}
                       onClick={(e) => e.stopPropagation()}

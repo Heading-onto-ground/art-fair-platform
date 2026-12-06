@@ -266,7 +266,7 @@ export default function LoginPage() {
     }
   };
 
-  const inp: React.CSSProperties = { width: "100%", padding: "14px 16px", background: "#FFFFFF", border: "1px solid #E8E3DB", color: "#1A1A1A", fontFamily: F, fontSize: 13, fontWeight: 400, outline: "none" };
+  const inp: React.CSSProperties = { width: "100%", padding: "12px 0", background: "transparent", border: "none", borderBottom: "1px solid #191919", color: "#191919", fontFamily: F, fontSize: 15, fontWeight: 400, outline: "none" };
 
   return (
     <>
@@ -278,9 +278,9 @@ export default function LoginPage() {
           }
         }
       `}</style>
-      <main style={{ maxWidth: 460, margin: "0 auto", padding: "60px 20px", minHeight: "calc(100vh - 60px)" }}>
+      <main className="rob-shell" style={{ maxWidth: 460, padding: "48px 0 72px", minHeight: "calc(100vh - 60px)" }}>
         <div style={{ textAlign: "center", marginBottom: 36 }}>
-          <h1 style={{ fontFamily: S, fontSize: "clamp(28px, 6vw, 42px)", fontWeight: 300, color: "#1A1A1A", marginBottom: 12 }}>
+          <h1 style={{ fontFamily: F, fontSize: "clamp(28px, 4vw, 36px)", fontWeight: 500, color: "#191919", marginBottom: 12, letterSpacing: "-0.03em" }}>
             {mode === "login" ? t("login_welcome", lang) : t("login_create", lang)}
           </h1>
           <p style={{ fontFamily: F, fontSize: 13, fontWeight: 300, color: "#8A8580" }}>
@@ -288,7 +288,7 @@ export default function LoginPage() {
           </p>
         </div>
 
-        <div className="login-card" style={{ background: "#FFFFFF", border: "1px solid #E8E3DB", padding: "clamp(20px, 4vw, 40px)" }}>
+        <div className="login-card" style={{ background: "transparent", borderTop: "1px solid #D8D6D0", padding: "28px 0 0" }}>
           {/* Role toggle */}
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 0, marginBottom: 32 }}>
             {(["artist", "gallery", "curator"] as const).map((r) => (
