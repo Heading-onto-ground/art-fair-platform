@@ -30,6 +30,8 @@ type Post = {
   authorId: string;
   authorName: string;
   createdAt: number;
+  likeCount?: number;
+  liked?: boolean;
   comments: Comment[];
 };
 
@@ -153,6 +155,17 @@ export default function PostScreen({ id }: { id: string }) {
     else setError(data.error || "comment failed");
   }
 
+  async function like() {
+    const res = await fetch(`/api/community/posts/${id}/like`, { method: "POST", credentials: "include" });
+    if (res.status === 401) {
+      window.location.href = `/login?role=artist&redirect=/community/posts/${id}`;
+      return;
+    }
+    const data = await res.json().catch(() => ({}));
+    if (res.ok && data.post) setPost(data.post);
+    else setError(data.error || "like failed");
+  }
+
   async function report(targetType: string, targetId: string, reason: string) {
     const res = await fetch("/api/community/reports", {
       method: "POST",
@@ -225,6 +238,13 @@ export default function PostScreen({ id }: { id: string }) {
           <p style={{ fontFamily: F, fontSize: 16, lineHeight: 1.7, whiteSpace: "pre-wrap" }}>{post.content}</p>
         </>
       )}
+      <button
+        type="button"
+        onClick={like}
+        style={{ fontFamily: F, fontSize: 14, color: post.liked ? "#8B7355" : "#B0AAA2", background: "none", border: "none", padding: 0, cursor: "pointer" }}
+      >
+        <span>{post.liked ? "♥" : "♡"}</span> {post.likeCount ?? 0}
+      </button>
 
       <section style={{ marginTop: 28 }}>
         <h3 style={{ fontFamily: S, fontSize: 28, fontWeight: 400 }}>{copy.comments}</h3>

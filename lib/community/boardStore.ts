@@ -88,7 +88,7 @@ export async function ensureLegacyBoards() {
         name: "자유게시판",
         description: "",
         boardType: "DISCUSSION",
-        visibility: "ARTISTS",
+        visibility: "PUBLIC",
         writePolicy: "ARTISTS",
         status: "ACTIVE",
         sortOrder: order,
