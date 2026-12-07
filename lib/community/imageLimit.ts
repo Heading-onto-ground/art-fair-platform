@@ -1,0 +1,1 @@
+export const COMMUNITY_IMAGE_LIMIT = 10;
