@@ -8,6 +8,8 @@ import TopBar from "@/app/components/TopBar";
 import { PostSkeleton } from "@/app/components/Skeleton";
 import { useFetch } from "@/lib/useFetch";
 import { F, S } from "@/lib/design";
+import PostImageGallery from "@/app/components/community/PostImageGallery";
+import PostImagePicker from "@/app/components/community/PostImagePicker";
 
 type Post = {
   id: string;
@@ -18,6 +20,7 @@ type Post = {
   title: string;
   content: string;
   imageUrl?: string;
+  imageUrls?: string[];
   likeCount: number;
   liked: boolean;
   commentCount: number;
@@ -72,6 +75,7 @@ export default function CommunityPage() {
   const [showNewPost, setShowNewPost] = useState(false);
   const [newTitle, setNewTitle] = useState("");
   const [newContent, setNewContent] = useState("");
+  const [newImages, setNewImages] = useState<string[]>([]);
   const [newCategory, setNewCategory] = useState("find_collab");
   const [posting, setPosting] = useState(false);
 
@@ -155,11 +159,13 @@ export default function CommunityPage() {
           category: newCategory,
           title: newTitle.trim(),
           content: newContent.trim(),
+          imageUrls: newImages,
         }),
       });
       if (res.ok) {
         setNewTitle("");
         setNewContent("");
+        setNewImages([]);
         setNewCategory("find_collab");
         setShowNewPost(false);
         mutatePosts();
@@ -645,10 +651,13 @@ export default function CommunityPage() {
                   boxSizing: "border-box",
                 }}
               />
+              <div style={{ marginBottom: 16 }}>
+                <PostImagePicker images={newImages} onChange={setNewImages} lang={lang} />
+              </div>
 
               <div style={{ display: "flex", gap: 12, justifyContent: "flex-end" }}>
                 <button
-                  onClick={() => { setShowNewPost(false); setNewTitle(""); setNewContent(""); }}
+                  onClick={() => { setShowNewPost(false); setNewTitle(""); setNewContent(""); setNewImages([]); }}
                   style={{ padding: "10px 24px", border: "1px solid #E8E3DB", background: "transparent", color: "#8A8580", fontFamily: F, fontSize: 10, fontWeight: 500, letterSpacing: "0.08em", textTransform: "uppercase", cursor: "pointer" }}
                 >
                   {t("cancel", lang)}
@@ -771,6 +780,7 @@ export default function CommunityPage() {
                 <div style={{ fontFamily: F, fontSize: 13, color: "#4A4A4A", lineHeight: 1.8, whiteSpace: "pre-wrap", marginBottom: 12 }}>
                   {translations[post.id]?.content || post.content}
                 </div>
+                <PostImageGallery images={post.imageUrls?.length ? post.imageUrls : post.imageUrl ? [post.imageUrl] : []} />
                 {/* Translate button */}
                 <button
                   onClick={() => translatePost(post)}

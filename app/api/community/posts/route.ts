@@ -6,8 +6,8 @@ import {
   serializePost,
   type PostCategory,
 } from "@/app/data/community";
-import { communityWriteLimit, sanitizeCommunityText, validateCommunityImage } from "@/lib/community/policy";
-import { storeArtworkImage } from "@/lib/artworkStorage";
+import { communityWriteLimit, sanitizeCommunityText } from "@/lib/community/policy";
+import { requestedCommunityImages, storeCommunityPostImages } from "@/lib/community/postImages";
 
 export const dynamic = "force-dynamic";
 
@@ -53,7 +53,7 @@ export async function POST(req: NextRequest) {
 
     const profile = await getProfileByUserId(session.userId);
     const body = await req.json();
-    const { category, title, content, imageUrl } = body;
+    const { category, title, content } = body;
 
     const limit = communityWriteLimit(session.userId, "post");
     if (!limit.allowed) {
@@ -79,14 +79,11 @@ export async function POST(req: NextRequest) {
     const authorName =
       profile?.name || session.email || "Anonymous";
 
-    let storedImage: string | undefined;
-    if (typeof imageUrl === "string" && imageUrl.trim()) {
-      const image = validateCommunityImage(imageUrl);
-      if (!image.ok) return NextResponse.json({ error: image.error }, { status: 400 });
-      const stored = await storeArtworkImage(session.userId, image.value, { disclosure: "private" });
-      if (!stored.ok) return NextResponse.json({ error: stored.error }, { status: 400 });
-      storedImage = stored.url;
-    }
+    const requestedImages = requestedCommunityImages(body);
+    const storedImages = requestedImages
+      ? await storeCommunityPostImages(session.userId, requestedImages)
+      : { ok: true as const, urls: [] as string[] };
+    if (!storedImages.ok) return NextResponse.json({ error: storedImages.error }, { status: 400 });
 
     const post = await createPost({
       authorId: session.userId,
@@ -95,7 +92,7 @@ export async function POST(req: NextRequest) {
       category,
       title: safeTitle,
       content: safeContent,
-      imageUrl: storedImage,
+      imageUrls: storedImages.urls,
     });
 
     return NextResponse.json({

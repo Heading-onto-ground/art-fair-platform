@@ -412,6 +412,7 @@ model CommunityPost {
   title       String
   content     String
   imageUrl    String?
+  imageUrls   String[]           @default([])
   pinned      Boolean            @default(false)
   hidden      Boolean            @default(false)
   createdAt   DateTime           @default(now())

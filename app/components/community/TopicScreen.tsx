@@ -7,6 +7,7 @@ import { communityText, postKindLabel, topicStatusLabel } from "@/lib/community/
 import { ARTIST_POST_KINDS } from "@/lib/community/policy";
 import { colors, F, S } from "@/lib/design";
 import { buttonStyle, CommunityChrome, fieldStyle, timeAgo } from "@/app/components/community/CommunityChrome";
+import PostImagePicker from "@/app/components/community/PostImagePicker";
 
 type Post = {
   id: string;
@@ -56,20 +57,6 @@ type Topic = {
 
 type ArtworkOption = { id: string; title: string | null; imageUrl: string };
 
-async function readImage(file: File) {
-  if (!["image/jpeg", "image/png", "image/webp", "image/gif"].includes(file.type)) {
-    throw new Error("unsupported image type");
-  }
-  if (file.size > 1_400_000) throw new Error("image too large");
-  const dataUrl = await new Promise<string>((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(String(reader.result || ""));
-    reader.onerror = () => reject(new Error("read failed"));
-    reader.readAsDataURL(file);
-  });
-  return dataUrl;
-}
-
 export default function TopicScreen({ slug }: { slug: string }) {
   const { lang } = useLanguage();
   const copy = communityText(lang);
@@ -84,7 +71,7 @@ export default function TopicScreen({ slug }: { slug: string }) {
   const [title, setTitle] = useState("");
   const [content, setContent] = useState("");
   const [kind, setKind] = useState("DISCUSSION");
-  const [imageUrl, setImageUrl] = useState("");
+  const [images, setImages] = useState<string[]>([]);
   const [artworkId, setArtworkId] = useState("");
   const [interpretation, setInterpretation] = useState("");
   const [year, setYear] = useState("");
@@ -156,7 +143,7 @@ export default function TopicScreen({ slug }: { slug: string }) {
       method: "POST",
       credentials: "include",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ title, content, kind, imageUrl: imageUrl || undefined }),
+      body: JSON.stringify({ title, content, kind, imageUrls: images }),
     });
     const data = await res.json().catch(() => ({}));
     setBusy(false);
@@ -166,7 +153,7 @@ export default function TopicScreen({ slug }: { slug: string }) {
     }
     setTitle("");
     setContent("");
-    setImageUrl("");
+    setImages([]);
     setNotice(copy.save);
     await load();
   }
@@ -262,11 +249,7 @@ export default function TopicScreen({ slug }: { slug: string }) {
           </select>
           <input value={title} onChange={(event) => setTitle(event.target.value)} placeholder={copy.write} style={fieldStyle} required />
           <textarea value={content} onChange={(event) => setContent(event.target.value)} placeholder={copy.statement} style={{ ...fieldStyle, minHeight: 120 }} required />
-          <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" onChange={(event) => {
-            const file = event.target.files?.[0];
-            if (!file) return;
-            readImage(file).then(setImageUrl).catch((reason) => setError(String(reason.message || reason)));
-          }} />
+          <PostImagePicker images={images} onChange={setImages} lang={lang} />
           <button type="submit" disabled={busy} style={buttonStyle}>{copy.write}</button>
         </form>
       )}
