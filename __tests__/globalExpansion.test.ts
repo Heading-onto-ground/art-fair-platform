@@ -686,7 +686,8 @@ describe("global artist expansion", () => {
     expect(EXPANSION_DEFAULTS.dailyResearchLimit).toBe(10);
     expect(expansionPolicyFrom({ ROB_EXPANSION_ENABLED: "true", ROB_DAILY_RESEARCH_LIMIT: "1000" }).dailyResearchLimit).toBe(50);
     const vercel = JSON.parse(readFileSync(resolve("vercel.json"), "utf8")) as { crons: { path: string; schedule: string }[] };
-    expect(vercel.crons).toHaveLength(14);
+    expect(vercel.crons).toHaveLength(13);
+    expect(vercel.crons.some((cron) => cron.path === "/api/cron/community-autopost")).toBe(false);
     expect(vercel.crons.some((cron) => cron.path === "/api/cron/ritual-streak-reminders")).toBe(false);
     expect(vercel.crons.filter((cron) => cron.path === "/api/cron/history-expansion")).toEqual([{ path: "/api/cron/history-expansion", schedule: "45 16 * * *" }]);
     expect(vercel.crons.filter((cron) => cron.path === "/api/cron/crawl-opencalls")).toHaveLength(1);

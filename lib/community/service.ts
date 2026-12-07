@@ -1,7 +1,8 @@
 import type { CommunityTopic } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { createNotification } from "@/app/data/notifications";
-import { releasedImageUrl, storeArtworkImage } from "@/lib/artworkStorage";
+import { releasedImageUrl } from "@/lib/artworkStorage";
+import { requestedCommunityImages, storeCommunityPostImages, visiblePostImages } from "@/lib/community/postImages";
 import {
   activityFromIds,
   artistPostKind,
@@ -23,7 +24,6 @@ import {
   sevenDayReturnRate,
   submissionBlock,
   usersDueDeadlineReminder,
-  validateCommunityImage,
   validateReplyParent,
   validateTopicWrite,
   type CommunityViewer,
@@ -79,6 +79,7 @@ type DetailPost = {
   title: string;
   content: string;
   imageUrl: string | null;
+  imageUrls?: string[] | null;
   kind: string;
   pinned: boolean;
   hidden: boolean;
@@ -368,7 +369,8 @@ export async function getTopicDetail(slug: string, viewer: CommunityViewer) {
       id: post.id,
       title: post.title,
       content: post.content,
-      imageUrl: releasedImageUrl(post.imageUrl, false),
+      imageUrl: visiblePostImages(post.imageUrls, post.imageUrl)[0] ?? null,
+      imageUrls: visiblePostImages(post.imageUrls, post.imageUrl),
       kind: post.kind,
       pinned: post.pinned,
       hidden: post.hidden,
@@ -432,14 +434,13 @@ export async function createTopicPost(slug: string, viewer: CommunityViewer, bod
   const title = sanitizeCommunityText(body.title, 160);
   const content = sanitizeCommunityText(body.content, 8000);
   if (!title || !content) throw new CommunityError(400, "title and content are required");
-  let imageUrl: string | null = null;
-  if (typeof body.imageUrl === "string" && body.imageUrl.trim()) {
-    const image = validateCommunityImage(body.imageUrl);
-    if (!image.ok) throw new CommunityError(400, image.error);
-    const stored = await storeArtworkImage(actorId, image.value, { disclosure: "private" });
-    if (!stored.ok) throw new CommunityError(400, stored.error);
-    imageUrl = stored.url;
-  }
+  const requestedImages = requestedCommunityImages(body);
+  const storedImages = requestedImages
+    ? await storeCommunityPostImages(actorId, requestedImages)
+    : { ok: true as const, urls: [] as string[] };
+  if (!storedImages.ok) throw new CommunityError(400, storedImages.error);
+  const imageUrls = storedImages.urls;
+  const imageUrl = imageUrls[0] ?? null;
   const pinned = adminOnly && kind === "ANNOUNCEMENT" && body.pinned === true;
   const post = await prisma.communityPost.create({
     data: {
@@ -452,6 +453,7 @@ export async function createTopicPost(slug: string, viewer: CommunityViewer, bod
       title,
       content,
       imageUrl,
+      imageUrls,
       pinned,
     },
   });
@@ -495,16 +497,19 @@ export async function updateOwnPost(postId: string, viewer: CommunityViewer, bod
   const title = body.title == null ? post.title : sanitizeCommunityText(body.title, 160);
   const content = body.content == null ? post.content : sanitizeCommunityText(body.content, 8000);
   if (!title || !content) throw new CommunityError(400, "title and content are required");
-  let imageUrl = post.imageUrl;
-  if (body.imageUrl === null || body.imageUrl === "") imageUrl = null;
-  else if (typeof body.imageUrl === "string" && body.imageUrl.trim() && body.imageUrl !== post.imageUrl) {
-    const image = validateCommunityImage(body.imageUrl);
-    if (!image.ok) throw new CommunityError(400, image.error);
-    const stored = await storeArtworkImage(viewer.userId, image.value, { disclosure: "private" });
-    if (!stored.ok) throw new CommunityError(400, stored.error);
-    imageUrl = stored.url;
+  const currentImages = visiblePostImages(post.imageUrls, post.imageUrl);
+  const requestedImages = requestedCommunityImages(body);
+  let imageUrls = currentImages;
+  if (requestedImages) {
+    const storedImages = await storeCommunityPostImages(viewer.userId, requestedImages, [
+      ...(post.imageUrls ?? []),
+      ...(post.imageUrl ? [post.imageUrl] : []),
+    ]);
+    if (!storedImages.ok) throw new CommunityError(400, storedImages.error);
+    imageUrls = storedImages.urls;
   }
-  return prisma.communityPost.update({ where: { id: postId }, data: { title, content, imageUrl } });
+  const imageUrl = imageUrls[0] ?? null;
+  return prisma.communityPost.update({ where: { id: postId }, data: { title, content, imageUrl, imageUrls } });
 }
 
 export async function deleteOwnPost(postId: string, viewer: CommunityViewer) {

@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/prisma";
-import { releasedImageUrl } from "@/lib/artworkStorage";
+import { visiblePostImages } from "@/lib/community/postImages";
 
 export type PostCategory =
   | "general"
@@ -34,6 +34,7 @@ export type PostResponse = {
   title: string;
   content: string;
   imageUrl?: string;
+  imageUrls?: string[];
   topicId?: string | null;
   kind?: string;
   hidden?: boolean;
@@ -93,6 +94,7 @@ export async function createPost(input: {
   title: string;
   content: string;
   imageUrl?: string;
+  imageUrls?: string[];
 }) {
   const post = await prisma.communityPost.create({
     data: {
@@ -102,7 +104,8 @@ export async function createPost(input: {
       category: input.category,
       title: input.title,
       content: input.content,
-      imageUrl: input.imageUrl,
+      imageUrl: input.imageUrls?.[0] ?? input.imageUrl,
+      imageUrls: input.imageUrls ?? (input.imageUrl ? [input.imageUrl] : []),
     },
     include: { comments: true, likes: true, _count: { select: { comments: true, likes: true } } },
   });
@@ -187,6 +190,7 @@ type SerializablePost = {
   title: string;
   content: string;
   imageUrl?: string | null;
+  imageUrls?: string[] | null;
   topicId?: string | null;
   kind?: string | null;
   hidden?: boolean | null;
@@ -220,7 +224,8 @@ export function serializePost(post: SerializablePost, currentUserId?: string): P
     category: post.category as PostCategory,
     title: post.title,
     content: post.content,
-    imageUrl: releasedImageUrl(post.imageUrl, false) ?? undefined,
+    imageUrl: visiblePostImages(post.imageUrls, post.imageUrl)[0],
+    imageUrls: visiblePostImages(post.imageUrls, post.imageUrl),
     topicId: post.topicId ?? null,
     kind: post.kind ?? "DISCUSSION",
     hidden: Boolean(post.hidden),

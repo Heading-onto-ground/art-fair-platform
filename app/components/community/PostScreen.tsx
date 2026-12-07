@@ -3,9 +3,12 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useLanguage } from "@/lib/useLanguage";
-import { communityText, postKindLabel } from "@/lib/community/copy";
+import { communityText, postKindLabel, reportMenuCopy } from "@/lib/community/copy";
 import { colors, F, S } from "@/lib/design";
 import { buttonStyle, CommunityChrome, fieldStyle, timeAgo } from "@/app/components/community/CommunityChrome";
+import ContentMenu from "@/app/components/community/ContentMenu";
+import PostImageGallery from "@/app/components/community/PostImageGallery";
+import PostImagePicker from "@/app/components/community/PostImagePicker";
 
 type Comment = {
   id: string;
@@ -21,6 +24,7 @@ type Post = {
   title: string;
   content: string;
   imageUrl?: string;
+  imageUrls?: string[];
   kind?: string;
   pinned?: boolean;
   authorId: string;
@@ -41,9 +45,11 @@ export default function PostScreen({ id }: { id: string }) {
   const [editing, setEditing] = useState(false);
   const [title, setTitle] = useState("");
   const [content, setContent] = useState("");
+  const [images, setImages] = useState<string[]>([]);
   const [error, setError] = useState("");
-  const [reason, setReason] = useState("spam");
+  const [notice, setNotice] = useState("");
   const [drafts, setDrafts] = useState<Record<string, string>>({});
+  const menu = reportMenuCopy(lang);
 
   async function load() {
     const res = await fetch(`/api/community/posts/${id}`, { credentials: "include" });
@@ -57,6 +63,7 @@ export default function PostScreen({ id }: { id: string }) {
     setTopic(data.topic);
     setTitle(data.post.title);
     setContent(data.post.content);
+    setImages(data.post.imageUrls?.length ? data.post.imageUrls : data.post.imageUrl ? [data.post.imageUrl] : []);
     setError("");
   }
 
@@ -75,6 +82,7 @@ export default function PostScreen({ id }: { id: string }) {
         setTopic(data.topic);
         setTitle(data.post.title);
         setContent(data.post.content);
+        setImages(data.post.imageUrls?.length ? data.post.imageUrls : data.post.imageUrl ? [data.post.imageUrl] : []);
         setError("");
       })
       .catch(() => {
@@ -117,7 +125,7 @@ export default function PostScreen({ id }: { id: string }) {
       method: "PATCH",
       credentials: "include",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ title, content }),
+      body: JSON.stringify({ title, content, imageUrls: images }),
     });
     if (!res.ok) {
       const data = await res.json().catch(() => ({}));
@@ -145,7 +153,7 @@ export default function PostScreen({ id }: { id: string }) {
     else setError(data.error || "comment failed");
   }
 
-  async function report(targetType: string, targetId: string) {
+  async function report(targetType: string, targetId: string, reason: string) {
     const res = await fetch("/api/community/reports", {
       method: "POST",
       credentials: "include",
@@ -153,7 +161,13 @@ export default function PostScreen({ id }: { id: string }) {
       body: JSON.stringify({ targetType, targetId, reason }),
     });
     const data = await res.json().catch(() => ({}));
-    setError(res.ok ? "" : data.error || "report failed");
+    if (res.ok) {
+      setError("");
+      setNotice(menu.reported);
+    } else {
+      setNotice("");
+      setError(data.error || "report failed");
+    }
   }
 
   if (!post) {
@@ -164,56 +178,63 @@ export default function PostScreen({ id }: { id: string }) {
   const repliesOf = (parentId: string) => post.comments.filter((comment) => comment.parentId === parentId);
   const canWrite = (role === "artist" || role === "curator") && topic?.status !== "ARCHIVED" && topic?.status !== "DRAFT";
   const mine = userId === post.authorId;
+  const editable = mine && topic?.status !== "ARCHIVED";
+  const photos = post.imageUrls?.length ? post.imageUrls : post.imageUrl ? [post.imageUrl] : [];
+
+  function commentMenu(comment: Comment) {
+    const own = userId === comment.authorId;
+    return (
+      <ContentMenu
+        lang={lang}
+        signedIn={Boolean(userId)}
+        mine={own}
+        onEdit={own ? () => setDrafts((current) => ({ ...current, [comment.id]: current[comment.id] ?? comment.content })) : undefined}
+        onDelete={own ? () => changeComment(comment.id, "", "DELETE") : undefined}
+        onReport={own ? undefined : (reason) => report("comment", comment.id, reason)}
+      />
+    );
+  }
 
   return (
     <CommunityChrome lang={lang} active="discussions">
       {topic && <Link href={`/community/topics/${topic.slug}`} style={{ fontFamily: F, color: colors.textMuted }}>{topic.title}</Link>}
-      <p style={{ fontFamily: F, fontSize: 12, color: colors.textMuted }}>
-        {post.pinned ? `${copy.pinned} · ` : ""}{post.authorName} · {timeAgo(new Date(post.createdAt).toISOString(), lang)} · {postKindLabel(post.kind || "DISCUSSION", lang)}
-      </p>
+      <div style={{ display: "flex", alignItems: "flex-start", gap: 12 }}>
+        <p style={{ fontFamily: F, fontSize: 12, color: colors.textMuted, margin: 0 }}>
+          {post.pinned ? `${copy.pinned} · ` : ""}{post.authorName} · {timeAgo(new Date(post.createdAt).toISOString(), lang)} · {postKindLabel(post.kind || "DISCUSSION", lang)}
+        </p>
+        <ContentMenu
+          lang={lang}
+          signedIn={Boolean(userId)}
+          mine={mine}
+          onEdit={editable ? () => setEditing((value) => !value) : undefined}
+          onDelete={editable ? removePost : undefined}
+          onReport={mine ? undefined : (reason) => report("post", post.id, reason)}
+        />
+      </div>
       {editing ? (
         <form onSubmit={savePost} style={{ display: "grid", gap: 10 }}>
           <input value={title} onChange={(event) => setTitle(event.target.value)} style={fieldStyle} />
           <textarea value={content} onChange={(event) => setContent(event.target.value)} style={{ ...fieldStyle, minHeight: 140 }} />
+          <PostImagePicker images={images} onChange={setImages} lang={lang} />
           <button type="submit" style={buttonStyle}>{copy.save}</button>
         </form>
       ) : (
         <>
           <h2 style={{ fontFamily: S, fontSize: "clamp(40px, 6vw, 68px)", fontWeight: 400, lineHeight: 0.95, letterSpacing: "-0.03em" }}>{post.title}</h2>
-          {post.imageUrl && <img src={post.imageUrl} alt="" style={{ width: "100%", maxHeight: 480, objectFit: "contain", background: colors.bgSecondary }} />}
+          <PostImageGallery images={photos} />
           <p style={{ fontFamily: F, fontSize: 16, lineHeight: 1.7, whiteSpace: "pre-wrap" }}>{post.content}</p>
         </>
-      )}
-      {mine && topic?.status !== "ARCHIVED" && (
-        <div style={{ display: "flex", gap: 8 }}>
-          <button type="button" onClick={() => setEditing((value) => !value)} style={{ ...buttonStyle, background: "transparent", color: colors.textPrimary, border: `1px solid ${colors.border}` }}>{copy.edit}</button>
-          <button type="button" onClick={removePost} style={{ ...buttonStyle, background: "transparent", color: colors.textPrimary, border: `1px solid ${colors.border}` }}>{copy.remove}</button>
-        </div>
-      )}
-      {userId && (
-        <form onSubmit={(event) => { event.preventDefault(); report("post", post.id); }} style={{ display: "flex", gap: 8, marginTop: 12, flexWrap: "wrap" }}>
-          <select value={reason} onChange={(event) => setReason(event.target.value)} style={{ ...fieldStyle, width: "auto" }} aria-label={copy.report}>
-            <option value="spam">spam</option>
-            <option value="harassment">harassment</option>
-            <option value="copyright">copyright</option>
-            <option value="other">other</option>
-          </select>
-          <button type="submit" style={{ ...buttonStyle, background: "transparent", color: colors.textPrimary, border: `1px solid ${colors.border}` }}>{copy.report}</button>
-        </form>
       )}
 
       <section style={{ marginTop: 28 }}>
         <h3 style={{ fontFamily: S, fontSize: 28, fontWeight: 400 }}>{copy.comments}</h3>
         {roots.map((comment) => (
           <div key={comment.id} style={{ borderTop: `1px solid ${colors.border}`, paddingTop: 12, marginTop: 12 }}>
-            <div style={{ fontFamily: F, fontSize: 12, color: colors.textMuted }}>{comment.authorName} · {timeAgo(new Date(comment.createdAt).toISOString(), lang)}</div>
+            <div style={{ display: "flex", alignItems: "flex-start", gap: 8 }}>
+              <div style={{ fontFamily: F, fontSize: 12, color: colors.textMuted }}>{comment.authorName} · {timeAgo(new Date(comment.createdAt).toISOString(), lang)}</div>
+              {commentMenu(comment)}
+            </div>
             <p style={{ fontFamily: F, whiteSpace: "pre-wrap" }}>{comment.content}</p>
-            {userId === comment.authorId && (
-              <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                <button type="button" onClick={() => setDrafts((current) => ({ ...current, [comment.id]: current[comment.id] ?? comment.content }))} style={{ ...buttonStyle, background: "transparent", color: colors.textPrimary, border: `1px solid ${colors.border}` }}>{copy.edit}</button>
-                <button type="button" onClick={() => changeComment(comment.id, "", "DELETE")} style={{ ...buttonStyle, background: "transparent", color: colors.textPrimary, border: `1px solid ${colors.border}` }}>{copy.remove}</button>
-              </div>
-            )}
             {drafts[comment.id] != null && (
               <form onSubmit={(event) => { event.preventDefault(); changeComment(comment.id, drafts[comment.id], "PATCH").then(() => setDrafts((current) => { const next = { ...current }; delete next[comment.id]; return next; })); }} style={{ display: "grid", gap: 8 }}>
                 <textarea value={drafts[comment.id]} onChange={(event) => setDrafts((current) => ({ ...current, [comment.id]: event.target.value }))} style={{ ...fieldStyle, minHeight: 80 }} />
@@ -223,21 +244,17 @@ export default function PostScreen({ id }: { id: string }) {
             {canWrite && <button type="button" onClick={() => setReplyTo(comment.id)} style={{ ...buttonStyle, background: "transparent", color: colors.textPrimary, border: "none" }}>{copy.reply}</button>}
             {repliesOf(comment.id).map((reply) => (
               <div key={reply.id} style={{ marginLeft: 16, borderLeft: `2px solid ${colors.border}`, paddingLeft: 12 }}>
-                <div style={{ fontFamily: F, fontSize: 12, color: colors.textMuted }}>{reply.authorName} · {timeAgo(new Date(reply.createdAt).toISOString(), lang)}</div>
+                <div style={{ display: "flex", alignItems: "flex-start", gap: 8 }}>
+                  <div style={{ fontFamily: F, fontSize: 12, color: colors.textMuted }}>{reply.authorName} · {timeAgo(new Date(reply.createdAt).toISOString(), lang)}</div>
+                  {commentMenu(reply)}
+                </div>
                 <p style={{ fontFamily: F, whiteSpace: "pre-wrap" }}>{reply.content}</p>
-                {userId === reply.authorId && (
-                  <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                    <button type="button" onClick={() => setDrafts((current) => ({ ...current, [reply.id]: current[reply.id] ?? reply.content }))} style={{ ...buttonStyle, background: "transparent", color: colors.textPrimary, border: `1px solid ${colors.border}` }}>{copy.edit}</button>
-                    <button type="button" onClick={() => changeComment(reply.id, "", "DELETE")} style={{ ...buttonStyle, background: "transparent", color: colors.textPrimary, border: `1px solid ${colors.border}` }}>{copy.remove}</button>
-                  </div>
-                )}
                 {drafts[reply.id] != null && (
                   <form onSubmit={(event) => { event.preventDefault(); changeComment(reply.id, drafts[reply.id], "PATCH").then(() => setDrafts((current) => { const next = { ...current }; delete next[reply.id]; return next; })); }} style={{ display: "grid", gap: 8 }}>
                     <textarea value={drafts[reply.id]} onChange={(event) => setDrafts((current) => ({ ...current, [reply.id]: event.target.value }))} style={{ ...fieldStyle, minHeight: 80 }} />
                     <button type="submit" style={buttonStyle}>{copy.save}</button>
                   </form>
                 )}
-                {userId && <button type="button" onClick={() => report("comment", reply.id)} style={{ ...buttonStyle, background: "transparent", color: colors.textMuted, border: "none" }}>{copy.report}</button>}
               </div>
             ))}
           </div>
@@ -254,6 +271,7 @@ export default function PostScreen({ id }: { id: string }) {
           </p>
         )}
       </section>
+      {notice && <p style={{ fontFamily: F, color: colors.success }}>{notice}</p>}
       {error && <p style={{ fontFamily: F, color: colors.error }}>{error}</p>}
     </CommunityChrome>
   );

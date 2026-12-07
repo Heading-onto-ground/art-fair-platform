@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { releasedImageUrl } from "@/lib/artworkStorage";
 import { slugifyTopic, canReadSubmission, communityAuthorIdentity, communityAuthorRole, communityWriteLimit, sanitizeCommunityText } from "@/lib/community/policy";
+import { requestedCommunityImages, storeCommunityPostImages } from "@/lib/community/postImages";
 import type { CommunityViewer } from "@/lib/community/policy";
 import { CommunityError } from "@/lib/community/service";
 import {
@@ -333,6 +334,11 @@ export async function createBoardPost(viewer: CommunityViewer, boardId: string, 
   const title = sanitizeCommunityText(input.title, 160);
   const content = sanitizeCommunityText(input.content, 8000);
   if (!title || !content) throw new CommunityError(400, "title and content are required");
+  const requestedImages = requestedCommunityImages(input);
+  const storedImages = requestedImages
+    ? await storeCommunityPostImages(actor, requestedImages)
+    : { ok: true as const, urls: [] as string[] };
+  if (!storedImages.ok) throw new CommunityError(400, storedImages.error);
   const named = viewer.userId ? await boardAuthorName(viewer.userId, viewer.role) : null;
   const identity = communityAuthorIdentity(viewer, named);
   if (!identity) throw new CommunityError(401, "unauthorized");
@@ -347,6 +353,8 @@ export async function createBoardPost(viewer: CommunityViewer, boardId: string, 
       kind: board.boardType === "ANNOUNCEMENT" ? "ANNOUNCEMENT" : "DISCUSSION",
       title,
       content,
+      imageUrl: storedImages.urls[0] ?? null,
+      imageUrls: storedImages.urls,
     },
   });
 }

@@ -21,10 +21,6 @@
       "schedule": "30 5 * * *"
     },
     {
-      "path": "/api/cron/community-autopost",
-      "schedule": "0 11 * * *"
-    },
-    {
       "path": "/api/cron/onboarding-emails",
       "schedule": "0 9 * * *"
     },

@@ -8,6 +8,7 @@ import ArtistBottomNav from "@/app/components/ArtistBottomNav";
 import { useLanguage } from "@/lib/useLanguage";
 import { colors, F, S } from "@/lib/design";
 import { buttonStyle, fieldStyle, timeAgo } from "@/app/components/community/CommunityChrome";
+import PostImagePicker from "@/app/components/community/PostImagePicker";
 
 type Board = {
   id: string;
@@ -37,6 +38,7 @@ export default function BoardShell() {
   const [detail, setDetail] = useState<Detail | null>(null);
   const [title, setTitle] = useState("");
   const [content, setContent] = useState("");
+  const [images, setImages] = useState<string[]>([]);
   const [message, setMessage] = useState("");
   const ko = lang === "ko";
 
@@ -87,7 +89,7 @@ export default function BoardShell() {
       method: "POST",
       credentials: "include",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ title, content }),
+      body: JSON.stringify({ title, content, imageUrls: images }),
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
@@ -96,6 +98,7 @@ export default function BoardShell() {
     }
     setTitle("");
     setContent("");
+    setImages([]);
     const next = await fetch(`/api/community/boards/${selectedId}`, { credentials: "include" }).then((item) => item.json());
     if (next.board) setDetail(next as Detail);
   }
@@ -219,8 +222,9 @@ export default function BoardShell() {
                 )}
                 {detail.board.canWrite && detail.board.boardType !== "GROUP" && detail.board.boardType !== "ARTWORK" && (
                   <form id="write" onSubmit={publish} style={{ marginTop: 28, display: "grid", gap: 10 }}>
-                    <input value={title} onChange={(event) => setTitle(event.target.value)} placeholder={ko ? "제목" : "Title"} style={fieldStyle} />
-                    <textarea value={content} onChange={(event) => setContent(event.target.value)} placeholder={ko ? "내용" : "Post"} rows={5} style={fieldStyle} />
+                    <input value={title} onChange={(event) => setTitle(event.target.value)} placeholder={ko ? "제목을 입력하세요." : "Title"} style={fieldStyle} />
+                    <textarea value={content} onChange={(event) => setContent(event.target.value)} placeholder={ko ? "내용을 입력하세요." : "Post"} rows={5} style={fieldStyle} />
+                    <PostImagePicker images={images} onChange={setImages} lang={lang} />
                     <button type="submit" style={{ ...buttonStyle, justifySelf: "start" }}>{ko ? "글쓰기" : "Write"}</button>
                   </form>
                 )}

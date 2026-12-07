@@ -152,6 +152,88 @@ export function communityText(lang: string): CommunityCopy {
   return lang === "ko" ? ko : en;
 }
 
+const REPORT_MENU: Record<string, {
+  more: string;
+  edit: string;
+  remove: string;
+  report: string;
+  send: string;
+  cancel: string;
+  reported: string;
+  reasons: Record<"spam" | "harassment" | "copyright" | "other", string>;
+}> = {
+  ko: {
+    more: "더보기",
+    edit: "수정",
+    remove: "삭제",
+    report: "신고하기",
+    send: "신고",
+    cancel: "취소",
+    reported: "신고가 접수되었습니다.",
+    reasons: { spam: "스팸 및 광고", harassment: "괴롭힘 및 욕설", copyright: "저작권 침해", other: "기타" },
+  },
+  en: {
+    more: "More",
+    edit: "Edit",
+    remove: "Delete",
+    report: "Report",
+    send: "Report",
+    cancel: "Cancel",
+    reported: "Report received.",
+    reasons: { spam: "Spam and advertising", harassment: "Harassment", copyright: "Copyright", other: "Other" },
+  },
+  ja: {
+    more: "その他",
+    edit: "編集",
+    remove: "削除",
+    report: "報告",
+    send: "報告する",
+    cancel: "キャンセル",
+    reported: "報告を受け付けました。",
+    reasons: { spam: "スパム・広告", harassment: "嫌がらせ", copyright: "著作権侵害", other: "その他" },
+  },
+  "zh-Hans": {
+    more: "更多",
+    edit: "编辑",
+    remove: "删除",
+    report: "举报",
+    send: "提交举报",
+    cancel: "取消",
+    reported: "举报已提交。",
+    reasons: { spam: "垃圾信息与广告", harassment: "骚扰与辱骂", copyright: "版权侵害", other: "其他" },
+  },
+  "zh-Hant": {
+    more: "更多",
+    edit: "編輯",
+    remove: "刪除",
+    report: "檢舉",
+    send: "送出檢舉",
+    cancel: "取消",
+    reported: "檢舉已送出。",
+    reasons: { spam: "垃圾訊息與廣告", harassment: "騷擾與辱罵", copyright: "版權侵害", other: "其他" },
+  },
+  fr: {
+    more: "Plus",
+    edit: "Modifier",
+    remove: "Supprimer",
+    report: "Signaler",
+    send: "Envoyer",
+    cancel: "Annuler",
+    reported: "Signalement reçu.",
+    reasons: { spam: "Spam et publicité", harassment: "Harcèlement", copyright: "Droit d'auteur", other: "Autre" },
+  },
+};
+
+export function reportMenuCopy(lang: string) {
+  return REPORT_MENU[lang] ?? REPORT_MENU.en;
+}
+
+export function reportReasonLabel(reason: string, lang: string): string {
+  const menu = reportMenuCopy(lang);
+  if (reason in menu.reasons) return menu.reasons[reason as "spam" | "harassment" | "copyright" | "other"];
+  return reason;
+}
+
 export function topicStatusLabel(status: string, lang: string): string {
   const koLabels: Record<string, string> = {
     DRAFT: "초안",
