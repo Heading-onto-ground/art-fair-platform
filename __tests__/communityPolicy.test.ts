@@ -53,6 +53,7 @@ describe("community topic policy", () => {
     expect(communityAuthorRole("curator")).toBe("curator");
     expect(communityAuthorIdentity({ userId: "c1", role: "curator" }, "Curator Kim")?.authorName).toBe("Curator Kim");
     expect(discussBlock(openTopic, { userId: "g1", role: "gallery" })).toBe("artists only");
+    expect(canReadTopic(openTopic, outsider)).toBe(true);
     expect(discussBlock(openTopic, outsider)).toBe("unauthorized");
     expect(discussBlock({ status: "ARCHIVED", visibility: "PUBLIC" }, artist)).toBe("archived");
     expect(discussBlock({ status: "ARCHIVED", visibility: "ARTISTS" }, admin)).toBe("archived");

@@ -38,7 +38,7 @@ type Report = {
 type Metrics = Record<string, number | null>;
 
 const STATUSES = ["DRAFT", "OPEN", "DISCUSSION", "CREATION", "SUBMISSION", "ARCHIVED"];
-const VISIBILITIES = ["ARTISTS", "MEMBERS", "PUBLIC"];
+const VISIBILITIES = ["PUBLIC", "MEMBERS", "ARTISTS"];
 
 const empty = {
   title: "",
@@ -46,7 +46,7 @@ const empty = {
   description: "",
   question: "",
   status: "DRAFT",
-  visibility: "ARTISTS",
+  visibility: "PUBLIC",
   startsAt: "",
   discussionEndsAt: "",
   submissionOpensAt: "",

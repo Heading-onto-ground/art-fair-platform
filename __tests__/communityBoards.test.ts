@@ -36,6 +36,10 @@ describe("community boards", () => {
     const publicTalk = boards.map((board) => board.id === "talk" ? { ...board, visibility: "PUBLIC" as const } : board);
     expect(boardWriteBlock("talk", publicTalk, { role: "curator", userId: "c" })).toBeNull();
     expect(boardWriteBlock("talk", publicTalk, { role: "gallery", userId: "g" })).toBe("artists only");
+    expect(boardReadable("talk", publicTalk, { userId: null, role: null })).toBe(true);
+    expect(boardWriteBlock("talk", publicTalk, { userId: null, role: null })).toBe("unauthorized");
+    expect(boardReadable("notice", boards, { userId: null, role: null })).toBe(true);
+    expect(boardReadable("secret", boards, { userId: null, role: null })).toBe(false);
   });
 
   it("rejects a cycle, a self parent, and a parent that cannot hold children", () => {
@@ -73,6 +77,7 @@ describe("community boards", () => {
     const page = readFileSync("app/community/page.tsx", "utf8");
     expect(store).not.toMatch(/르비에포크|부재|길바닥/);
     expect(store).toContain("자유게시판");
+    expect(store).toMatch(/name: "자유게시판"[\s\S]*?visibility: "PUBLIC"/);
     expect(screen).not.toMatch(/참여하기|참여 신청|참여 취소/);
     expect(page).toContain("BoardShell");
     expect(screen).toContain("board-menu-toggle");
