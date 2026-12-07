@@ -1,7 +1,8 @@
 import { releasedImageUrl, storeArtworkImage } from "@/lib/artworkStorage";
+import { COMMUNITY_IMAGE_LIMIT } from "@/lib/community/imageLimit";
 import { validateCommunityImage } from "@/lib/community/policy";
 
-export const COMMUNITY_IMAGE_LIMIT = 10;
+export { COMMUNITY_IMAGE_LIMIT };
 
 export function visiblePostImages(imageUrls: unknown, imageUrl: string | null | undefined): string[] {
   const list = Array.isArray(imageUrls) ? imageUrls : [];

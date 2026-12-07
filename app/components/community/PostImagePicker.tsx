@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { COMMUNITY_IMAGE_LIMIT } from "@/lib/community/postImages";
+import { COMMUNITY_IMAGE_LIMIT } from "@/lib/community/imageLimit";
 import { colors, F } from "@/lib/design";
 
 const MAX_EDGE = 1600;
