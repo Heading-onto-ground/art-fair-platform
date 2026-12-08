@@ -47,32 +47,14 @@
   box-shadow: none;
 }
 
-.ig-embed-card .instagram-media,
-.ig-embed-wait {
-  position: relative;
-  z-index: 1;
-  box-shadow: 16px 24px 36px rgba(48, 40, 30, 0.18);
-}
-
-.ig-embed-card .instagram-media {
-  width: 340px !important;
-  max-width: 340px !important;
-  min-width: 326px !important;
-  margin: 0 !important;
-}
-
-.ig-embed-wait {
-  display: flex;
-  align-items: flex-end;
-  box-sizing: border-box;
-  min-height: 420px;
-  padding: 16px;
+.ig-embed-frame {
+  display: block;
+  width: 340px;
+  max-width: 340px;
+  height: 960px;
   border: 0;
-  background: #f7f4ee;
-  color: #191919;
-  font-family: var(--font-inter), "Inter", "Malgun Gothic", sans-serif;
-  font-size: 15px;
-  text-decoration: none;
+  background: #fff;
+  box-shadow: 16px 24px 36px rgba(48, 40, 30, 0.18);
 }
 
 .ig-embed-caption {
@@ -92,7 +74,7 @@
   }
 
   .ig-embed-scale {
-    height: calc(860px * (100vw - 40px) / 1092);
+    height: calc(1040px * (100vw - 40px) / 1092);
     overflow: hidden;
   }
 

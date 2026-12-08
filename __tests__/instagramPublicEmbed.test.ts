@@ -31,9 +31,11 @@ describe("public Instagram embeds", () => {
     const view = readFileSync(resolve(root, "app/components/instagram/InstagramEmbedGrid.tsx"), "utf8");
     const source = readFileSync(resolve(root, "lib/instagram/publicEmbeds.ts"), "utf8");
     const home = readFileSync(resolve(root, "lib/home/loadArtworkHome.ts"), "utf8");
-    expect(view).toContain("https://www.instagram.com/embed.js");
-    expect(view).toContain("data-instgrm-permalink");
+    expect(view).toContain("https://www.instagram.com");
+    expect(view).toContain("embed/?cr=1&v=14&wp=");
+    expect(view).toContain("EMBED_FRAME_WIDTH = 340");
     expect(view).not.toContain("data-instgrm-captioned");
+    expect(view).not.toContain("embed.js");
     expect(view).not.toContain("cdninstagram");
     expect(view).not.toContain("mediaUrlCache");
     expect(source).not.toContain("cdninstagram");
