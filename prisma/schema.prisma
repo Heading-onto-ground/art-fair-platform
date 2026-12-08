@@ -413,6 +413,8 @@ model CommunityPost {
   content     String
   imageUrl    String?
   imageUrls   String[]           @default([])
+  boardNumber Int?
+  viewCount   Int                @default(0)
   pinned      Boolean            @default(false)
   hidden      Boolean            @default(false)
   createdAt   DateTime           @default(now())
@@ -420,6 +422,7 @@ model CommunityPost {
   comments    CommunityComment[]
   likes       CommunityLike[]
 
+  @@unique([boardId, boardNumber])
   @@index([category])
   @@index([authorId])
   @@index([topicId, createdAt])

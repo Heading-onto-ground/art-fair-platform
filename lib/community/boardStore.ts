@@ -1,6 +1,9 @@
+import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { BOARD_PAGE_SIZE, boardPageCount, boardSearchFilter, parseBoardListQuery } from "@/lib/community/boardList";
 import { communityAuthorIdentity, communityAuthorRole, communityWriteLimit, sanitizeCommunityText } from "@/lib/community/policy";
-import { requestedCommunityImages, storeCommunityPostImages } from "@/lib/community/postImages";
+import { requestedCommunityImages, storeCommunityPostImages, visiblePostImages } from "@/lib/community/postImages";
+import { createNumberedCommunityPost } from "@/lib/community/postNumber";
 import type { CommunityViewer } from "@/lib/community/policy";
 import { CommunityError } from "@/lib/community/service";
 import {
@@ -120,23 +123,35 @@ export async function listBoardTree(viewer: CommunityViewer) {
     }));
 }
 
-export async function readBoard(id: string, viewer: CommunityViewer) {
+export async function readBoard(id: string, viewer: CommunityViewer, query: { page?: string | null; q?: string | null; field?: string | null } = {}) {
   const rows = await allRows();
   const nodes = rows.map(asNode);
   const row = rows.find((item) => item.id === id);
   if (!row || !boardReadable(id, nodes, viewer)) return null;
+  const listQuery = parseBoardListQuery(query);
+  const search = boardSearchFilter(listQuery.field, listQuery.q);
+  const where: Prisma.CommunityPostWhereInput = {
+    AND: [
+      {
+        OR: [
+          { boardId: row.id },
+          ...(row.topicId ? [{ topicId: row.topicId }] : []),
+        ],
+      },
+      ...(viewer.isAdmin ? [] : [{ hidden: false }]),
+      ...(search ? [search] : []),
+    ],
+  };
+  const total = row.boardType === "GROUP" ? 0 : await prisma.communityPost.count({ where });
+  const totalPages = boardPageCount(total);
+  const page = Math.min(listQuery.page, totalPages);
   const posts = row.boardType === "GROUP"
     ? []
     : await prisma.communityPost.findMany({
-        where: {
-          OR: [
-            { boardId: row.id },
-            ...(row.topicId ? [{ topicId: row.topicId }] : []),
-          ],
-          ...(viewer.isAdmin ? {} : { hidden: false }),
-        },
-        orderBy: [{ pinned: "desc" }, { createdAt: "desc" }],
-        take: 80,
+        where,
+        orderBy: [{ createdAt: "desc" }, { boardNumber: "desc" }],
+        skip: (page - 1) * BOARD_PAGE_SIZE,
+        take: BOARD_PAGE_SIZE,
         include: { _count: { select: { comments: { where: { hidden: false } } } } },
       });
   const topicAccess = row.topicId
@@ -158,13 +173,32 @@ export async function readBoard(id: string, viewer: CommunityViewer) {
       topicSlug: row.topic?.slug ?? null,
       canWrite: boardWriteBlock(id, nodes, viewer) == null && topicAccess?.status !== "ARCHIVED" && topicAccess?.status !== "DRAFT",
     },
-    posts: posts.map((post: { id: string; title: string; authorName: string; createdAt: Date; _count: { comments: number } }) => ({
+    posts: posts.map((post: {
+      id: string;
+      boardNumber: number | null;
+      title: string;
+      authorName: string;
+      createdAt: Date;
+      viewCount: number;
+      imageUrls: string[];
+      imageUrl: string | null;
+      _count: { comments: number };
+    }) => ({
       id: post.id,
+      boardNumber: post.boardNumber,
       title: post.title,
       authorName: post.authorName,
       createdAt: post.createdAt.toISOString(),
       commentCount: post._count.comments,
+      viewCount: post.viewCount,
+      hasImage: visiblePostImages(post.imageUrls, post.imageUrl).length > 0,
     })),
+    page,
+    pageSize: BOARD_PAGE_SIZE,
+    total,
+    totalPages,
+    q: listQuery.q,
+    field: listQuery.field,
     works: [],
   };
 }
@@ -295,20 +329,17 @@ export async function createBoardPost(viewer: CommunityViewer, boardId: string, 
   const named = viewer.userId ? await boardAuthorName(viewer.userId, viewer.role) : null;
   const identity = communityAuthorIdentity(viewer, named);
   if (!identity) throw new CommunityError(401, "unauthorized");
-  return prisma.communityPost.create({
-    data: {
-      boardId,
-      topicId: board.topicId,
-      authorId: identity.authorId,
-      authorName: identity.authorName,
-      authorRole: communityAuthorRole(viewer.role),
-      category: "general",
-      kind: board.boardType === "ANNOUNCEMENT" ? "ANNOUNCEMENT" : "DISCUSSION",
-      title,
-      content,
-      imageUrl: storedImages.urls[0] ?? null,
-      imageUrls: storedImages.urls,
-    },
+  return createNumberedCommunityPost(boardId, {
+    topicId: board.topicId,
+    authorId: identity.authorId,
+    authorName: identity.authorName,
+    authorRole: communityAuthorRole(viewer.role),
+    category: "general",
+    kind: board.boardType === "ANNOUNCEMENT" ? "ANNOUNCEMENT" : "DISCUSSION",
+    title,
+    content,
+    imageUrl: storedImages.urls[0] ?? null,
+    imageUrls: storedImages.urls,
   });
 }
 

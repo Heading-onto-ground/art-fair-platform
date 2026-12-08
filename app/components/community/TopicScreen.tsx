@@ -5,8 +5,7 @@ import Link from "next/link";
 import { useLanguage } from "@/lib/useLanguage";
 import { communityText, extraTopicText, formatTopicPeriod } from "@/lib/community/copy";
 import { colors, F, S } from "@/lib/design";
-import { buttonStyle, CommunityChrome, fieldStyle, timeAgo } from "@/app/components/community/CommunityChrome";
-import PostImagePicker from "@/app/components/community/PostImagePicker";
+import { CommunityChrome, timeAgo } from "@/app/components/community/CommunityChrome";
 
 type Post = {
   id: string;
@@ -40,24 +39,6 @@ export default function TopicScreen({ slug }: { slug: string }) {
   const [posts, setPosts] = useState<Post[]>([]);
   const [role, setRole] = useState<string | null>(null);
   const [error, setError] = useState("");
-  const [notice, setNotice] = useState("");
-  const [title, setTitle] = useState("");
-  const [content, setContent] = useState("");
-  const [images, setImages] = useState<string[]>([]);
-  const [busy, setBusy] = useState(false);
-
-  async function load() {
-    const res = await fetch(`/api/community/topics/${slug}`, { credentials: "include" });
-    const data = await res.json();
-    if (!res.ok) {
-      setError(data.error || "not found");
-      setTopic(null);
-      return;
-    }
-    setTopic(data.topic);
-    setPosts(data.posts || []);
-    setError("");
-  }
 
   useEffect(() => {
     let cancelled = false;
@@ -90,29 +71,6 @@ export default function TopicScreen({ slug }: { slug: string }) {
     };
   }, [slug]);
 
-  async function publishPost(event: React.FormEvent) {
-    event.preventDefault();
-    setBusy(true);
-    setNotice("");
-    const res = await fetch(`/api/community/topics/${slug}/posts`, {
-      method: "POST",
-      credentials: "include",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ title, content, kind: "DISCUSSION", imageUrls: images }),
-    });
-    const data = await res.json().catch(() => ({}));
-    setBusy(false);
-    if (!res.ok) {
-      setError(data.error || "post failed");
-      return;
-    }
-    setTitle("");
-    setContent("");
-    setImages([]);
-    setNotice(copy.save);
-    await load();
-  }
-
   if (!topic && error) {
     return <CommunityChrome lang={lang} active="topics"><p style={{ fontFamily: F }}>{error}</p></CommunityChrome>;
   }
@@ -124,7 +82,7 @@ export default function TopicScreen({ slug }: { slug: string }) {
   const body = extraTopicText(topic.title, topic.description, topic.question);
 
   return (
-    <CommunityChrome lang={lang} active="topics" writeHref="#write">
+    <CommunityChrome lang={lang} active="topics" writeHref="/community/write?board=topic">
       <article>
         {topic.coverImage && <img src={topic.coverImage} alt="" style={{ width: "100%", maxHeight: 360, objectFit: "cover" }} />}
         <p style={{ fontFamily: F, fontSize: 12, letterSpacing: "0.14em", textTransform: "uppercase", color: colors.accent }}>{copy.currentTopic}</p>
@@ -145,7 +103,7 @@ export default function TopicScreen({ slug }: { slug: string }) {
       <section style={{ marginTop: 36 }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
           <h3 style={{ fontFamily: S, fontSize: 32, fontWeight: 400 }}>{copy.postsHeading}</h3>
-          {writable && <a href="#write" style={{ fontFamily: F, color: colors.textPrimary }}>{copy.write}</a>}
+          {writable && <Link href="/community/write?board=topic" style={{ fontFamily: F, color: colors.textPrimary }}>{copy.write}</Link>}
         </div>
         {posts.length === 0 && <p style={{ fontFamily: F, color: colors.textMuted }}>{copy.emptyPosts}</p>}
         <div style={{ display: "grid", gap: 14 }}>
@@ -162,17 +120,7 @@ export default function TopicScreen({ slug }: { slug: string }) {
         </div>
       </section>
 
-      {writable && (
-        <form id="write" onSubmit={publishPost} style={{ marginTop: 28, display: "grid", gap: 10 }}>
-          <h3 style={{ fontFamily: S, fontSize: 28, fontWeight: 400, marginBottom: 0 }}>{copy.write}</h3>
-          <input value={title} onChange={(event) => setTitle(event.target.value)} placeholder={copy.write} style={fieldStyle} required />
-          <textarea value={content} onChange={(event) => setContent(event.target.value)} placeholder={copy.statement} style={{ ...fieldStyle, minHeight: 120 }} required />
-          <PostImagePicker images={images} onChange={setImages} lang={lang} />
-          <button type="submit" disabled={busy} style={buttonStyle}>{copy.write}</button>
-        </form>
-      )}
       {error && <p style={{ fontFamily: F, color: colors.error }}>{error}</p>}
-      {notice && <p style={{ fontFamily: F, color: colors.success }}>{notice}</p>}
     </CommunityChrome>
   );
 }

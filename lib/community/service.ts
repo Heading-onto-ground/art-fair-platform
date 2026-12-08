@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { createNotification } from "@/app/data/notifications";
 import { releasedImageUrl } from "@/lib/artworkStorage";
 import { requestedCommunityImages, storeCommunityPostImages, visiblePostImages } from "@/lib/community/postImages";
+import { createNumberedCommunityPost } from "@/lib/community/postNumber";
 import {
   activityFromIds,
   artistPostKind,
@@ -438,21 +439,36 @@ export async function createTopicPost(slug: string, viewer: CommunityViewer, bod
   const imageUrls = storedImages.urls;
   const imageUrl = imageUrls[0] ?? null;
   const pinned = adminOnly && kind === "ANNOUNCEMENT" && body.pinned === true;
-  const post = await prisma.communityPost.create({
-    data: {
-      topicId: topic.id,
-      authorId: actorId,
-      authorName: identity.authorName,
-      authorRole: communityAuthorRole(viewer.role),
-      category: "general",
-      kind,
-      title,
-      content,
-      imageUrl,
-      imageUrls,
-      pinned,
-    },
-  });
+  const linkedBoard = await prisma.communityBoard.findFirst({ where: { topicId: topic.id }, select: { id: true } });
+  const post = linkedBoard
+    ? await createNumberedCommunityPost(linkedBoard.id, {
+        topicId: topic.id,
+        authorId: actorId,
+        authorName: identity.authorName,
+        authorRole: communityAuthorRole(viewer.role),
+        category: "general",
+        kind,
+        title,
+        content,
+        imageUrl,
+        imageUrls,
+        pinned,
+      })
+    : await prisma.communityPost.create({
+        data: {
+          topicId: topic.id,
+          authorId: actorId,
+          authorName: identity.authorName,
+          authorRole: communityAuthorRole(viewer.role),
+          category: "general",
+          kind,
+          title,
+          content,
+          imageUrl,
+          imageUrls,
+          pinned,
+        },
+      });
   if (pinned) await notifyTopicAnnouncement(topic.id, topic.slug, title, post.id, actorId);
   return post;
 }
@@ -506,6 +522,21 @@ export async function updateOwnPost(postId: string, viewer: CommunityViewer, bod
   }
   const imageUrl = imageUrls[0] ?? null;
   return prisma.communityPost.update({ where: { id: postId }, data: { title, content, imageUrl, imageUrls } });
+}
+
+export async function recordCommunityPostView(postId: string, viewer: CommunityViewer) {
+  const post = await prisma.communityPost.findUnique({ where: { id: postId }, include: { topic: true } });
+  if (!post || (post.hidden && !viewer.isAdmin)) return null;
+  if (!canReadPost(post, post.topic ? topicAccess(post.topic) : null, viewer)) return null;
+  const { boardAllows, topicBoardAllows } = await import("@/lib/community/boardStore");
+  if (!(await boardAllows(post.boardId, viewer))) return null;
+  if (post.topicId && !(await topicBoardAllows(post.topicId, viewer))) return null;
+  const updated = await prisma.communityPost.update({
+    where: { id: postId },
+    data: { viewCount: { increment: 1 } },
+    select: { viewCount: true },
+  });
+  return updated.viewCount;
 }
 
 export async function deleteOwnPost(postId: string, viewer: CommunityViewer) {

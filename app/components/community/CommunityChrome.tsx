@@ -8,7 +8,7 @@ import { colors, F, S } from "@/lib/design";
 export function CommunityChrome({
   lang,
   active,
-  writeHref = "/community?board=topic#write",
+  writeHref = "/community/write?board=topic",
   children,
 }: {
   lang: string;

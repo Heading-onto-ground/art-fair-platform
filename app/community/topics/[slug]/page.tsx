@@ -1,5 +1,4 @@
-import { notFound } from "next/navigation";
-import TopicScreen from "@/app/components/community/TopicScreen";
+import { notFound, redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { canReadTopic, type TopicAccess } from "@/lib/community/policy";
 import { currentCommunityViewer } from "@/lib/community/viewer";
@@ -21,5 +20,5 @@ export default async function CommunityTopicPage({ params }: { params: { slug: s
     submissionDeadline: topic.submissionDeadline,
   };
   if (!canReadTopic(access, currentCommunityViewer())) notFound();
-  return <TopicScreen slug={params.slug} />;
+  redirect("/community?board=topic");
 }

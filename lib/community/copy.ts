@@ -49,6 +49,24 @@ export type CommunityCopy = {
   emptyPosts: string;
   emptyWorks: string;
   adminTopics: string;
+  numberColumn: string;
+  titleColumn: string;
+  authorColumn: string;
+  dateColumn: string;
+  viewsColumn: string;
+  searchAll: string;
+  searchTitle: string;
+  searchContent: string;
+  searchAuthor: string;
+  searchPlaceholder: string;
+  searchEmpty: string;
+  register: string;
+  topicBoard: string;
+  newMark: string;
+  photoMark: string;
+  commentCountLabel: string;
+  prevPage: string;
+  nextPage: string;
 };
 
 const en: CommunityCopy = {
@@ -102,6 +120,24 @@ const en: CommunityCopy = {
   adminTopics: "Topic management",
   postsHeading: "Posts",
   communityLead: "A place for artists to share thoughts and work.",
+  numberColumn: "No.",
+  titleColumn: "Title",
+  authorColumn: "Author",
+  dateColumn: "Date",
+  viewsColumn: "Views",
+  searchAll: "Title + text",
+  searchTitle: "Title",
+  searchContent: "Text",
+  searchAuthor: "Author",
+  searchPlaceholder: "Search",
+  searchEmpty: "No results.",
+  register: "Post",
+  topicBoard: "Topic board",
+  newMark: "NEW",
+  photoMark: "Photo",
+  commentCountLabel: "comments",
+  prevPage: "Previous",
+  nextPage: "Next",
 };
 
 const ko: CommunityCopy = {
@@ -155,6 +191,24 @@ const ko: CommunityCopy = {
   adminTopics: "주제 관리",
   postsHeading: "게시글",
   communityLead: "생각을 나누고, 작업을 공유하는 예술가들의 공간.",
+  numberColumn: "번호",
+  titleColumn: "제목",
+  authorColumn: "작성자",
+  dateColumn: "작성일",
+  viewsColumn: "조회",
+  searchAll: "제목 + 내용",
+  searchTitle: "제목",
+  searchContent: "내용",
+  searchAuthor: "작성자",
+  searchPlaceholder: "검색어를 입력하세요.",
+  searchEmpty: "검색 결과가 없습니다.",
+  register: "등록",
+  topicBoard: "주제 게시판",
+  newMark: "NEW",
+  photoMark: "사진",
+  commentCountLabel: "댓글",
+  prevPage: "이전",
+  nextPage: "다음",
 };
 
 export function communityText(lang: string): CommunityCopy {

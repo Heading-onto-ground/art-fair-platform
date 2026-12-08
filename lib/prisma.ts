@@ -1,4 +1,5 @@
 import type { PrismaClient as PrismaClientType } from "@prisma/client";
+import { COMMUNITY_BOARD_LIST_SQL } from "./community/boardColumns";
 import { assertPreviewDatabase } from "./previewDatabase";
 
 assertPreviewDatabase();
@@ -51,15 +52,24 @@ if (!globalForPrisma.pool) {
   const ensurePostImages = (): Promise<void> => {
     if (!imagesReady) {
       imagesReady = connect().then(async (client: { query: (sql: string) => Promise<unknown>; release: () => void }) => {
+        const statements = [
+          `ALTER TABLE "CommunityPost" ADD COLUMN IF NOT EXISTS "imageUrls" TEXT[] NOT NULL DEFAULT ARRAY[]::TEXT[]`,
+          `UPDATE "CommunityPost" SET "imageUrls" = ARRAY["imageUrl"] WHERE "imageUrl" IS NOT NULL AND btrim("imageUrl") <> '' AND cardinality("imageUrls") = 0`,
+          ...COMMUNITY_BOARD_LIST_SQL,
+        ];
         try {
-          await client.query(`ALTER TABLE "CommunityPost" ADD COLUMN IF NOT EXISTS "imageUrls" TEXT[] NOT NULL DEFAULT ARRAY[]::TEXT[]`);
-          await client.query(`UPDATE "CommunityPost" SET "imageUrls" = ARRAY["imageUrl"] WHERE "imageUrl" IS NOT NULL AND btrim("imageUrl") <> '' AND cardinality("imageUrls") = 0`);
-        } catch (error: unknown) {
-          console.error("community post image column", error instanceof Error ? error.message : "unavailable");
+          for (const statement of statements) {
+            try {
+              await client.query(statement);
+            } catch (error: unknown) {
+              console.error("community post column", error instanceof Error ? error.message : "unavailable");
+            }
+          }
         } finally {
           client.release();
         }
       }).catch((error: unknown) => {
+        imagesReady = null;
         console.error("community post image column", error instanceof Error ? error.message : "unavailable");
       });
     }
