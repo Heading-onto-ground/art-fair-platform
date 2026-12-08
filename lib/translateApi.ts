@@ -19,6 +19,31 @@ export const LANGUAGE_NAMES: Record<SupportedLang, string> = {
 /**
  * 텍스트 번역 (Google Translate 무료 API)
  */
+const translationMemory = new Map<string, { translated: string; detectedLang?: string }>();
+const TRANSLATION_CACHE_LIMIT = 400;
+
+export function translationCacheKey(text: string, targetLang: string, sourceLang: string) {
+  return `${sourceLang}\n${targetLang}\n${text}`;
+}
+
+export function cachedTranslation(text: string, targetLang: string, sourceLang: string) {
+  return translationMemory.get(translationCacheKey(text, targetLang, sourceLang));
+}
+
+export function rememberTranslation(
+  text: string,
+  targetLang: string,
+  sourceLang: string,
+  value: { translated: string; detectedLang?: string },
+) {
+  const key = translationCacheKey(text, targetLang, sourceLang);
+  if (!translationMemory.has(key) && translationMemory.size >= TRANSLATION_CACHE_LIMIT) {
+    const oldest = translationMemory.keys().next().value;
+    if (oldest) translationMemory.delete(oldest);
+  }
+  translationMemory.set(key, value);
+}
+
 export async function translateText(
   text: string,
   targetLang: SupportedLang,
@@ -27,6 +52,9 @@ export async function translateText(
   if (!text.trim()) {
     return { translated: text };
   }
+
+  const cached = cachedTranslation(text, targetLang, sourceLang);
+  if (cached) return cached;
 
   try {
     // Google Translate 무료 API
@@ -50,8 +78,9 @@ export async function translateText(
     }
 
     const detectedLang = data[2] || undefined;
-
-    return { translated: translated || text, detectedLang };
+    const result = { translated: translated || text, detectedLang };
+    rememberTranslation(text, targetLang, sourceLang, result);
+    return result;
   } catch (error) {
     console.error("Translation error:", error);
     return { translated: text }; // 실패 시 원문 반환

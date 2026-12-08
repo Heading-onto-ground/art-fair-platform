@@ -1,7 +1,5 @@
-import CommunityHome from "@/app/components/community/CommunityHome";
-
-export const dynamic = "force-dynamic";
+import { redirect } from "next/navigation";
 
 export default function CommunityTopicsPage() {
-  return <CommunityHome mode="topics" />;
+  redirect("/community?board=topic");
 }

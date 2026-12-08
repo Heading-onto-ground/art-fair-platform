@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { COMMUNITY_IMAGE_LIMIT } from "@/lib/community/imageLimit";
 import { colors, F } from "@/lib/design";
 
@@ -78,6 +78,17 @@ export default function PostImagePicker({
     if (files.length > room) setError(copy.tooMany);
     onChange(next);
   }
+
+  useEffect(() => {
+    function onPaste(event: ClipboardEvent) {
+      const files = Array.from(event.clipboardData?.files || []).filter((file) => file.type.startsWith("image/"));
+      if (files.length === 0) return;
+      event.preventDefault();
+      void addFiles(files);
+    }
+    window.addEventListener("paste", onPaste);
+    return () => window.removeEventListener("paste", onPaste);
+  }, [images]);
 
   function move(index: number, direction: -1 | 1) {
     const target = index + direction;

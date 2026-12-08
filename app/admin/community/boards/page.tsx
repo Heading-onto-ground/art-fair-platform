@@ -116,7 +116,6 @@ export default function AdminBoardsPage() {
             <select value={form.boardType} onChange={(event) => setForm({ ...form, boardType: event.target.value, writePolicy: event.target.value === "ANNOUNCEMENT" ? "ADMIN" : form.writePolicy })} style={input}>
               <option value="GROUP">그룹 메뉴</option>
               <option value="DISCUSSION">일반 게시판</option>
-              <option value="ARTWORK">작품 게시판</option>
               <option value="ANNOUNCEMENT">공지 게시판</option>
             </select>
           </label>
@@ -149,7 +148,6 @@ export default function AdminBoardsPage() {
                 <button type="button" style={small} onClick={() => patch(board.id, { direction: "up" })}>위로</button>
                 <button type="button" style={small} onClick={() => patch(board.id, { direction: "down" })}>아래로</button>
                 <button type="button" style={small} onClick={() => patch(board.id, { status: board.status === "HIDDEN" ? "ACTIVE" : "HIDDEN" })}>{board.status === "HIDDEN" ? "다시 공개" : "숨기기"}</button>
-                <button type="button" style={small} onClick={() => patch(board.id, { status: board.status === "ARCHIVED" ? "ACTIVE" : "ARCHIVED" })}>{board.status === "ARCHIVED" ? "아카이브 해제" : "아카이브"}</button>
                 <button type="button" style={small} onClick={() => {
                   const name = window.prompt("게시판 이름", board.name);
                   if (name && name.trim()) patch(board.id, { name });
