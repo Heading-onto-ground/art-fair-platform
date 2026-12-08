@@ -203,6 +203,7 @@ export default function BoardShell() {
     { id: "topic", label: copy.topics },
     { id: "general", label: copy.generalBoard },
   ];
+  // eslint-disable-next-line react-hooks/refs -- cache is filled by effects and read to paint the current list
   const cachedDetail = selected ? listCache.current.get(listKey(selected.id, page, q, field)) ?? null : null;
   const sameBoard = Boolean(detail && selected && detail.board.id === selected.id);
   const exact = Boolean(cachedDetail) || Boolean(sameBoard && detail && detail.page === Number(page) && detail.q === q && detail.field === field);

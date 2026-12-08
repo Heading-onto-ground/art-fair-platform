@@ -95,29 +95,36 @@
 
 @media (max-width: 739px) {
   .gallery-hall {
-    padding: 0 0 12px;
-    background-image: none;
-    background-color: transparent;
+    --hall-width: 1100px;
+    --hall-height: 788px;
+    container-type: inline-size;
+    height: calc(100cqi * var(--hall-height) / var(--hall-width));
+    padding: 0;
+    overflow: hidden;
+    background-color: #f3efe8;
+    background-image: url("/gallery/desktop/gallery-desktop-white-cube.webp");
+    background-repeat: no-repeat;
+    background-position: center bottom;
+    background-size: 100% auto;
   }
 
   .ig-embed-grid {
-    gap: 16px 0;
+    box-sizing: border-box;
+    width: var(--hall-width);
+    height: var(--hall-height);
+    align-items: flex-start;
+    justify-content: center;
+    gap: 28px 36px;
+    padding: 48px 0 70px;
+    transform: scale(calc(100cqi / var(--hall-width)));
+    transform-origin: top left;
   }
 
   .ig-embed-card {
-    flex-basis: 100%;
-    width: 100%;
-    max-width: none;
-    padding: 28px 8% 18%;
-    background-color: #f3efe8;
-    background-image: var(--room);
-    background-repeat: no-repeat;
-    background-position: center bottom;
-    background-size: cover;
-  }
-
-  .ig-embed-card[data-room="2"] .ig-embed-caption,
-  .ig-embed-card[data-room="6"] .ig-embed-caption {
-    color: #f5f4f0;
+    flex-basis: 340px;
+    width: 340px;
+    max-width: 340px;
+    padding: 0;
+    background: none;
   }
 }
