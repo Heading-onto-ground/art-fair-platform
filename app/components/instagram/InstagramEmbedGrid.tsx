@@ -5,27 +5,21 @@ import type { PublicInstagramEmbed } from "@/lib/instagram/publicEmbeds";
 import { galleryRoomIndex, galleryRoomSrc, galleryRows } from "@/lib/gallery/rooms";
 import "./embed-grid.css";
 
-type EmbedWindow = Window & { instgrm?: { Embeds?: { process?: () => void } } };
-
-function processEmbeds() {
-  (window as EmbedWindow).instgrm?.Embeds?.process?.();
-}
-
-function ensureEmbedScript() {
-  const existing = document.querySelector("script[data-instagram-embed]");
-  if (existing) {
-    processEmbeds();
-    return;
-  }
-  const script = document.createElement("script");
-  script.src = "https://www.instagram.com/embed.js";
-  script.async = true;
-  script.dataset.instagramEmbed = "1";
-  script.onload = () => processEmbeds();
-  document.body.appendChild(script);
-}
-
 const EMBED_ROW_WIDTH = 1092;
+const EMBED_FRAME_WIDTH = 340;
+const EMBED_FRAME_HEIGHT = 960;
+
+function instagramEmbedSrc(permalink: string) {
+  const url = new URL(permalink);
+  const path = url.pathname.endsWith("/") ? url.pathname : `${url.pathname}/`;
+  return `https://www.instagram.com${path}embed/?cr=1&v=14&wp=${EMBED_FRAME_WIDTH}`;
+}
+
+function readEmbedHeight(data: unknown) {
+  if (!data || typeof data !== "object") return null;
+  const height = (data as { details?: { height?: unknown } }).details?.height;
+  return typeof height === "number" && height >= 200 ? Math.ceil(height) : null;
+}
 
 function FitRow({ children }: { children: React.ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -64,15 +58,14 @@ function EmbedCard({ post }: { post: PublicInstagramEmbed }) {
       data-room={galleryRoomIndex(post.id)}
       style={{ ["--room" as string]: `url("${galleryRoomSrc(post.id)}")` }}
     >
-      <blockquote
-        className="instagram-media"
-        data-instgrm-permalink={post.permalink}
-        data-instgrm-version="14"
-      >
-        <a href={post.permalink} target="_blank" rel="noreferrer">
-          {post.artistName}
-        </a>
-      </blockquote>
+      <iframe
+        className="ig-embed-frame"
+        src={instagramEmbedSrc(post.permalink)}
+        title={post.artistName}
+        width={EMBED_FRAME_WIDTH}
+        height={EMBED_FRAME_HEIGHT}
+        allowFullScreen
+      />
       <p className="ig-embed-caption">{post.artistName}</p>
     </article>
   );
@@ -80,11 +73,26 @@ function EmbedCard({ post }: { post: PublicInstagramEmbed }) {
 
 export default function InstagramEmbedGrid({ posts }: { posts: PublicInstagramEmbed[] }) {
   useEffect(() => {
-    ensureEmbedScript();
-    const timers = [300, 1200, 3000, 7000].map((delay) => window.setTimeout(processEmbeds, delay));
-    return () => {
-      timers.forEach((timer) => window.clearTimeout(timer));
+    const onMessage = (event: MessageEvent) => {
+      if (!/^https:\/\/([\w-]+\.)*instagram\.com$/.test(event.origin)) return;
+      let payload: unknown = event.data;
+      if (typeof payload === "string") {
+        try {
+          payload = JSON.parse(payload);
+        } catch {
+          return;
+        }
+      }
+      const height = readEmbedHeight(payload);
+      if (!height) return;
+      document.querySelectorAll<HTMLIFrameElement>("iframe.ig-embed-frame").forEach((frame) => {
+        if (frame.contentWindow !== event.source) return;
+        frame.style.height = `${height}px`;
+        frame.height = String(height);
+      });
     };
+    window.addEventListener("message", onMessage);
+    return () => window.removeEventListener("message", onMessage);
   }, [posts]);
 
   return (
