@@ -8,6 +8,7 @@ import ArtistBottomNav from "@/app/components/ArtistBottomNav";
 import { useLanguage } from "@/lib/useLanguage";
 import { communityText, extraTopicText, formatTopicPeriod } from "@/lib/community/copy";
 import { formatBoardDate, isNewBoardPost, type BoardSearchField } from "@/lib/community/boardList";
+import { shareCommunityPostInBrowser } from "@/lib/community/sharePost";
 import { colors, F } from "@/lib/design";
 import { buttonStyle } from "@/app/components/community/CommunityChrome";
 
@@ -86,6 +87,7 @@ export default function BoardShell() {
   const [draftQ, setDraftQ] = useState(params.get("q") || "");
   const [draftField, setDraftField] = useState<BoardSearchField>(readField(params.get("field")));
   const [message, setMessage] = useState("");
+  const [copiedPostId, setCopiedPostId] = useState<string | null>(null);
   const [ready, setReady] = useState(false);
   const listCache = useRef(new Map<string, Detail>());
   const ko = lang === "ko";
@@ -303,6 +305,22 @@ export default function BoardShell() {
                         {post.commentCount > 0 && <span className="count" aria-label={`${copy.commentCountLabel} ${post.commentCount}`}>[{post.commentCount}]</span>}
                         {post.hasImage && <span className="photo" title={copy.photoMark}><PhotoMark /></span>}
                         {isNewBoardPost(post.createdAt) && <span className="new">{copy.newMark}</span>}
+                        <button
+                          type="button"
+                          className="board-share"
+                          aria-label={`${copy.share} ${post.title}`}
+                          onClick={() => {
+                            shareCommunityPostInBrowser(post.id, post.title)
+                              .then((result) => {
+                                if (result !== "copied") return;
+                                setCopiedPostId(post.id);
+                                window.setTimeout(() => setCopiedPostId((current) => current === post.id ? null : current), 2000);
+                              })
+                              .catch(() => setMessage(copy.shareFailed));
+                          }}
+                        >
+                          {copiedPostId === post.id ? copy.shareCopied : copy.share}
+                        </button>
                       </div>
                     </div>
                     <div className="board-meta">
@@ -367,11 +385,12 @@ export default function BoardShell() {
         .num, .views, .date { font-variant-numeric: tabular-nums; }
         .num, .views { text-align: right; }
         .board-title { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
-        .board-title a { color: inherit; text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .board-title a { flex: 1; min-width: 0; color: inherit; text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
         .board-title a:hover { text-decoration: underline; }
         .count { color: ${colors.textMuted}; font-size: 12px; flex: none; }
         .photo { color: ${colors.textMuted}; display: inline-flex; flex: none; }
         .new { color: ${colors.signal}; font-size: 10px; letter-spacing: 0.08em; flex: none; }
+        .board-share { flex: none; margin-left: auto; height: 26px; padding: 0 8px; border: 1px solid ${colors.border}; background: #fff; color: ${colors.textPrimary}; font-family: ${F}; font-size: 12px; cursor: pointer; }
         .author, .date { color: ${colors.textSecondary}; font-size: 13px; }
         .author { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
         .view-label { display: none; }
