@@ -73,10 +73,8 @@ label.af-search-lead {
   white-space: normal;
 }
 
-@media (min-width: 740px) {
-  .af-home-works .gallery-hall:nth-child(n + 2) {
-    display: none;
-  }
+.af-home-works .gallery-hall:nth-child(n + 2) {
+  display: none;
 }
 
 .af-section-head {
