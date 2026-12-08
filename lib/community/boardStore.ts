@@ -142,11 +142,29 @@ export async function readBoard(id: string, viewer: CommunityViewer, query: { pa
       ...(search ? [search] : []),
     ],
   };
-  const total = row.boardType === "GROUP" ? 0 : await prisma.communityPost.count({ where });
+  const requestedPage = listQuery.page;
+  const [total, firstPosts, topicAccess] = row.boardType === "GROUP"
+    ? [0, [], null] as const
+    : await Promise.all([
+        prisma.communityPost.count({ where }),
+        prisma.communityPost.findMany({
+          where,
+          orderBy: [{ createdAt: "desc" }, { boardNumber: "desc" }],
+          skip: (requestedPage - 1) * BOARD_PAGE_SIZE,
+          take: BOARD_PAGE_SIZE,
+          include: { _count: { select: { comments: { where: { hidden: false } } } } },
+        }),
+        row.topicId
+          ? prisma.communityTopic.findUnique({
+              where: { id: row.topicId },
+              select: { status: true, visibility: true, submissionOpensAt: true, submissionDeadline: true },
+            })
+          : Promise.resolve(null),
+      ]);
   const totalPages = boardPageCount(total);
-  const page = Math.min(listQuery.page, totalPages);
-  const posts = row.boardType === "GROUP"
-    ? []
+  const page = Math.min(requestedPage, totalPages);
+  const posts = page === requestedPage || row.boardType === "GROUP"
+    ? firstPosts
     : await prisma.communityPost.findMany({
         where,
         orderBy: [{ createdAt: "desc" }, { boardNumber: "desc" }],
@@ -154,12 +172,6 @@ export async function readBoard(id: string, viewer: CommunityViewer, query: { pa
         take: BOARD_PAGE_SIZE,
         include: { _count: { select: { comments: { where: { hidden: false } } } } },
       });
-  const topicAccess = row.topicId
-    ? await prisma.communityTopic.findUnique({
-        where: { id: row.topicId },
-        select: { status: true, visibility: true, submissionOpensAt: true, submissionDeadline: true },
-      })
-    : null;
   return {
     board: {
       id: row.id,

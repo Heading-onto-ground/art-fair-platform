@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import TopBar from "@/app/components/TopBar";
 import ArtistBottomNav from "@/app/components/ArtistBottomNav";
 import { useLanguage } from "@/lib/useLanguage";
@@ -52,6 +52,14 @@ type Detail = {
 
 type MenuId = "topic" | "general";
 
+function readField(value: string | null): BoardSearchField {
+  return value === "title" || value === "content" || value === "author" ? value : "all";
+}
+
+function listKey(boardId: string, page: string, q: string, field: BoardSearchField) {
+  return `${boardId}|${page}|${q}|${field}`;
+}
+
 function PhotoMark() {
   return (
     <svg className="board-photo" width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
@@ -65,31 +73,39 @@ function PhotoMark() {
 export default function BoardShell() {
   const { lang } = useLanguage();
   const copy = communityText(lang);
-  const router = useRouter();
   const params = useSearchParams();
-  const requested = params.get("board") === "general" ? "general" : "topic";
-  const page = params.get("page") || "1";
-  const q = params.get("q") || "";
-  const field = (params.get("field") || "all") as BoardSearchField;
-  const [menu, setMenu] = useState<MenuId>(requested);
+  const [menu, setMenu] = useState<MenuId>(params.get("board") === "general" ? "general" : "topic");
+  const [page, setPage] = useState(params.get("page") || "1");
+  const [q, setQ] = useState(params.get("q") || "");
+  const [field, setField] = useState<BoardSearchField>(readField(params.get("field")));
   const [menuOpen, setMenuOpen] = useState(false);
   const [boards, setBoards] = useState<Board[]>([]);
   const [topics, setTopics] = useState<TopicCard[]>([]);
+  const [topicsLoaded, setTopicsLoaded] = useState(false);
   const [detail, setDetail] = useState<Detail | null>(null);
-  const [draftQ, setDraftQ] = useState(q);
-  const [draftField, setDraftField] = useState<BoardSearchField>(field === "title" || field === "content" || field === "author" ? field : "all");
+  const [draftQ, setDraftQ] = useState(params.get("q") || "");
+  const [draftField, setDraftField] = useState<BoardSearchField>(readField(params.get("field")));
   const [message, setMessage] = useState("");
   const [ready, setReady] = useState(false);
+  const listCache = useRef(new Map<string, Detail>());
   const ko = lang === "ko";
 
   useEffect(() => {
-    setMenu(requested);
-  }, [requested]);
+    setDraftQ(q);
+    setDraftField(field);
+  }, [q, field]);
 
   useEffect(() => {
-    setDraftQ(q);
-    setDraftField(field === "title" || field === "content" || field === "author" ? field : "all");
-  }, [q, field]);
+    function syncFromHistory() {
+      const url = new URL(window.location.href);
+      setMenu(url.searchParams.get("board") === "general" ? "general" : "topic");
+      setPage(url.searchParams.get("page") || "1");
+      setQ(url.searchParams.get("q") || "");
+      setField(readField(url.searchParams.get("field")));
+    }
+    window.addEventListener("popstate", syncFromHistory);
+    return () => window.removeEventListener("popstate", syncFromHistory);
+  }, []);
 
   useEffect(() => {
     Promise.all([
@@ -101,9 +117,13 @@ export default function BoardShell() {
         const nextTopics = Array.isArray(topicData.topics) ? topicData.topics as TopicCard[] : [];
         setBoards(nextBoards);
         setTopics(nextTopics);
+        setTopicsLoaded(true);
         if (nextBoards.length === 0) setReady(true);
       })
-      .catch(() => setMessage(ko ? "게시판을 불러오지 못했습니다." : "Boards could not be loaded."));
+      .catch(() => {
+        setTopicsLoaded(true);
+        setMessage(ko ? "게시판을 불러오지 못했습니다." : "Boards could not be loaded.");
+      });
   }, [ko]);
 
   const topicBoard = boards.find((board) => board.topicSlug) ?? null;
@@ -121,52 +141,75 @@ export default function BoardShell() {
       setReady(boards.length > 0 || topics.length > 0);
       return;
     }
+    const key = listKey(selected.id, page, q, field);
+    const cached = listCache.current.get(key);
+    if (cached) setDetail(cached);
     let cancelled = false;
-    setReady(false);
-    const search = new URLSearchParams({ page, field: draftField });
+    const search = new URLSearchParams({ page, field });
     if (q) search.set("q", q);
-    search.set("field", field === "title" || field === "content" || field === "author" ? field : "all");
     fetch(`/api/community/boards/${selected.id}?${search.toString()}`, { credentials: "include" })
       .then((res) => res.json())
       .then((data) => {
         if (cancelled) return;
-        if (data.board) setDetail(data as Detail);
+        if (data.board) {
+          listCache.current.set(key, data as Detail);
+          setDetail(data as Detail);
+          const nextPage = Number(data.page) + 1;
+          if (nextPage <= Number(data.totalPages)) {
+            const nextKey = listKey(selected.id, String(nextPage), q, field);
+            if (!listCache.current.has(nextKey)) {
+              const nextSearch = new URLSearchParams({ page: String(nextPage), field });
+              if (q) nextSearch.set("q", q);
+              fetch(`/api/community/boards/${selected.id}?${nextSearch.toString()}`, { credentials: "include" })
+                .then((res) => res.json())
+                .then((next) => {
+                  if (next.board) listCache.current.set(nextKey, next as Detail);
+                })
+                .catch(() => {});
+            }
+          }
+        }
         setReady(true);
       })
       .catch(() => {
-        if (!cancelled) {
-          setDetail(null);
-          setReady(true);
-        }
+        if (!cancelled) setReady(true);
       });
     return () => {
       cancelled = true;
     };
   }, [selected?.id, page, q, field]);
 
-  function openList(next: MenuId, nextPage?: string, nextQ?: string, nextField?: BoardSearchField) {
-    const url = new URL(window.location.href);
-    url.searchParams.set("board", next);
-    const query = nextQ ?? "";
-    const chosenField = nextField ?? "all";
-    if (query) url.searchParams.set("q", query);
-    else url.searchParams.delete("q");
-    if (chosenField !== "all") url.searchParams.set("field", chosenField);
-    else url.searchParams.delete("field");
-    if (nextPage && nextPage !== "1") url.searchParams.set("page", nextPage);
-    else url.searchParams.delete("page");
+  function openList(next: MenuId, nextPage = "1", nextQ = "", nextField: BoardSearchField = "all") {
+    const chosenPage = nextPage && nextPage !== "1" ? nextPage : "1";
+    const query = nextQ.trim();
     setMenu(next);
+    setPage(chosenPage);
+    setQ(query);
+    setField(nextField);
     setMenuOpen(false);
     setMessage("");
-    router.replace(`${url.pathname}?${url.searchParams.toString()}`);
+    const url = new URL(window.location.href);
+    url.searchParams.set("board", next);
+    if (query) url.searchParams.set("q", query);
+    else url.searchParams.delete("q");
+    if (nextField !== "all") url.searchParams.set("field", nextField);
+    else url.searchParams.delete("field");
+    if (chosenPage !== "1") url.searchParams.set("page", chosenPage);
+    else url.searchParams.delete("page");
+    window.history.pushState(null, "", `${url.pathname}?${url.searchParams.toString()}`);
   }
 
   const items: { id: MenuId; label: string }[] = [
     { id: "topic", label: copy.topics },
     { id: "general", label: copy.generalBoard },
   ];
-  const canWrite = Boolean(detail?.board.canWrite && detail.board.boardType !== "GROUP");
-  const posts = detail?.posts ?? [];
+  const cachedDetail = selected ? listCache.current.get(listKey(selected.id, page, q, field)) ?? null : null;
+  const sameBoard = Boolean(detail && selected && detail.board.id === selected.id);
+  const exact = Boolean(cachedDetail) || Boolean(sameBoard && detail && detail.page === Number(page) && detail.q === q && detail.field === field);
+  const shown = cachedDetail ?? (exact && detail ? detail : sameBoard ? detail : null);
+  const stale = Boolean(shown && !exact);
+  const canWrite = Boolean((shown ?? detail)?.board.canWrite && (shown ?? detail)?.board.boardType !== "GROUP");
+  const posts = shown?.posts ?? [];
   const searching = q.trim().length > 0;
 
   const tree = (
@@ -226,9 +269,9 @@ export default function BoardShell() {
                         <h2 style={{ fontFamily: F, fontSize: 20, fontWeight: 500, letterSpacing: "-0.02em", margin: "8px 0 0" }}>{topic.title}</h2>
                         {topicBody && <p style={{ fontFamily: F, fontSize: 14, lineHeight: 1.6, margin: "8px 0 0" }}>{topicBody}</p>}
                       </>
-                    ) : (
+                    ) : topicsLoaded ? (
                       <p style={{ fontFamily: F, fontSize: 15, lineHeight: 1.6 }}>{copy.emptyTopics}</p>
-                    )}
+                    ) : null}
                   </>
                 ) : (
                   <h2 style={{ fontFamily: F, fontSize: 20, fontWeight: 500, letterSpacing: "-0.02em", margin: 0 }}>{copy.generalBoard}</h2>
@@ -241,8 +284,8 @@ export default function BoardShell() {
               )}
             </div>
 
-            {ready && detail && (
-              <div className="board-index" style={{ marginTop: 18 }}>
+            {shown && (
+              <div className={stale ? "board-index pending" : "board-index"} style={{ marginTop: 18 }}>
                 <div className="board-head">
                   <span>{copy.numberColumn}</span>
                   <span>{copy.titleColumn}</span>
@@ -267,23 +310,23 @@ export default function BoardShell() {
                       <span className="views"><span className="view-label">{copy.viewsColumn} </span>{post.viewCount}</span>
                     </div>
                   </article>
-                )) : (
+                )) : ready && exact ? (
                   <p style={{ fontFamily: F, color: colors.textMuted, margin: "14px 0" }}>{searching ? copy.searchEmpty : copy.emptyPosts}</p>
-                )}
+                ) : null}
               </div>
             )}
 
-            {ready && detail && detail.totalPages > 1 && (
+            {shown && shown.totalPages > 1 && (
               <nav aria-label={ko ? "페이지" : "Pages"} className="board-pages">
-                <button type="button" disabled={detail.page <= 1} onClick={() => openList(menu, String(detail.page - 1), q, field)}>{copy.prevPage}</button>
-                {Array.from({ length: detail.totalPages }, (_, index) => index + 1).map((number) => (
-                  <button key={number} type="button" aria-current={number === detail.page ? "page" : undefined} onClick={() => openList(menu, String(number), q, field)}>{number}</button>
+                <button type="button" disabled={shown.page <= 1} onClick={() => openList(menu, String(shown.page - 1), q, field)}>{copy.prevPage}</button>
+                {Array.from({ length: shown.totalPages }, (_, index) => index + 1).map((number) => (
+                  <button key={number} type="button" aria-current={number === shown.page ? "page" : undefined} onClick={() => openList(menu, String(number), q, field)}>{number}</button>
                 ))}
-                <button type="button" disabled={detail.page >= detail.totalPages} onClick={() => openList(menu, String(detail.page + 1), q, field)}>{copy.nextPage}</button>
+                <button type="button" disabled={shown.page >= shown.totalPages} onClick={() => openList(menu, String(shown.page + 1), q, field)}>{copy.nextPage}</button>
               </nav>
             )}
 
-            {ready && detail && (
+            {shown && (
               <form
                 className="board-search"
                 onSubmit={(event) => {
@@ -301,7 +344,7 @@ export default function BoardShell() {
               </form>
             )}
 
-            {detail && !canWrite && (
+            {shown && !canWrite && (
               <p style={{ fontFamily: F, fontSize: 13 }}>
                 <Link href={`/login?redirect=${encodeURIComponent(`/community?board=${menu}`)}`} style={{ color: colors.textPrimary }}>{copy.login}</Link>
                 {" · "}{copy.loginHint}
@@ -314,6 +357,7 @@ export default function BoardShell() {
       <ArtistBottomNav lang={lang} activeTab="community" />
       <style jsx global>{`
         .board-menu-toggle { display: none; }
+        .board-index.pending { opacity: 0.45; }
         .board-head, .board-row { display: grid; grid-template-columns: 52px minmax(0, 1fr) 112px 96px 48px; column-gap: 12px; align-items: center; }
         .board-head { font-family: ${F}; font-size: 12px; color: ${colors.textMuted}; border-bottom: 1px solid ${colors.border}; padding: 8px 0; }
         .board-head span:first-child, .board-head span:last-child { text-align: right; }
