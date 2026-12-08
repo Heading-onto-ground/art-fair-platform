@@ -205,16 +205,44 @@ export async function listTopics(viewer: CommunityViewer, scope: "active" | "arc
   return topics.map((topic) => card(topic, counts.get(topic.id)));
 }
 
+const publicHomeViewer: CommunityViewer = { userId: null, role: null, isAdmin: false };
+
+export async function loadPublicHomeDiscussions() {
+  const topics = await visibleTopics(publicHomeViewer, "active");
+  let topicIds = topics.map((topic) => topic.id);
+  try {
+    const { topicsReadable } = await import("@/lib/community/boardStore");
+    const allowed = await topicsReadable(topicIds, publicHomeViewer);
+    topicIds = topicIds.filter((id) => allowed.has(id));
+  } catch {
+    topicIds = topics.map((topic) => topic.id);
+  }
+  if (topicIds.length === 0) return [];
+  const posts = listed<FeedPost>(await prisma.communityPost.findMany({
+    where: { topicId: { in: topicIds }, hidden: false },
+    orderBy: { createdAt: "desc" },
+    take: 5,
+    include: {
+      topic: { select: { slug: true, title: true } },
+      _count: { select: { comments: { where: { hidden: false } } } },
+    },
+  }));
+  return posts.map((post) => ({
+    id: post.id,
+    title: post.title,
+    board: post.topic?.title?.trim() || null,
+    createdAt: post.createdAt.toISOString(),
+    commentCount: post._count.comments,
+  }));
+}
+
 export async function listCommunityHome(viewer: CommunityViewer) {
   const listedTopics = await listTopics(viewer, "active");
   let topics = listedTopics;
   try {
-    const { topicBoardAllows } = await import("@/lib/community/boardStore");
-    const allowed = [];
-    for (const topic of listedTopics) {
-      if (await topicBoardAllows(topic.id, viewer)) allowed.push(topic);
-    }
-    topics = allowed;
+    const { topicsReadable } = await import("@/lib/community/boardStore");
+    const allowed = await topicsReadable(listedTopics.map((topic) => topic.id), viewer);
+    topics = listedTopics.filter((topic) => allowed.has(topic.id));
   } catch {
     topics = listedTopics;
   }

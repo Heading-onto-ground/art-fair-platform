@@ -54,6 +54,7 @@ describe("artwork discovery policy", () => {
     expect(feed).not.toContain("trustScore");
     expect(feed).not.toContain("likeCount");
     expect(home).toContain("return []");
+    expect(home).toContain("revalidate: 60");
     expect(home).not.toContain("isPublic: true");
     expect(home).not.toContain("instagram");
     expect(home).not.toContain("trustScore");
