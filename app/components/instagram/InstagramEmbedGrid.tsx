@@ -87,8 +87,9 @@ export default function InstagramEmbedGrid({ posts }: { posts: PublicInstagramEm
       if (!height) return;
       document.querySelectorAll<HTMLIFrameElement>("iframe.ig-embed-frame").forEach((frame) => {
         if (frame.contentWindow !== event.source) return;
-        frame.style.height = `${height}px`;
-        frame.height = String(height);
+        const fitted = height + 32;
+        frame.style.height = `${fitted}px`;
+        frame.height = String(fitted);
       });
     };
     window.addEventListener("message", onMessage);
