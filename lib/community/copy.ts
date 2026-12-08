@@ -67,6 +67,9 @@ export type CommunityCopy = {
   commentCountLabel: string;
   prevPage: string;
   nextPage: string;
+  share: string;
+  shareCopied: string;
+  shareFailed: string;
 };
 
 const en: CommunityCopy = {
@@ -138,6 +141,9 @@ const en: CommunityCopy = {
   commentCountLabel: "comments",
   prevPage: "Previous",
   nextPage: "Next",
+  share: "Share",
+  shareCopied: "Copied",
+  shareFailed: "Could not copy the link.",
 };
 
 const ko: CommunityCopy = {
@@ -209,6 +215,9 @@ const ko: CommunityCopy = {
   commentCountLabel: "댓글",
   prevPage: "이전",
   nextPage: "다음",
+  share: "공유",
+  shareCopied: "복사됨",
+  shareFailed: "링크를 복사하지 못했습니다.",
 };
 
 export function communityText(lang: string): CommunityCopy {

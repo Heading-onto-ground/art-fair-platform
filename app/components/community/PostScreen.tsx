@@ -10,6 +10,7 @@ import ContentMenu from "@/app/components/community/ContentMenu";
 import PostImageGallery from "@/app/components/community/PostImageGallery";
 import TranslateBar from "@/app/components/community/TranslateBar";
 import { formatBoardDate } from "@/lib/community/boardList";
+import { shareCommunityPostInBrowser } from "@/lib/community/sharePost";
 
 type Comment = {
   id: string;
@@ -38,6 +39,17 @@ type Post = {
   comments: Comment[];
 };
 
+const shareButtonStyle = {
+  minHeight: 36,
+  padding: "0 14px",
+  border: `1px solid ${colors.border}`,
+  background: "#fff",
+  color: colors.textPrimary,
+  fontFamily: F,
+  fontSize: 13,
+  cursor: "pointer",
+} as const;
+
 export default function PostScreen({
   id,
   initialPost = null,
@@ -57,6 +69,7 @@ export default function PostScreen({
   const [replyTo, setReplyTo] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [shared, setShared] = useState(false);
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [shownPost, setShownPost] = useState<{ title: string; content: string } | null>(null);
   const [shownComments, setShownComments] = useState<Record<string, string>>({});
@@ -146,6 +159,21 @@ export default function PostScreen({
     else setError(data.error || "comment failed");
   }
 
+  async function share() {
+    if (!post) return;
+    try {
+      const result = await shareCommunityPostInBrowser(post.id, shownPost?.title ?? post.title);
+      if (result === "copied") {
+        setShared(true);
+        setError("");
+        setNotice(copy.shareCopied);
+      }
+    } catch {
+      setNotice("");
+      setError(copy.shareFailed);
+    }
+  }
+
   async function like() {
     const res = await fetch(`/api/community/posts/${id}/like`, { method: "POST", credentials: "include" });
     if (res.status === 401) {
@@ -226,13 +254,18 @@ export default function PostScreen({
         texts={[post.title, post.content]}
         onChange={(values) => setShownPost(values ? { title: values[0] || post.title, content: values[1] || post.content } : null)}
       />
-      <button
-        type="button"
-        onClick={like}
-        style={{ fontFamily: F, fontSize: 14, color: post.liked ? "#8B7355" : "#B0AAA2", background: "none", border: "none", padding: 0, cursor: "pointer" }}
-      >
-        <span>{post.liked ? "♥" : "♡"}</span> {post.likeCount ?? 0}
-      </button>
+      <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+        <button
+          type="button"
+          onClick={like}
+          style={{ fontFamily: F, fontSize: 14, color: post.liked ? "#8B7355" : "#B0AAA2", background: "none", border: "none", padding: 0, cursor: "pointer" }}
+        >
+          <span>{post.liked ? "♥" : "♡"}</span> {post.likeCount ?? 0}
+        </button>
+        <button type="button" onClick={share} style={shareButtonStyle}>
+          {shared ? copy.shareCopied : copy.share}
+        </button>
+      </div>
 
       <section style={{ marginTop: 28 }}>
         <h3 style={{ fontFamily: S, fontSize: 28, fontWeight: 400 }}>{copy.comments}</h3>
