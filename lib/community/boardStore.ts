@@ -366,12 +366,21 @@ export async function boardAllows(boardId: string | null | undefined, viewer: Co
 }
 
 export async function topicBoardAllows(topicId: string, viewer: CommunityViewer): Promise<boolean> {
+  const allowed = await topicsReadable([topicId], viewer);
+  return allowed.has(topicId);
+}
+
+export async function topicsReadable(topicIds: string[], viewer: CommunityViewer): Promise<Set<string>> {
   try {
     const rows = await allRows();
-    const linked = rows.find((row) => row.topicId === topicId);
-    if (!linked) return true;
-    return boardReadable(linked.id, rows.map(asNode), viewer);
+    const nodes = rows.map(asNode);
+    const allowed = new Set<string>();
+    for (const topicId of topicIds) {
+      const linked = rows.find((row) => row.topicId === topicId);
+      if (!linked || boardReadable(linked.id, nodes, viewer)) allowed.add(topicId);
+    }
+    return allowed;
   } catch {
-    return true;
+    return new Set(topicIds);
   }
 }

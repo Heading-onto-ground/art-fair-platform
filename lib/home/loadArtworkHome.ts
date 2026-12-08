@@ -1,4 +1,5 @@
-import { listCommunityHome } from "@/lib/community/service";
+import { unstable_cache } from "next/cache";
+import { loadPublicHomeDiscussions } from "@/lib/community/service";
 import { selectHomeWorks } from "@/lib/home/selectHomeWorks";
 import { loadIndexableOpenCalls, type IndexableOpenCall } from "@/lib/openCall/publicListing";
 
@@ -29,8 +30,6 @@ export type HomeCall = {
   deadline: string;
 };
 
-const anonymous = { userId: null, role: null, isAdmin: false };
-
 function confirmed(value?: string | null) {
   const text = value?.trim();
   return text || null;
@@ -55,24 +54,24 @@ export async function loadPublicWorks(): Promise<HomeWork[]> {
   return [];
 }
 
-export async function loadArtworkHome() {
-  const [works, community, calls] = await Promise.all([
-    loadPublicWorks().catch(() => [] as HomeWork[]),
-    loadPublicPosts().catch(() => [] as HomePost[]),
-    loadOpenCalls().catch(() => [] as HomeCall[]),
-  ]);
-  return { ...selectHomeWorks(works), posts: community, calls };
-}
+const loadCachedHomeLists = unstable_cache(
+  async () => {
+    const [posts, calls] = await Promise.all([
+      loadPublicHomeDiscussions().catch(() => [] as HomePost[]),
+      loadOpenCalls().catch(() => [] as HomeCall[]),
+    ]);
+    return { posts, calls };
+  },
+  ["public-home-lists-v1"],
+  { revalidate: 60 },
+);
 
-async function loadPublicPosts(): Promise<HomePost[]> {
-  const home = await listCommunityHome(anonymous);
-  return home.discussions.slice(0, 5).map((post) => ({
-    id: post.id,
-    title: post.title,
-    board: confirmed(post.topicTitle),
-    createdAt: post.createdAt,
-    commentCount: post.commentCount,
-  }));
+export async function loadArtworkHome() {
+  const [works, lists] = await Promise.all([
+    loadPublicWorks().catch(() => [] as HomeWork[]),
+    loadCachedHomeLists(),
+  ]);
+  return { ...selectHomeWorks(works), posts: lists.posts, calls: lists.calls };
 }
 
 async function loadOpenCalls(): Promise<HomeCall[]> {
