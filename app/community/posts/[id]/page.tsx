@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import PostScreen from "@/app/components/community/PostScreen";
-import { getPost } from "@/app/data/community";
+import { getPost, serializePost } from "@/app/data/community";
 import { prisma } from "@/lib/prisma";
 import { canReadPost, canReadTopic, type TopicAccess } from "@/lib/community/policy";
 import { currentCommunityViewer } from "@/lib/community/viewer";
@@ -14,7 +14,7 @@ export default async function CommunityTopicPostPage({ params }: { params: { id:
   const topic = post.topicId
     ? await prisma.communityTopic.findUnique({
         where: { id: post.topicId },
-        select: { status: true, visibility: true, submissionOpensAt: true, submissionDeadline: true },
+        select: { slug: true, title: true, status: true, visibility: true, submissionOpensAt: true, submissionDeadline: true },
       })
     : null;
   const access: TopicAccess | null = topic
@@ -30,5 +30,11 @@ export default async function CommunityTopicPostPage({ params }: { params: { id:
   const { boardAllows, topicBoardAllows } = await import("@/lib/community/boardStore");
   if (!(await boardAllows(post.boardId, viewer))) notFound();
   if (post.topicId && !(await topicBoardAllows(post.topicId, viewer))) notFound();
-  return <PostScreen id={params.id} />;
+  return (
+    <PostScreen
+      id={params.id}
+      initialPost={serializePost(post, viewer.userId ?? undefined)}
+      initialTopic={topic ? { slug: topic.slug, title: topic.title, status: topic.status } : null}
+    />
+  );
 }

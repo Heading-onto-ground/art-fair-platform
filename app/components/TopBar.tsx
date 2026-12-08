@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState, useRef } from "react";
 import NotificationsBell from "./NotificationsBell";
 import { type HistoryLocale } from "@/lib/history/locale";
+import Link from "next/link";
 import { useRouter, usePathname } from "next/navigation";
 import { useLanguage, type Language } from "@/lib/useLanguage";
 import { useAutoLocale } from "@/lib/useAutoLocale";
@@ -249,7 +250,7 @@ export default function TopBar({ hideOnMobile = false, locale }: { hideOnMobile?
       <header className={hideOnMobile ? "topbar-hide-mobile" : undefined} style={{ position: "sticky", top: 0, zIndex: 50, background: "#F5F4F0", borderBottom: "1px solid #D8D6D0", padding: "14px 0" }}>
         <div className="rob-shell" style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
         {/* Logo */}
-        <div onClick={() => navigate("/")} style={{ cursor: "pointer", display: "flex", alignItems: "baseline", gap: 10, flexShrink: 0 }}>
+        <Link href={publicHref("/")} style={{ cursor: "pointer", display: "flex", alignItems: "baseline", gap: 10, flexShrink: 0, textDecoration: "none" }}>
           <span style={{ fontFamily: S, fontSize: 26, fontWeight: 600, color: "#1A1A1A", letterSpacing: "0.05em" }} suppressHydrationWarning>
             ROB
           </span>
@@ -258,7 +259,7 @@ export default function TopBar({ hideOnMobile = false, locale }: { hideOnMobile?
               {country}
             </span>
           )}
-        </div>
+        </Link>
 
         {/* Desktop Nav */}
         <nav className="desktop-nav" style={{ display: "flex", gap: 0, alignItems: "center" }}>
@@ -268,7 +269,7 @@ export default function TopBar({ hideOnMobile = false, locale }: { hideOnMobile?
               {primaryNav.map((item) => (
                 <NavBtn
                   key={item.path}
-                  onClick={() => router.push(publicHref(item.path))}
+                  href={publicHref(item.path)}
                   active={isActive(item.path)}
                 >
                   {item.label}
@@ -343,15 +344,15 @@ export default function TopBar({ hideOnMobile = false, locale }: { hideOnMobile?
                 ))}
               </select>
               {primaryNav.map((item) => (
-                <button key={item.path} onClick={() => router.push(publicHref(item.path))} style={{ padding: "8px 12px", border: "none", background: "transparent", color: "#181818", fontFamily: F, fontSize: 14, fontWeight: 500, letterSpacing: "0.04em", textTransform: "uppercase", cursor: "pointer" }}>
+                <Link key={item.path} href={publicHref(item.path)} style={{ padding: "8px 12px", border: "none", background: "transparent", color: "#181818", fontFamily: F, fontSize: 14, fontWeight: 500, letterSpacing: "0.04em", textTransform: "uppercase", cursor: "pointer", textDecoration: "none" }}>
                   {item.label}
-                </button>
+                </Link>
               ))}
-              <button onClick={() => router.push(publicHref("/login"))} style={{ padding: "8px 16px", border: "1px solid #181818", background: "transparent", color: "#181818", fontFamily: F, fontSize: 14, fontWeight: 500, letterSpacing: "0.04em", textTransform: "uppercase", cursor: "pointer" }}
+              <Link href={publicHref("/login")} style={{ padding: "8px 16px", border: "1px solid #181818", background: "transparent", color: "#181818", fontFamily: F, fontSize: 14, fontWeight: 500, letterSpacing: "0.04em", textTransform: "uppercase", cursor: "pointer", textDecoration: "none" }}
                 onMouseEnter={(e) => { e.currentTarget.style.background = "#1A1A1A"; e.currentTarget.style.color = "#FDFBF7"; }}
                 onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; e.currentTarget.style.color = "#1A1A1A"; }}>
                 {navCopy.navSignIn}
-              </button>
+              </Link>
             </>
           )}
         </nav>
@@ -484,9 +485,10 @@ export default function TopBar({ hideOnMobile = false, locale }: { hideOnMobile?
             </div>
 
             {primaryNav.map((item) => (
-              <button
+              <Link
                 key={item.path}
-                onClick={() => navigate(item.path)}
+                href={publicHref(item.path)}
+                onClick={() => setMobileMenuOpen(false)}
                 style={{
                   display: "block",
                   width: "100%",
@@ -502,10 +504,12 @@ export default function TopBar({ hideOnMobile = false, locale }: { hideOnMobile?
                   textTransform: "uppercase",
                   textAlign: "left",
                   cursor: "pointer",
+                  textDecoration: "none",
+                  boxSizing: "border-box",
                 }}
               >
                 {item.label}
-              </button>
+              </Link>
             ))}
 
             {/* Logout */}
@@ -535,13 +539,13 @@ export default function TopBar({ hideOnMobile = false, locale }: { hideOnMobile?
         ) : (
           <div style={{ padding: "16px 24px" }}>
             {primaryNav.map((item) => (
-              <button key={item.path} onClick={() => navigate(publicHref(item.path))} style={{ width: "100%", padding: "12px", border: "1px solid #E8E3DB", background: "transparent", color: "#4A4A4A", fontFamily: F, fontSize: 10, fontWeight: 500, letterSpacing: "0.09em", textTransform: "uppercase", cursor: "pointer", marginBottom: 8 }}>
+              <Link key={item.path} href={publicHref(item.path)} onClick={() => setMobileMenuOpen(false)} style={{ display: "block", width: "100%", boxSizing: "border-box", padding: "12px", border: "1px solid #E8E3DB", background: "transparent", color: "#4A4A4A", fontFamily: F, fontSize: 10, fontWeight: 500, letterSpacing: "0.09em", textTransform: "uppercase", cursor: "pointer", marginBottom: 8, textDecoration: "none" }}>
                 {item.label}
-              </button>
+              </Link>
             ))}
-            <button onClick={() => navigate(publicHref("/login"))} style={{ width: "100%", padding: "14px", border: "1px solid #1A1A1A", background: "#1A1A1A", color: "#FDFBF7", fontFamily: F, fontSize: 11, fontWeight: 500, letterSpacing: "0.1em", textTransform: "uppercase", cursor: "pointer" }}>
+            <Link href={publicHref("/login")} onClick={() => setMobileMenuOpen(false)} style={{ display: "block", width: "100%", boxSizing: "border-box", padding: "14px", border: "1px solid #1A1A1A", background: "#1A1A1A", color: "#FDFBF7", fontFamily: F, fontSize: 11, fontWeight: 500, letterSpacing: "0.1em", textTransform: "uppercase", cursor: "pointer", textDecoration: "none", textAlign: "center" }}>
               {navCopy.navSignIn}
-            </button>
+            </Link>
           </div>
         )}
       </div>
@@ -611,11 +615,12 @@ export default function TopBar({ hideOnMobile = false, locale }: { hideOnMobile?
 }
 
 // ── NavBtn with active indicator ─────────────────────────────────────────
-function NavBtn({ onClick, children, active }: { onClick: () => void; children: React.ReactNode; active?: boolean }) {
+function NavBtn({ href, children, active }: { href: string; children: React.ReactNode; active?: boolean }) {
   return (
-    <button
-      onClick={onClick}
+    <Link
+      href={href}
       style={{
+        textDecoration: "none",
         position: "relative",
         padding: "8px 14px",
         border: "none",
@@ -644,6 +649,6 @@ function NavBtn({ onClick, children, active }: { onClick: () => void; children: 
           background: "#1A1A1A",
         }} />
       )}
-    </button>
+    </Link>
   );
 }

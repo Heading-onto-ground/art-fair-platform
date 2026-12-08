@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useRouter, usePathname } from "next/navigation";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { usePublicHref } from "@/app/components/history/LocaleUrl";
 import { splitLocalePath } from "@/lib/history/localeUrl";
 import { F, colors } from "@/lib/design";
@@ -24,7 +25,6 @@ const labels = {
 
 export default function ArtistBottomNav({ lang, activeTab }: Props) {
   const copy = labels[lang as keyof typeof labels] ?? labels.en;
-  const router = useRouter();
   const pathname = usePathname();
   const publicHref = usePublicHref();
   const path = splitLocalePath(pathname || "/").path;
@@ -70,6 +70,7 @@ export default function ArtistBottomNav({ lang, activeTab }: Props) {
     fontWeight: active ? 600 : 400,
     letterSpacing: "0.05em",
     textTransform: "uppercase",
+    textDecoration: "none",
     minWidth: 0,
     touchAction: "manipulation",
   });
@@ -92,18 +93,18 @@ export default function ArtistBottomNav({ lang, activeTab }: Props) {
         paddingBottom: "env(safe-area-inset-bottom)",
       }}
     >
-      <button type="button" style={itemStyle(tab === "home")} onClick={() => router.push(publicHref("/"))}>
+      <Link href={publicHref("/")} style={itemStyle(tab === "home")}>
         {copy.home}
-      </button>
-      <button type="button" style={itemStyle(tab === "community")} onClick={() => router.push("/community")}>
+      </Link>
+      <Link href="/community" style={itemStyle(tab === "community")}>
         {copy.community}
-      </button>
-      <button type="button" style={itemStyle(tab === "calls")} onClick={() => router.push(publicHref("/open-calls"))}>
+      </Link>
+      <Link href={publicHref("/open-calls")} style={itemStyle(tab === "calls")}>
         {copy.calls}
-      </button>
-      <button type="button" style={itemStyle(tab === "profile")} onClick={() => router.push(publicHref(profileHref))}>
+      </Link>
+      <Link href={publicHref(profileHref)} style={itemStyle(tab === "profile")}>
         {copy.profile}
-      </button>
+      </Link>
     </nav>
   );
 }

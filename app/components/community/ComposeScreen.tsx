@@ -139,7 +139,7 @@ export default function ComposeScreen({ mode, postId }: { mode: "create" | "edit
           <h2 style={{ fontFamily: F, fontSize: 22, fontWeight: 500, margin: 0 }}>{copy.write}</h2>
           <p style={{ fontFamily: F, fontSize: 13, color: colors.textMuted, margin: "6px 0 0" }}>{boardName}</p>
         </div>
-        {signedIn && ready && (
+        {(mode === "create" || (signedIn && ready)) && (
           <>
             <input value={title} onChange={(event) => setTitle(event.target.value)} placeholder={ko ? "제목을 입력하세요." : "Title"} style={fieldStyle} required />
             <textarea value={content} onChange={(event) => setContent(event.target.value)} placeholder={ko ? "내용을 입력하세요." : "Write the post"} rows={8} style={{ ...fieldStyle, minHeight: 180 }} required />

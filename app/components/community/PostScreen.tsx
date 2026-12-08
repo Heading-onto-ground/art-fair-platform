@@ -38,11 +38,19 @@ type Post = {
   comments: Comment[];
 };
 
-export default function PostScreen({ id }: { id: string }) {
+export default function PostScreen({
+  id,
+  initialPost = null,
+  initialTopic = null,
+}: {
+  id: string;
+  initialPost?: Post | null;
+  initialTopic?: { slug: string; title: string; status: string } | null;
+}) {
   const { lang } = useLanguage();
   const copy = communityText(lang);
-  const [post, setPost] = useState<Post | null>(null);
-  const [topic, setTopic] = useState<{ slug: string; title: string; status: string } | null>(null);
+  const [post, setPost] = useState<Post | null>(initialPost);
+  const [topic, setTopic] = useState<{ slug: string; title: string; status: string } | null>(initialTopic);
   const [userId, setUserId] = useState<string | null>(null);
   const [role, setRole] = useState<string | null>(null);
   const [text, setText] = useState("");
