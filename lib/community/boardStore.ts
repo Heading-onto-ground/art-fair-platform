@@ -226,7 +226,7 @@ export async function createBoard(viewer: CommunityViewer, input: Record<string,
   const siblings = rows.filter((row) => row.parentId === parsed.value.parentId);
   const sortOrder = siblings.reduce((max, row) => Math.max(max, row.sortOrder), -1) + 1;
   if (parsed.value.boardType === "ARTWORK") throw new CommunityError(400, "artwork boards removed");
-  let topicId: string | null = null;
+  const topicId: string | null = null;
   return prisma.communityBoard.create({
     data: { ...parsed.value, sortOrder, topicId, status: "ACTIVE" },
   });
