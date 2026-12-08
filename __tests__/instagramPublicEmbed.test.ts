@@ -49,7 +49,9 @@ describe("public Instagram embeds", () => {
     expect(view).toContain("galleryRows(posts, 3)");
     expect(css).toContain("flex: 0 0 340px");
     expect(css).toContain("min-width: 326px");
-    expect(css).toContain("transform: scale(min(1, 100cqi / 1092px))");
+    expect(css).toContain("transform: scale(calc((100vw - 40px) / 1092))");
+    expect(css).not.toContain("container-type");
+    expect(css).not.toContain("min-height: 480px");
     expect(css).not.toContain("flex-basis: 100%");
     expect(css).not.toContain("min-width: 0");
     expect(css).not.toContain("rotateY");

@@ -11,7 +11,6 @@
   margin: 0;
   padding: 0 0 8%;
   overflow: hidden;
-  container-type: inline-size;
   background-color: #f3efe8;
   background-image: url("/gallery/desktop/gallery-desktop-white-cube.webp");
   background-repeat: no-repeat;
@@ -21,8 +20,6 @@
 
 .ig-embed-scale {
   width: 100%;
-  height: calc(860px * min(1, 100cqi / 1092px));
-  overflow: hidden;
 }
 
 .ig-embed-grid {
@@ -34,9 +31,8 @@
   box-sizing: border-box;
   width: 1092px;
   max-width: none;
-  margin: 0;
+  margin: 0 auto;
   padding: 48px 0 24px;
-  transform: scale(min(1, 100cqi / 1092px));
   transform-origin: top left;
 }
 
@@ -62,15 +58,7 @@
   width: 340px !important;
   max-width: 340px !important;
   min-width: 326px !important;
-  min-height: 480px;
   margin: 0 !important;
-  background: #fff;
-}
-
-.ig-embed-card iframe {
-  width: 340px !important;
-  max-width: 340px !important;
-  min-width: 326px !important;
 }
 
 .ig-embed-wait {
@@ -101,10 +89,14 @@
 @media (max-width: 739px) {
   .gallery-hall {
     padding: 0;
-    background-color: #f3efe8;
-    background-image: url("/gallery/desktop/gallery-desktop-white-cube.webp");
-    background-repeat: no-repeat;
-    background-position: center bottom;
-    background-size: 100% auto;
+  }
+
+  .ig-embed-scale {
+    height: calc(860px * (100vw - 40px) / 1092);
+    overflow: hidden;
+  }
+
+  .ig-embed-grid {
+    transform: scale(calc((100vw - 40px) / 1092));
   }
 }
