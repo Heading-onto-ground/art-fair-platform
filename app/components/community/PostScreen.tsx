@@ -246,9 +246,9 @@ export default function PostScreen({
           onReport={mine ? undefined : (reason) => report("post", post.id, reason)}
         />
       </div>
-      <h2 style={{ fontFamily: S, fontSize: "clamp(32px, 5vw, 48px)", fontWeight: 400, lineHeight: 1.05, letterSpacing: "-0.03em" }}>{shownTitle}</h2>
+      <h2 style={{ fontFamily: S, fontSize: "clamp(32px, 5vw, 48px)", fontWeight: 400, lineHeight: 1.25, letterSpacing: "-0.03em", margin: "20px 0 40px" }}>{shownTitle}</h2>
       <PostImageGallery images={photos} />
-      <p style={{ fontFamily: F, fontSize: 16, lineHeight: 1.7, whiteSpace: "pre-wrap" }}>{shownContent}</p>
+      <p style={{ fontFamily: F, fontSize: 17, lineHeight: 1.9, whiteSpace: "pre-wrap", margin: 0 }}>{shownContent}</p>
       <TranslateBar
         lang={lang}
         texts={[post.title, post.content]}
