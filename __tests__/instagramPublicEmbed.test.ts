@@ -32,7 +32,8 @@ describe("public Instagram embeds", () => {
     const source = readFileSync(resolve(root, "lib/instagram/publicEmbeds.ts"), "utf8");
     const home = readFileSync(resolve(root, "lib/home/loadArtworkHome.ts"), "utf8");
     expect(view).toContain("https://www.instagram.com");
-    expect(view).toContain("/embed/?cr=1&v=14&wp=340");
+    expect(view).toContain("embed/?cr=1&v=14&wp=");
+    expect(view).toContain("EMBED_FRAME_WIDTH = 340");
     expect(view).not.toContain("data-instgrm-captioned");
     expect(view).not.toContain("embed.js");
     expect(view).not.toContain("cdninstagram");
