@@ -1,6 +1,5 @@
 import { prisma } from "@/lib/prisma";
-import { releasedImageUrl } from "@/lib/artworkStorage";
-import { slugifyTopic, canReadSubmission, communityAuthorIdentity, communityAuthorRole, communityWriteLimit, sanitizeCommunityText } from "@/lib/community/policy";
+import { communityAuthorIdentity, communityAuthorRole, communityWriteLimit, sanitizeCommunityText } from "@/lib/community/policy";
 import { requestedCommunityImages, storeCommunityPostImages } from "@/lib/community/postImages";
 import type { CommunityViewer } from "@/lib/community/policy";
 import { CommunityError } from "@/lib/community/service";
@@ -146,23 +145,6 @@ export async function readBoard(id: string, viewer: CommunityViewer) {
         select: { status: true, visibility: true, submissionOpensAt: true, submissionDeadline: true },
       })
     : null;
-  const submissions = row.topicId && topicAccess && (row.boardType === "ARTWORK" || row.boardType === "DISCUSSION")
-    ? (await prisma.communityArtworkSubmission.findMany({
-        where: { topicId: row.topicId, status: "SUBMITTED" },
-        orderBy: { submittedAt: "desc" },
-        take: 60,
-        include: { artwork: { select: { id: true, title: true, imageUrl: true, artist: { select: { name: true, artistId: true } } } } },
-      })).filter((submission: { artistUserId: string; publicConsent: boolean; status: string }) => canReadSubmission({
-        artistUserId: submission.artistUserId,
-        publicConsent: submission.publicConsent,
-        status: submission.status,
-      }, {
-        status: topicAccess.status as "OPEN",
-        visibility: topicAccess.visibility as "PUBLIC",
-        submissionOpensAt: topicAccess.submissionOpensAt,
-        submissionDeadline: topicAccess.submissionDeadline,
-      }, viewer))
-    : [];
   return {
     board: {
       id: row.id,
@@ -183,12 +165,7 @@ export async function readBoard(id: string, viewer: CommunityViewer) {
       createdAt: post.createdAt.toISOString(),
       commentCount: post._count.comments,
     })),
-    works: submissions.map((submission: { id: string; publicConsent: boolean; artwork: { title: string | null; imageUrl: string; artist: { name: string } } }) => ({
-      id: submission.id,
-      title: submission.artwork.title,
-      imageUrl: releasedImageUrl(submission.artwork.imageUrl, submission.publicConsent) ?? "",
-      artistName: submission.artwork.artist.name,
-    })),
+    works: [],
   };
 }
 
@@ -202,34 +179,10 @@ export async function createBoard(viewer: CommunityViewer, input: Record<string,
   if (parentError && parentError !== "self parent") throw new CommunityError(400, parentError);
   const siblings = rows.filter((row) => row.parentId === parsed.value.parentId);
   const sortOrder = siblings.reduce((max, row) => Math.max(max, row.sortOrder), -1) + 1;
+  if (parsed.value.boardType === "ARTWORK") throw new CommunityError(400, "artwork boards removed");
   let topicId: string | null = null;
-  if (parsed.value.boardType === "ARTWORK") {
-    const topic = await createBackingTopic(parsed.value.name, parsed.value.visibility);
-    topicId = topic.id;
-  }
   return prisma.communityBoard.create({
     data: { ...parsed.value, sortOrder, topicId, status: "ACTIVE" },
-  });
-}
-
-async function createBackingTopic(name: string, visibility: string) {
-  const base = slugifyTopic(name);
-  let slug = base;
-  let n = 2;
-  while (await prisma.communityTopic.findUnique({ where: { slug } })) {
-    slug = `${base}-${n}`;
-    n += 1;
-  }
-  return prisma.communityTopic.create({
-    data: {
-      slug,
-      title: name,
-      description: name,
-      question: name,
-      startsAt: new Date(),
-      visibility: visibility === "PUBLIC" ? "PUBLIC" : "ARTISTS",
-      status: visibility === "ADMIN" ? "DRAFT" : "SUBMISSION",
-    },
   });
 }
 

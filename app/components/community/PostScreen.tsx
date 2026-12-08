@@ -3,12 +3,13 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useLanguage } from "@/lib/useLanguage";
-import { communityText, postKindLabel, reportMenuCopy } from "@/lib/community/copy";
+import { communityText, reportMenuCopy } from "@/lib/community/copy";
 import { colors, F, S } from "@/lib/design";
 import { buttonStyle, CommunityChrome, fieldStyle, timeAgo } from "@/app/components/community/CommunityChrome";
 import ContentMenu from "@/app/components/community/ContentMenu";
 import PostImageGallery from "@/app/components/community/PostImageGallery";
 import PostImagePicker from "@/app/components/community/PostImagePicker";
+import TranslateBar from "@/app/components/community/TranslateBar";
 
 type Comment = {
   id: string;
@@ -51,6 +52,8 @@ export default function PostScreen({ id }: { id: string }) {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [drafts, setDrafts] = useState<Record<string, string>>({});
+  const [shownPost, setShownPost] = useState<{ title: string; content: string } | null>(null);
+  const [shownComments, setShownComments] = useState<Record<string, string>>({});
   const menu = reportMenuCopy(lang);
 
   async function load() {
@@ -184,7 +187,7 @@ export default function PostScreen({ id }: { id: string }) {
   }
 
   if (!post) {
-    return <CommunityChrome lang={lang} active="discussions"><p style={{ fontFamily: F }}>{error || copy.community}</p></CommunityChrome>;
+    return <CommunityChrome lang={lang} active={topic ? "topics" : "general"}><p style={{ fontFamily: F }}>{error || copy.community}</p></CommunityChrome>;
   }
 
   const roots = post.comments.filter((comment) => !comment.parentId);
@@ -208,12 +211,15 @@ export default function PostScreen({ id }: { id: string }) {
     );
   }
 
+  const shownTitle = shownPost?.title ?? post.title;
+  const shownContent = shownPost?.content ?? post.content;
+
   return (
-    <CommunityChrome lang={lang} active="discussions">
-      {topic && <Link href={`/community/topics/${topic.slug}`} style={{ fontFamily: F, color: colors.textMuted }}>{topic.title}</Link>}
+    <CommunityChrome lang={lang} active={topic ? "topics" : "general"} writeHref={topic ? "/community?board=topic#write" : "/community?board=general#write"}>
+      {topic && <Link href="/community?board=topic" style={{ fontFamily: F, color: colors.textMuted }}>{topic.title}</Link>}
       <div style={{ display: "flex", alignItems: "flex-start", gap: 12 }}>
         <p style={{ fontFamily: F, fontSize: 12, color: colors.textMuted, margin: 0 }}>
-          {post.pinned ? `${copy.pinned} · ` : ""}{post.authorName} · {timeAgo(new Date(post.createdAt).toISOString(), lang)} · {postKindLabel(post.kind || "DISCUSSION", lang)}
+          {post.pinned ? `${copy.pinned} · ` : ""}{post.authorName} · {timeAgo(new Date(post.createdAt).toISOString(), lang)}
         </p>
         <ContentMenu
           lang={lang}
@@ -233,9 +239,14 @@ export default function PostScreen({ id }: { id: string }) {
         </form>
       ) : (
         <>
-          <h2 style={{ fontFamily: S, fontSize: "clamp(40px, 6vw, 68px)", fontWeight: 400, lineHeight: 0.95, letterSpacing: "-0.03em" }}>{post.title}</h2>
+          <h2 style={{ fontFamily: S, fontSize: "clamp(40px, 6vw, 68px)", fontWeight: 400, lineHeight: 0.95, letterSpacing: "-0.03em" }}>{shownTitle}</h2>
           <PostImageGallery images={photos} />
-          <p style={{ fontFamily: F, fontSize: 16, lineHeight: 1.7, whiteSpace: "pre-wrap" }}>{post.content}</p>
+          <p style={{ fontFamily: F, fontSize: 16, lineHeight: 1.7, whiteSpace: "pre-wrap" }}>{shownContent}</p>
+          <TranslateBar
+            lang={lang}
+            texts={[post.title, post.content]}
+            onChange={(values) => setShownPost(values ? { title: values[0] || post.title, content: values[1] || post.content } : null)}
+          />
         </>
       )}
       <button
@@ -254,7 +265,8 @@ export default function PostScreen({ id }: { id: string }) {
               <div style={{ fontFamily: F, fontSize: 12, color: colors.textMuted }}>{comment.authorName} · {timeAgo(new Date(comment.createdAt).toISOString(), lang)}</div>
               {commentMenu(comment)}
             </div>
-            <p style={{ fontFamily: F, whiteSpace: "pre-wrap" }}>{comment.content}</p>
+            <p style={{ fontFamily: F, whiteSpace: "pre-wrap" }}>{shownComments[comment.id] ?? comment.content}</p>
+            <TranslateBar lang={lang} texts={[comment.content]} onChange={(values) => setShownComments((current) => ({ ...current, [comment.id]: values?.[0] ?? comment.content }))} />
             {drafts[comment.id] != null && (
               <form onSubmit={(event) => { event.preventDefault(); changeComment(comment.id, drafts[comment.id], "PATCH").then(() => setDrafts((current) => { const next = { ...current }; delete next[comment.id]; return next; })); }} style={{ display: "grid", gap: 8 }}>
                 <textarea value={drafts[comment.id]} onChange={(event) => setDrafts((current) => ({ ...current, [comment.id]: event.target.value }))} style={{ ...fieldStyle, minHeight: 80 }} />
@@ -268,7 +280,8 @@ export default function PostScreen({ id }: { id: string }) {
                   <div style={{ fontFamily: F, fontSize: 12, color: colors.textMuted }}>{reply.authorName} · {timeAgo(new Date(reply.createdAt).toISOString(), lang)}</div>
                   {commentMenu(reply)}
                 </div>
-                <p style={{ fontFamily: F, whiteSpace: "pre-wrap" }}>{reply.content}</p>
+                <p style={{ fontFamily: F, whiteSpace: "pre-wrap" }}>{shownComments[reply.id] ?? reply.content}</p>
+                <TranslateBar lang={lang} texts={[reply.content]} onChange={(values) => setShownComments((current) => ({ ...current, [reply.id]: values?.[0] ?? reply.content }))} />
                 {drafts[reply.id] != null && (
                   <form onSubmit={(event) => { event.preventDefault(); changeComment(reply.id, drafts[reply.id], "PATCH").then(() => setDrafts((current) => { const next = { ...current }; delete next[reply.id]; return next; })); }} style={{ display: "grid", gap: 8 }}>
                     <textarea value={drafts[reply.id]} onChange={(event) => setDrafts((current) => ({ ...current, [reply.id]: event.target.value }))} style={{ ...fieldStyle, minHeight: 80 }} />

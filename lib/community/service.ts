@@ -14,15 +14,11 @@ import {
   discussBlock,
   communityAuthorIdentity,
   communityAuthorRole,
-  duplicateArtworkSubmission,
   nextTopicRejoinRate,
   ownsCommunityRecord,
-  parseArtworkYear,
   REPORT_REASONS,
-  resolveNewArtworkFlags,
   sanitizeCommunityText,
   sevenDayReturnRate,
-  submissionBlock,
   usersDueDeadlineReminder,
   validateReplyParent,
   validateTopicWrite,
@@ -608,66 +604,12 @@ export async function deleteOwnComment(postId: string, commentId: string, viewer
   await prisma.communityComment.delete({ where: { id: commentId } });
 }
 
-export async function submitTopicArtwork(slug: string, viewer: CommunityViewer, body: Record<string, unknown>) {
-  if (!viewer.userId || viewer.role !== "artist") {
-    throw new CommunityError(viewer.userId ? 403 : 401, viewer.userId ? "artists only" : "unauthorized");
-  }
-  const topic = await prisma.communityTopic.findUnique({ where: { slug } });
-  if (!topic) throw new CommunityError(404, "topic not found");
-  const block = submissionBlock(topicAccess(topic), viewer, new Date());
-  if (block) throw new CommunityError(block === "unauthorized" ? 401 : 403, block);
-  const profile = await prisma.artistProfile.findUnique({ where: { userId: viewer.userId }, select: { id: true, genre: true } });
-  if (!profile) throw new CommunityError(404, "artist profile required");
-  const interpretation = sanitizeCommunityText(body.interpretation, 4000);
-  if (!interpretation) throw new CommunityError(400, "interpretation is required");
-  const year = parseArtworkYear(body.year);
-  if (body.year && year == null) throw new CommunityError(400, "invalid year");
-  const dimensions = sanitizeCommunityText(body.dimensions, 80) || null;
-  const flags = resolveNewArtworkFlags(body);
-  const artworkId = typeof body.artworkId === "string" ? body.artworkId : "";
-  if (artworkId) {
-    const artwork = await prisma.artwork.findUnique({ where: { id: artworkId }, include: { artist: { select: { userId: true } } } });
-    if (!artwork || artwork.artist.userId !== viewer.userId) throw new CommunityError(403, "forbidden");
-  } else if (body.artwork && typeof body.artwork === "object") {
-    throw new CommunityError(410, "direct_upload_removed");
-  } else {
-    throw new CommunityError(400, "artwork required");
-  }
-  const existing = await prisma.communityArtworkSubmission.findMany({
-    where: { topicId: topic.id },
-    select: { artworkId: true },
-  });
-  if (duplicateArtworkSubmission(listed<{ artworkId: string }>(existing).map((row) => row.artworkId), artworkId)) {
-    throw new CommunityError(409, "duplicate submission");
-  }
-  try {
-    return await prisma.communityArtworkSubmission.create({
-      data: {
-        topicId: topic.id,
-        artworkId,
-        artistUserId: viewer.userId,
-        interpretation,
-        year,
-        dimensions,
-        publicConsent: flags.publicConsent,
-        status: "SUBMITTED",
-      },
-    });
-  } catch (error) {
-    if (typeof error === "object" && error && "code" in error && (error as { code?: string }).code === "P2002") {
-      throw new CommunityError(409, "duplicate submission");
-    }
-    throw error;
-  }
+export async function submitTopicArtwork(_slug: string, _viewer: CommunityViewer, _body: Record<string, unknown>): Promise<never> {
+  throw new CommunityError(410, "artwork submission removed");
 }
 
-export async function withdrawSubmission(slug: string, submissionId: string, viewer: CommunityViewer) {
-  if (!viewer.userId) throw new CommunityError(401, "unauthorized");
-  const submission = await prisma.communityArtworkSubmission.findUnique({ where: { id: submissionId }, include: { topic: true } });
-  if (!submission || submission.topic.slug !== slug) throw new CommunityError(404, "not found");
-  if (submission.artistUserId !== viewer.userId) throw new CommunityError(403, "forbidden");
-  if (submission.topic.status === "ARCHIVED") throw new CommunityError(403, "archived");
-  await prisma.communityArtworkSubmission.delete({ where: { id: submissionId } });
+export async function withdrawSubmission(_slug: string, _submissionId: string, _viewer: CommunityViewer): Promise<never> {
+  throw new CommunityError(410, "artwork submission removed");
 }
 
 export async function createReport(viewer: CommunityViewer, body: Record<string, unknown>) {

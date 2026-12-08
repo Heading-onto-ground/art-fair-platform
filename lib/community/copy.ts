@@ -1,6 +1,9 @@
 export type CommunityCopy = {
   community: string;
   newPost: string;
+  generalBoard: string;
+  postsHeading: string;
+  communityLead: string;
   topics: string;
   discussions: string;
   works: string;
@@ -50,18 +53,19 @@ export type CommunityCopy = {
 
 const en: CommunityCopy = {
   community: "Community",
-  newPost: "New post",
+  newPost: "Write Post",
   topics: "Topics",
   discussions: "Discussions",
   works: "Works",
   archive: "Archive",
-  currentTopic: "Current project",
+  currentTopic: "This topic",
+  generalBoard: "General Discussion",
   activeArtists: "Active artists",
   discussionArtists: "Discussion artists",
   submittedWorks: "Submitted works",
   recentDiscussion: "Recent discussion",
   topicWorks: "Works for this topic",
-  write: "Write",
+  write: "Write Post",
   comment: "Comment",
   reply: "Reply",
   submitWork: "Submit a work",
@@ -76,8 +80,8 @@ const en: CommunityCopy = {
   edit: "Edit",
   remove: "Delete",
   login: "Sign in",
-  loginHint: "A signed-in ROB artist can discuss and submit work without applying to the topic.",
-  emptyTopics: "No open topic yet. An admin opens the project. Artists do not apply to join.",
+  loginHint: "Signed-in members can write, attach photos, and comment.",
+  emptyTopics: "No open topic yet. An admin sets the topic.",
   earlierBoard: "Earlier board",
   noJoin: "No application. Write, share the process, and submit the work.",
   question: "Question",
@@ -93,25 +97,28 @@ const en: CommunityCopy = {
   statement: "Work note",
   artist: "Artist",
   comments: "comments",
-  emptyPosts: "No posts on this topic yet.",
+  emptyPosts: "No posts yet.",
   emptyWorks: "No works submitted for this topic yet.",
   adminTopics: "Topic management",
+  postsHeading: "Posts",
+  communityLead: "A place for artists to share thoughts and work.",
 };
 
 const ko: CommunityCopy = {
   community: "커뮤니티",
-  newPost: "새 글",
+  newPost: "글쓰기",
   topics: "주제",
   discussions: "토론",
   works: "작품",
   archive: "아카이브",
-  currentTopic: "이번 공동 작업 주제",
+  currentTopic: "이번 주제",
+  generalBoard: "자유게시판",
   activeArtists: "활동 작가",
   discussionArtists: "토론 작가",
   submittedWorks: "제출 작품",
   recentDiscussion: "최근 토론",
   topicWorks: "주제 참여 작품",
-  write: "글 쓰기",
+  write: "글쓰기",
   comment: "댓글",
   reply: "답글",
   submitWork: "작품 제출",
@@ -126,8 +133,8 @@ const ko: CommunityCopy = {
   edit: "수정",
   remove: "삭제",
   login: "로그인",
-  loginHint: "로그인한 ROB 작가는 주제에 따로 신청하지 않고 글을 쓰고 작품을 제출할 수 있습니다.",
-  emptyTopics: "아직 열린 주제가 없습니다. 주제는 관리자가 만들고, 작가는 신청 없이 열린 주제에서 이야기하고 작품을 제출합니다.",
+  loginHint: "로그인한 회원은 글을 쓰고, 사진을 첨부하고, 댓글을 남길 수 있습니다.",
+  emptyTopics: "아직 열린 주제가 없습니다. 주제는 관리자가 만듭니다.",
   earlierBoard: "이전 자유게시판",
   noJoin: "신청 절차 없이 생각을 나누고, 작업을 공유하고, 작품을 모읍니다.",
   question: "질문",
@@ -143,13 +150,67 @@ const ko: CommunityCopy = {
   statement: "작업 노트",
   artist: "작가",
   comments: "댓글",
-  emptyPosts: "아직 이 주제의 글이 없습니다.",
+  emptyPosts: "아직 작성된 게시글이 없습니다.",
   emptyWorks: "아직 제출된 작품이 없습니다.",
   adminTopics: "주제 관리",
+  postsHeading: "게시글",
+  communityLead: "생각을 나누고, 작업을 공유하는 예술가들의 공간.",
 };
 
 export function communityText(lang: string): CommunityCopy {
   return lang === "ko" ? ko : en;
+}
+
+export function normalizeCommunityText(value: string | null | undefined): string {
+  return (value ?? "").replace(/\s+/g, " ").trim();
+}
+
+export function extraTopicText(title: string, description: string, question: string): string {
+  const base = normalizeCommunityText(title);
+  const descriptionText = normalizeCommunityText(description);
+  const questionText = normalizeCommunityText(question);
+  if (descriptionText && descriptionText !== base) return description.trim();
+  if (questionText && questionText !== base && questionText !== descriptionText) return question.trim();
+  return "";
+}
+
+export function formatTopicPeriod(startsAt: string | null | undefined, endsAt: string | null | undefined, lang: string): string {
+  const format = (iso: string) => new Intl.DateTimeFormat(lang === "ko" ? "ko-KR" : "en-US", {
+    timeZone: "UTC",
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+  }).format(new Date(iso));
+  if (startsAt && endsAt) return `${format(startsAt)} – ${format(endsAt)}`;
+  if (startsAt) return format(startsAt);
+  if (endsAt) return format(endsAt);
+  return "";
+}
+
+export type CommunityPostHome = {
+  topicId: string | null;
+  topicStatus: string | null;
+  boardName: string | null;
+  boardType: string | null;
+  boardStatus: string | null;
+};
+
+export type CommunityPostDisposition =
+  | "preserve-topic"
+  | "preserve-general"
+  | "delete-discussion"
+  | "delete-artwork"
+  | "delete-archive";
+
+export function classifyCommunityPost(post: CommunityPostHome): CommunityPostDisposition {
+  const name = normalizeCommunityText(post.boardName);
+  const freeBoard = name === "자유게시판" || name.toLowerCase() === "general discussion";
+  if (post.boardType === "ARTWORK") return "delete-artwork";
+  if (post.boardStatus === "ARCHIVED" || post.topicStatus === "ARCHIVED") return "delete-archive";
+  if (post.topicId) return "preserve-topic";
+  if (freeBoard || !post.boardType) return "preserve-general";
+  if (post.boardType === "DISCUSSION" || name === "토론" || name === "Discussions") return "delete-discussion";
+  return "preserve-general";
 }
 
 const REPORT_MENU: Record<string, {

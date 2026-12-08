@@ -287,7 +287,7 @@ const dictionary: Dictionary = {
   community_title: { en: "Community", ko: "커뮤니티", ja: "コミュニティ", fr: "Communauté" },
   community_subtitle: { en: "Share ideas, get feedback, find collaborators, and connect with fellow artists worldwide.", ko: "아이디어를 공유하고, 피드백을 받고, 협업 파트너를 찾고, 전 세계 아티스트와 연결하세요.", ja: "アイデアを共有し、フィードバックを得て、コラボレーターを見つけ、世界中のアーティストとつながりましょう。", fr: "Partagez des idées, obtenez des retours, trouvez des collaborateurs et connectez-vous avec des artistes du monde entier." },
   community_write_prompt: { en: "Share something with the community...", ko: "커뮤니티에 글을 남겨보세요...", ja: "コミュニティに投稿してみましょう...", fr: "Partagez quelque chose avec la communauté..." },
-  community_new_post: { en: "New Post", ko: "새 글 작성", ja: "新規投稿", fr: "Nouveau Post" },
+  community_new_post: { en: "Write Post", ko: "글쓰기", ja: "投稿する", fr: "Écrire" },
   community_title_placeholder: { en: "Post title", ko: "제목을 입력하세요", ja: "タイトルを入力", fr: "Titre du post" },
   community_content_placeholder: { en: "Write your thoughts...", ko: "내용을 작성하세요...", ja: "内容を書いてください...", fr: "Écrivez vos pensées..." },
   community_publish: { en: "Publish", ko: "게시", ja: "投稿", fr: "Publier" },

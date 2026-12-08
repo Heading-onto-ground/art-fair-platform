@@ -8,20 +8,19 @@ import { colors, F, S } from "@/lib/design";
 export function CommunityChrome({
   lang,
   active,
-  writeHref = "/community/topics",
+  writeHref = "/community?board=topic#write",
   children,
 }: {
   lang: string;
-  active: "home" | "topics" | "discussions" | "works" | "archive";
+  active: "home" | "topics" | "general" | "discussions" | "works" | "archive";
   writeHref?: string;
   children: React.ReactNode;
 }) {
   const copy = communityText(lang);
+  const selected = active === "general" ? "general" : "topics";
   const tabs = [
-    { id: "topics", href: "/community/topics", label: copy.topics },
-    { id: "discussions", href: "/community#discussions", label: copy.discussions },
-    { id: "works", href: "/community/works", label: copy.works },
-    { id: "archive", href: "/community/archive", label: copy.archive },
+    { id: "topics", href: "/community?board=topic", label: copy.topics },
+    { id: "general", href: "/community?board=general", label: copy.generalBoard },
   ] as const;
 
   return (
@@ -33,21 +32,18 @@ export function CommunityChrome({
             <Link href="/community" style={{ textDecoration: "none", color: "inherit" }}>
               <h1 style={{ fontFamily: S, fontSize: "clamp(36px, 6vw, 56px)", fontWeight: 400, margin: 0 }}>{copy.community}</h1>
             </Link>
-            <p style={{ fontFamily: F, fontSize: 13, color: colors.textMuted, margin: "8px 0 0", maxWidth: 560 }}>{copy.noJoin}</p>
+            <p style={{ fontFamily: F, fontSize: 13, color: colors.textMuted, margin: "8px 0 0", maxWidth: 560 }}>{copy.communityLead}</p>
           </div>
           <Link href={writeHref} style={primaryLink}>{copy.newPost}</Link>
         </div>
         <nav aria-label={copy.community} style={{ display: "flex", gap: 8, overflowX: "auto", marginTop: 22, paddingBottom: 4 }}>
           {tabs.map((tab) => (
-            <Link key={tab.id} href={tab.href} style={tab.id === active || (active === "home" && tab.id === "topics") ? tabOn : tabOff}>
+            <Link key={tab.id} href={tab.href} style={tab.id === selected ? tabOn : tabOff}>
               {tab.label}
             </Link>
           ))}
         </nav>
         <div style={{ marginTop: 28 }}>{children}</div>
-        <p style={{ marginTop: 36 }}>
-          <Link href="/community/board" style={{ fontFamily: F, fontSize: 12, color: colors.textMuted }}>{copy.earlierBoard}</Link>
-        </p>
       </main>
     </div>
   );

@@ -37,7 +37,7 @@ type Report = {
 
 type Metrics = Record<string, number | null>;
 
-const STATUSES = ["DRAFT", "OPEN", "DISCUSSION", "CREATION", "SUBMISSION", "ARCHIVED"];
+const STATUSES = ["DRAFT", "OPEN"];
 const VISIBILITIES = ["PUBLIC", "MEMBERS", "ARTISTS"];
 
 const empty = {
@@ -49,10 +49,7 @@ const empty = {
   visibility: "PUBLIC",
   startsAt: "",
   discussionEndsAt: "",
-  submissionOpensAt: "",
-  submissionDeadline: "",
   participationNote: "",
-  allowedMedia: "",
 };
 
 function localInput(iso: string | null) {
@@ -115,8 +112,7 @@ export default function AdminCommunityTopicsPage() {
       ...form,
       startsAt: form.startsAt ? new Date(form.startsAt).toISOString() : "",
       discussionEndsAt: form.discussionEndsAt ? new Date(form.discussionEndsAt).toISOString() : "",
-      submissionOpensAt: form.submissionOpensAt ? new Date(form.submissionOpensAt).toISOString() : "",
-      submissionDeadline: form.submissionDeadline ? new Date(form.submissionDeadline).toISOString() : "",
+      status: form.status === "DRAFT" ? "DRAFT" : "OPEN",
     };
     const res = await fetch(editingId ? `/api/admin/community/topics/${editingId}` : "/api/admin/community/topics", {
       method: editingId ? "PATCH" : "POST",
@@ -141,14 +137,11 @@ export default function AdminCommunityTopicsPage() {
       slug: topic.slug,
       description: topic.description,
       question: topic.question,
-      status: topic.status,
       visibility: topic.visibility,
       startsAt: localInput(topic.startsAt),
       discussionEndsAt: localInput(topic.discussionEndsAt),
-      submissionOpensAt: localInput(topic.submissionOpensAt),
-      submissionDeadline: localInput(topic.submissionDeadline),
       participationNote: topic.participationNote || "",
-      allowedMedia: topic.allowedMedia || "",
+      status: topic.status === "DRAFT" ? "DRAFT" : "OPEN",
     });
   }
 
@@ -174,12 +167,6 @@ export default function AdminCommunityTopicsPage() {
     await load();
   }
 
-  async function remind() {
-    const res = await fetch("/api/admin/community/reminders", { method: "POST", credentials: "include" });
-    const data = await res.json().catch(() => ({}));
-    setMessage(res.ok ? `reminders ${data.created ?? 0}` : data.error || "reminder failed");
-  }
-
   if (!ready) return null;
 
   return (
@@ -197,11 +184,8 @@ export default function AdminCommunityTopicsPage() {
           <textarea value={form.description} onChange={(event) => setField("description", event.target.value)} placeholder="설명" required style={{ ...inputStyle, minHeight: 90 }} />
           <textarea value={form.question} onChange={(event) => setField("question", event.target.value)} placeholder="핵심 질문" required style={{ ...inputStyle, minHeight: 70 }} />
           <label style={labelStyle}>시작<input type="datetime-local" value={form.startsAt} onChange={(event) => setField("startsAt", event.target.value)} required style={inputStyle} /></label>
-          <label style={labelStyle}>토론 종료<input type="datetime-local" value={form.discussionEndsAt} onChange={(event) => setField("discussionEndsAt", event.target.value)} style={inputStyle} /></label>
-          <label style={labelStyle}>제출 시작<input type="datetime-local" value={form.submissionOpensAt} onChange={(event) => setField("submissionOpensAt", event.target.value)} style={inputStyle} /></label>
-          <label style={labelStyle}>제출 마감<input type="datetime-local" value={form.submissionDeadline} onChange={(event) => setField("submissionDeadline", event.target.value)} style={inputStyle} /></label>
-          <input value={form.allowedMedia} onChange={(event) => setField("allowedMedia", event.target.value)} placeholder="허용 매체" style={inputStyle} />
-          <textarea value={form.participationNote} onChange={(event) => setField("participationNote", event.target.value)} placeholder="안내 문장. 신청 버튼이 아닙니다." style={{ ...inputStyle, minHeight: 70 }} />
+          <label style={labelStyle}>종료<input type="datetime-local" value={form.discussionEndsAt} onChange={(event) => setField("discussionEndsAt", event.target.value)} style={inputStyle} /></label>
+          <textarea value={form.participationNote} onChange={(event) => setField("participationNote", event.target.value)} placeholder="설명. 비워 두면 제목만 표시됩니다." style={{ ...inputStyle, minHeight: 70 }} />
           <select value={form.visibility} onChange={(event) => setField("visibility", event.target.value)} style={inputStyle} aria-label="공개 범위">
             {VISIBILITIES.map((item) => <option key={item}>{item}</option>)}
           </select>
@@ -215,7 +199,7 @@ export default function AdminCommunityTopicsPage() {
           {topics.map((topic) => (
             <button key={topic.id} type="button" onClick={() => edit(topic)} style={{ textAlign: "left", border: "1px solid #E8E3DB", background: "#fff", padding: 12, cursor: "pointer" }}>
               <strong style={{ fontFamily: S, fontSize: 22, fontWeight: 400 }}>{topic.title}</strong>
-              <div style={{ fontFamily: F, fontSize: 12 }}>{topic.status} · {topic.visibility} · 활동 {topic.activeArtists} · 제출 {topic.submissionCount}</div>
+              <div style={{ fontFamily: F, fontSize: 12 }}>{topic.status === "DRAFT" ? "초안" : "공개"} · {topic.visibility}</div>
             </button>
           ))}
         </section>
@@ -230,7 +214,6 @@ export default function AdminCommunityTopicsPage() {
 
         <section style={{ marginTop: 28 }}>
           <h2 style={{ fontFamily: S, fontSize: 28, fontWeight: 400 }}>파일럿 지표</h2>
-          <button type="button" onClick={remind} style={buttonStyle}>마감 알림 보내기</button>
           {metrics && (
             <ul style={{ fontFamily: F, fontSize: 14, lineHeight: 1.7 }}>
               {Object.entries(metrics).map(([key, value]) => <li key={key}>{key}: {value == null ? "—" : String(value)}</li>)}
