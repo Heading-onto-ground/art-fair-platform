@@ -43,6 +43,8 @@ export type PostResponse = {
   liked: boolean;
   commentCount: number;
   comments: Comment[];
+  boardNumber?: number | null;
+  viewCount: number;
   createdAt: number;
   updatedAt: number;
 };
@@ -195,6 +197,8 @@ type SerializablePost = {
   kind?: string | null;
   hidden?: boolean | null;
   pinned: boolean;
+  boardNumber?: number | null;
+  viewCount?: number | null;
   createdAt: Date | number | string;
   updatedAt: Date | number | string;
   likes?: { userId: string }[];
@@ -234,6 +238,8 @@ export function serializePost(post: SerializablePost, currentUserId?: string): P
     liked,
     commentCount: post._count?.comments ?? comments.length,
     comments,
+    boardNumber: post.boardNumber ?? null,
+    viewCount: post.viewCount ?? 0,
     createdAt: post.createdAt instanceof Date ? post.createdAt.getTime() : Number(post.createdAt),
     updatedAt: post.updatedAt instanceof Date ? post.updatedAt.getTime() : Number(post.updatedAt),
   };

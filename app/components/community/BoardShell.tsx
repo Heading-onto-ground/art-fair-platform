@@ -2,14 +2,14 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import TopBar from "@/app/components/TopBar";
 import ArtistBottomNav from "@/app/components/ArtistBottomNav";
 import { useLanguage } from "@/lib/useLanguage";
 import { communityText, extraTopicText, formatTopicPeriod } from "@/lib/community/copy";
+import { formatBoardDate, isNewBoardPost, type BoardSearchField } from "@/lib/community/boardList";
 import { colors, F } from "@/lib/design";
-import { buttonStyle, fieldStyle, timeAgo } from "@/app/components/community/CommunityChrome";
-import PostImagePicker from "@/app/components/community/PostImagePicker";
+import { buttonStyle } from "@/app/components/community/CommunityChrome";
 
 type Board = {
   id: string;
@@ -29,26 +29,55 @@ type TopicCard = {
   discussionEndsAt: string | null;
 };
 
+type ListPost = {
+  id: string;
+  boardNumber: number | null;
+  title: string;
+  authorName: string;
+  createdAt: string;
+  commentCount: number;
+  viewCount: number;
+  hasImage: boolean;
+};
+
 type Detail = {
   board: Board & { canWrite: boolean };
-  posts: { id: string; title: string; authorName: string; createdAt: string; commentCount: number }[];
+  posts: ListPost[];
+  page: number;
+  totalPages: number;
+  total: number;
+  q: string;
+  field: BoardSearchField;
 };
 
 type MenuId = "topic" | "general";
 
+function PhotoMark() {
+  return (
+    <svg className="board-photo" width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
+      <rect x="1" y="2.5" width="12" height="9" fill="none" stroke="currentColor" strokeWidth="1" />
+      <circle cx="5" cy="6" r="1" fill="currentColor" />
+      <path d="M2.5 10.5 L5.5 7.5 L8 9.5 L10 7 L12 9.5" fill="none" stroke="currentColor" strokeWidth="1" />
+    </svg>
+  );
+}
+
 export default function BoardShell() {
   const { lang } = useLanguage();
   const copy = communityText(lang);
+  const router = useRouter();
   const params = useSearchParams();
   const requested = params.get("board") === "general" ? "general" : "topic";
+  const page = params.get("page") || "1";
+  const q = params.get("q") || "";
+  const field = (params.get("field") || "all") as BoardSearchField;
   const [menu, setMenu] = useState<MenuId>(requested);
   const [menuOpen, setMenuOpen] = useState(false);
   const [boards, setBoards] = useState<Board[]>([]);
   const [topics, setTopics] = useState<TopicCard[]>([]);
   const [detail, setDetail] = useState<Detail | null>(null);
-  const [title, setTitle] = useState("");
-  const [content, setContent] = useState("");
-  const [images, setImages] = useState<string[]>([]);
+  const [draftQ, setDraftQ] = useState(q);
+  const [draftField, setDraftField] = useState<BoardSearchField>(field === "title" || field === "content" || field === "author" ? field : "all");
   const [message, setMessage] = useState("");
   const [ready, setReady] = useState(false);
   const ko = lang === "ko";
@@ -56,6 +85,11 @@ export default function BoardShell() {
   useEffect(() => {
     setMenu(requested);
   }, [requested]);
+
+  useEffect(() => {
+    setDraftQ(q);
+    setDraftField(field === "title" || field === "content" || field === "author" ? field : "all");
+  }, [q, field]);
 
   useEffect(() => {
     Promise.all([
@@ -89,7 +123,10 @@ export default function BoardShell() {
     }
     let cancelled = false;
     setReady(false);
-    fetch(`/api/community/boards/${selected.id}`, { credentials: "include" })
+    const search = new URLSearchParams({ page, field: draftField });
+    if (q) search.set("q", q);
+    search.set("field", field === "title" || field === "content" || field === "author" ? field : "all");
+    fetch(`/api/community/boards/${selected.id}?${search.toString()}`, { credentials: "include" })
       .then((res) => res.json())
       .then((data) => {
         if (cancelled) return;
@@ -105,44 +142,32 @@ export default function BoardShell() {
     return () => {
       cancelled = true;
     };
-  }, [selected?.id]);
+  }, [selected?.id, page, q, field]);
 
-  function choose(next: MenuId) {
-    setMenu(next);
-    setDetail(null);
-    setMenuOpen(false);
-    setMessage("");
+  function openList(next: MenuId, nextPage?: string, nextQ?: string, nextField?: BoardSearchField) {
     const url = new URL(window.location.href);
     url.searchParams.set("board", next);
-    window.history.replaceState(null, "", url.toString());
-  }
-
-  async function publish(event: React.FormEvent) {
-    event.preventDefault();
-    if (!selected) return;
+    const query = nextQ ?? "";
+    const chosenField = nextField ?? "all";
+    if (query) url.searchParams.set("q", query);
+    else url.searchParams.delete("q");
+    if (chosenField !== "all") url.searchParams.set("field", chosenField);
+    else url.searchParams.delete("field");
+    if (nextPage && nextPage !== "1") url.searchParams.set("page", nextPage);
+    else url.searchParams.delete("page");
+    setMenu(next);
+    setMenuOpen(false);
     setMessage("");
-    const res = await fetch(`/api/community/boards/${selected.id}/posts`, {
-      method: "POST",
-      credentials: "include",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ title, content, imageUrls: images }),
-    });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) {
-      setMessage(String(data.error || (ko ? "글을 저장하지 못했습니다." : "The post was not saved.")));
-      return;
-    }
-    setTitle("");
-    setContent("");
-    setImages([]);
-    const next = await fetch(`/api/community/boards/${selected.id}`, { credentials: "include" }).then((item) => item.json());
-    if (next.board) setDetail(next as Detail);
+    router.replace(`${url.pathname}?${url.searchParams.toString()}`);
   }
 
   const items: { id: MenuId; label: string }[] = [
     { id: "topic", label: copy.topics },
     { id: "general", label: copy.generalBoard },
   ];
+  const canWrite = Boolean(detail?.board.canWrite && detail.board.boardType !== "GROUP");
+  const posts = detail?.posts ?? [];
+  const searching = q.trim().length > 0;
 
   const tree = (
     <nav aria-label={ko ? "게시판" : "Boards"} style={{ borderRight: `1px solid ${colors.border}` }}>
@@ -153,7 +178,7 @@ export default function BoardShell() {
         <button
           key={item.id}
           type="button"
-          onClick={() => choose(item.id)}
+          onClick={() => openList(item.id)}
           style={{
             display: "block",
             width: "100%",
@@ -174,8 +199,6 @@ export default function BoardShell() {
     </nav>
   );
 
-  const canWrite = Boolean(detail?.board.canWrite && detail.board.boardType !== "GROUP");
-
   return (
     <div className="community-page" style={{ minHeight: "100vh", background: "transparent", color: colors.textPrimary }}>
       <TopBar />
@@ -189,50 +212,95 @@ export default function BoardShell() {
             {ko ? "게시판" : "Boards"}
           </button>
         </div>
-        <div className="board-layout" style={{ display: "grid", gridTemplateColumns: "260px 1fr", gap: 28, marginTop: 24, alignItems: "start" }}>
+        <div className="board-layout" style={{ display: "grid", gridTemplateColumns: "220px 1fr", gap: 28, marginTop: 20, alignItems: "start" }}>
           <aside className={menuOpen ? "board-tree open" : "board-tree"}>{tree}</aside>
           <section>
-            {menu === "topic" && (
-              <header>
-                <div style={{ fontFamily: F, fontSize: 12, letterSpacing: "0.12em", textTransform: "uppercase", color: colors.accent }}>{copy.currentTopic}</div>
-                {period && <p style={{ fontFamily: F, fontSize: 13, color: colors.textMuted, margin: "8px 0 0" }}>{period}</p>}
-                {topic ? (
+            <div style={{ display: "flex", justifyContent: "space-between", gap: 12, alignItems: "flex-start" }}>
+              <div style={{ minWidth: 0 }}>
+                {menu === "topic" ? (
                   <>
-                    <h2 style={{ fontFamily: F, fontSize: 24, fontWeight: 500, letterSpacing: "-0.03em", margin: "12px 0 0" }}>{topic.title}</h2>
-                    {topicBody && <p style={{ fontFamily: F, fontSize: 14, lineHeight: 1.7 }}>{topicBody}</p>}
+                    <div style={{ fontFamily: F, fontSize: 12, letterSpacing: "0.12em", textTransform: "uppercase", color: colors.accent }}>{copy.currentTopic}</div>
+                    {period && <p style={{ fontFamily: F, fontSize: 13, color: colors.textMuted, margin: "6px 0 0" }}>{period}</p>}
+                    {topic ? (
+                      <>
+                        <h2 style={{ fontFamily: F, fontSize: 20, fontWeight: 500, letterSpacing: "-0.02em", margin: "8px 0 0" }}>{topic.title}</h2>
+                        {topicBody && <p style={{ fontFamily: F, fontSize: 14, lineHeight: 1.6, margin: "8px 0 0" }}>{topicBody}</p>}
+                      </>
+                    ) : (
+                      <p style={{ fontFamily: F, fontSize: 15, lineHeight: 1.6 }}>{copy.emptyTopics}</p>
+                    )}
                   </>
                 ) : (
-                  <p style={{ fontFamily: F, fontSize: 15, lineHeight: 1.6 }}>{copy.emptyTopics}</p>
+                  <h2 style={{ fontFamily: F, fontSize: 20, fontWeight: 500, letterSpacing: "-0.02em", margin: 0 }}>{copy.generalBoard}</h2>
                 )}
-              </header>
-            )}
-            {menu === "general" && (
-              <h2 style={{ fontFamily: F, fontSize: 24, fontWeight: 500, letterSpacing: "-0.03em", margin: 0 }}>{copy.generalBoard}</h2>
-            )}
-            <div style={{ display: "flex", justifyContent: "space-between", gap: 12, alignItems: "baseline", marginTop: 22 }}>
-              <h3 style={{ fontFamily: F, fontSize: 16, fontWeight: 500, margin: 0 }}>{copy.postsHeading}</h3>
-              {canWrite && <a href="#write" style={{ fontFamily: F, fontSize: 14, color: colors.textPrimary }}>{copy.write}</a>}
-            </div>
-            {ready && detail && detail.posts.length > 0 ? (
-              <div style={{ marginTop: 8 }}>
-                {detail.posts.map((post) => (
-                  <Link key={post.id} href={`/community/posts/${post.id}`} style={{ display: "block", textDecoration: "none", color: "inherit", borderTop: `1px solid ${colors.border}`, padding: "14px 0" }}>
-                    <div style={{ fontFamily: F, fontSize: 18, fontWeight: 500, letterSpacing: "-0.02em" }}>{post.title}</div>
-                    <div style={{ fontFamily: F, fontSize: 12, color: colors.textMuted }}>{post.authorName} · {ko ? `댓글 ${post.commentCount}` : `${post.commentCount} comments`} · {timeAgo(post.createdAt, lang)}</div>
-                  </Link>
-                ))}
               </div>
-            ) : ready ? (
-              <p style={{ fontFamily: F, color: colors.textMuted }}>{copy.emptyPosts}</p>
-            ) : null}
-            {detail && canWrite && (
-              <form id="write" onSubmit={publish} style={{ marginTop: 28, display: "grid", gap: 10 }}>
-                <input value={title} onChange={(event) => setTitle(event.target.value)} placeholder={ko ? "제목을 입력하세요." : "Title"} style={fieldStyle} />
-                <textarea value={content} onChange={(event) => setContent(event.target.value)} placeholder={ko ? "내용을 입력하세요." : "Post"} rows={5} style={fieldStyle} />
-                <PostImagePicker images={images} onChange={setImages} lang={lang} />
-                <button type="submit" style={{ ...buttonStyle, justifySelf: "start" }}>{copy.write}</button>
+              {canWrite && (
+                <Link href={`/community/write?board=${menu}`} className="board-write" style={{ ...buttonStyle, textDecoration: "none", whiteSpace: "nowrap" }}>
+                  {copy.write}
+                </Link>
+              )}
+            </div>
+
+            {ready && detail && (
+              <div className="board-index" style={{ marginTop: 18 }}>
+                <div className="board-head">
+                  <span>{copy.numberColumn}</span>
+                  <span>{copy.titleColumn}</span>
+                  <span>{copy.authorColumn}</span>
+                  <span>{copy.dateColumn}</span>
+                  <span>{copy.viewsColumn}</span>
+                </div>
+                {posts.length > 0 ? posts.map((post) => (
+                  <article key={post.id} className="board-row">
+                    <div className="board-main">
+                      <span className="num">{post.boardNumber ?? ""}</span>
+                      <div className="board-title">
+                        <Link href={`/community/posts/${post.id}`}>{post.title}</Link>
+                        {post.commentCount > 0 && <span className="count" aria-label={`${copy.commentCountLabel} ${post.commentCount}`}>[{post.commentCount}]</span>}
+                        {post.hasImage && <span className="photo" title={copy.photoMark}><PhotoMark /></span>}
+                        {isNewBoardPost(post.createdAt) && <span className="new">{copy.newMark}</span>}
+                      </div>
+                    </div>
+                    <div className="board-meta">
+                      <span className="author">{post.authorName}</span>
+                      <time className="date" dateTime={post.createdAt}>{formatBoardDate(post.createdAt)}</time>
+                      <span className="views"><span className="view-label">{copy.viewsColumn} </span>{post.viewCount}</span>
+                    </div>
+                  </article>
+                )) : (
+                  <p style={{ fontFamily: F, color: colors.textMuted, margin: "14px 0" }}>{searching ? copy.searchEmpty : copy.emptyPosts}</p>
+                )}
+              </div>
+            )}
+
+            {ready && detail && detail.totalPages > 1 && (
+              <nav aria-label={ko ? "페이지" : "Pages"} className="board-pages">
+                <button type="button" disabled={detail.page <= 1} onClick={() => openList(menu, String(detail.page - 1), q, field)}>{copy.prevPage}</button>
+                {Array.from({ length: detail.totalPages }, (_, index) => index + 1).map((number) => (
+                  <button key={number} type="button" aria-current={number === detail.page ? "page" : undefined} onClick={() => openList(menu, String(number), q, field)}>{number}</button>
+                ))}
+                <button type="button" disabled={detail.page >= detail.totalPages} onClick={() => openList(menu, String(detail.page + 1), q, field)}>{copy.nextPage}</button>
+              </nav>
+            )}
+
+            {ready && detail && (
+              <form
+                className="board-search"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  openList(menu, "1", draftQ.trim(), draftField);
+                }}
+              >
+                <select aria-label={copy.searchAll} value={draftField} onChange={(event) => setDraftField(event.target.value as BoardSearchField)}>
+                  <option value="all">{copy.searchAll}</option>
+                  <option value="title">{copy.searchTitle}</option>
+                  <option value="content">{copy.searchContent}</option>
+                  <option value="author">{copy.searchAuthor}</option>
+                </select>
+                <input value={draftQ} onChange={(event) => setDraftQ(event.target.value)} placeholder={copy.searchPlaceholder} />
               </form>
             )}
+
             {detail && !canWrite && (
               <p style={{ fontFamily: F, fontSize: 13 }}>
                 <Link href={`/login?redirect=${encodeURIComponent(`/community?board=${menu}`)}`} style={{ color: colors.textPrimary }}>{copy.login}</Link>
@@ -246,11 +314,46 @@ export default function BoardShell() {
       <ArtistBottomNav lang={lang} activeTab="community" />
       <style jsx global>{`
         .board-menu-toggle { display: none; }
+        .board-head, .board-row { display: grid; grid-template-columns: 52px minmax(0, 1fr) 112px 96px 48px; column-gap: 12px; align-items: center; }
+        .board-head { font-family: ${F}; font-size: 12px; color: ${colors.textMuted}; border-bottom: 1px solid ${colors.border}; padding: 8px 0; }
+        .board-head span:first-child, .board-head span:last-child { text-align: right; }
+        .board-row { min-height: 40px; padding: 7px 0; border-bottom: 1px solid ${colors.borderLight}; font-family: ${F}; font-size: 14px; }
+        .board-main, .board-meta { display: contents; }
+        .num, .views, .date { font-variant-numeric: tabular-nums; }
+        .num, .views { text-align: right; }
+        .board-title { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
+        .board-title a { color: inherit; text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .board-title a:hover { text-decoration: underline; }
+        .count { color: ${colors.textMuted}; font-size: 12px; flex: none; }
+        .photo { color: ${colors.textMuted}; display: inline-flex; flex: none; }
+        .new { color: ${colors.signal}; font-size: 10px; letter-spacing: 0.08em; flex: none; }
+        .author, .date { color: ${colors.textSecondary}; font-size: 13px; }
+        .author { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .view-label { display: none; }
+        .board-pages { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-top: 18px; }
+        .board-pages button { min-width: 32px; height: 32px; border: 1px solid ${colors.border}; background: transparent; font-family: ${F}; font-size: 13px; color: ${colors.textPrimary}; cursor: pointer; }
+        .board-pages button[aria-current="page"] { background: #1A1A1A; color: #FDFBF7; border-color: #1A1A1A; }
+        .board-pages button:disabled { color: ${colors.textLight}; cursor: default; }
+        .board-search { display: flex; gap: 8px; justify-content: center; margin-top: 16px; }
+        .board-search select, .board-search input { height: 36px; border: 1px solid ${colors.border}; background: #fff; font-family: ${F}; font-size: 13px; color: ${colors.textPrimary}; padding: 0 10px; }
+        .board-search input { width: min(280px, 56vw); }
         @media (max-width: 800px) {
           .board-layout { grid-template-columns: 1fr !important; }
           .board-menu-toggle { display: inline-flex; }
           .board-tree { display: none; }
           .board-tree.open { display: block; border: 1px solid ${colors.border}; margin-bottom: 16px; }
+          .board-head { display: none; }
+          .board-row { display: block; min-height: 0; padding: 10px 0; }
+          .board-main, .board-meta { display: flex; gap: 8px; align-items: baseline; }
+          .board-meta { margin-top: 3px; }
+          .board-title { flex: 1; min-width: 0; }
+          .board-title a { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+          .num { text-align: left; flex: none; color: ${colors.textMuted}; }
+          .author { flex: none; max-width: 42%; }
+          .date { flex: none; }
+          .views { margin-left: auto; text-align: right; }
+          .view-label { display: inline; }
+          .board-write { align-self: flex-start; }
         }
       `}</style>
     </div>

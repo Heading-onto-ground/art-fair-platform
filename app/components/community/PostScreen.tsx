@@ -8,8 +8,8 @@ import { colors, F, S } from "@/lib/design";
 import { buttonStyle, CommunityChrome, fieldStyle, timeAgo } from "@/app/components/community/CommunityChrome";
 import ContentMenu from "@/app/components/community/ContentMenu";
 import PostImageGallery from "@/app/components/community/PostImageGallery";
-import PostImagePicker from "@/app/components/community/PostImagePicker";
 import TranslateBar from "@/app/components/community/TranslateBar";
+import { formatBoardDate } from "@/lib/community/boardList";
 
 type Comment = {
   id: string;
@@ -31,6 +31,8 @@ type Post = {
   authorId: string;
   authorName: string;
   createdAt: number;
+  boardNumber?: number | null;
+  viewCount?: number;
   likeCount?: number;
   liked?: boolean;
   comments: Comment[];
@@ -45,32 +47,12 @@ export default function PostScreen({ id }: { id: string }) {
   const [role, setRole] = useState<string | null>(null);
   const [text, setText] = useState("");
   const [replyTo, setReplyTo] = useState<string | null>(null);
-  const [editing, setEditing] = useState(false);
-  const [title, setTitle] = useState("");
-  const [content, setContent] = useState("");
-  const [images, setImages] = useState<string[]>([]);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [shownPost, setShownPost] = useState<{ title: string; content: string } | null>(null);
   const [shownComments, setShownComments] = useState<Record<string, string>>({});
   const menu = reportMenuCopy(lang);
-
-  async function load() {
-    const res = await fetch(`/api/community/posts/${id}`, { credentials: "include" });
-    const data = await res.json();
-    if (!res.ok) {
-      setError(data.error || "not found");
-      setPost(null);
-      return;
-    }
-    setPost(data.post);
-    setTopic(data.topic);
-    setTitle(data.post.title);
-    setContent(data.post.content);
-    setImages(data.post.imageUrls?.length ? data.post.imageUrls : data.post.imageUrl ? [data.post.imageUrl] : []);
-    setError("");
-  }
 
   useEffect(() => {
     let cancelled = false;
@@ -85,9 +67,6 @@ export default function PostScreen({ id }: { id: string }) {
         }
         setPost(data.post);
         setTopic(data.topic);
-        setTitle(data.post.title);
-        setContent(data.post.content);
-        setImages(data.post.imageUrls?.length ? data.post.imageUrls : data.post.imageUrl ? [data.post.imageUrl] : []);
         setError("");
       })
       .catch(() => {
@@ -104,6 +83,24 @@ export default function PostScreen({ id }: { id: string }) {
     return () => {
       cancelled = true;
     };
+  }, [id]);
+
+  useEffect(() => {
+    const key = `rob-community-view:${id}`;
+    try {
+      if (sessionStorage.getItem(key)) return;
+      sessionStorage.setItem(key, "1");
+    } catch {
+      return;
+    }
+    fetch(`/api/community/posts/${id}/view`, { method: "POST", credentials: "include" })
+      .then((res) => res.json())
+      .then((data) => {
+        if (typeof data.viewCount === "number") {
+          setPost((current) => current ? { ...current, viewCount: data.viewCount } : current);
+        }
+      })
+      .catch(() => {});
   }, [id]);
 
   async function sendComment(event: React.FormEvent) {
@@ -124,26 +121,9 @@ export default function PostScreen({ id }: { id: string }) {
     if (data.post) setPost(data.post);
   }
 
-  async function savePost(event: React.FormEvent) {
-    event.preventDefault();
-    const res = await fetch(`/api/community/posts/${id}`, {
-      method: "PATCH",
-      credentials: "include",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ title, content, imageUrls: images }),
-    });
-    if (!res.ok) {
-      const data = await res.json().catch(() => ({}));
-      setError(data.error || "save failed");
-      return;
-    }
-    setEditing(false);
-    await load();
-  }
-
   async function removePost() {
     const res = await fetch(`/api/community/posts/${id}`, { method: "DELETE", credentials: "include" });
-    if (res.ok) window.location.href = topic ? `/community/topics/${topic.slug}` : "/community";
+    if (res.ok) window.location.href = topic ? "/community?board=topic" : "/community?board=general";
   }
 
   async function changeComment(commentId: string, next: string, method: "PATCH" | "DELETE") {
@@ -215,40 +195,29 @@ export default function PostScreen({ id }: { id: string }) {
   const shownContent = shownPost?.content ?? post.content;
 
   return (
-    <CommunityChrome lang={lang} active={topic ? "topics" : "general"} writeHref={topic ? "/community?board=topic#write" : "/community?board=general#write"}>
+    <CommunityChrome lang={lang} active={topic ? "topics" : "general"} writeHref={topic ? "/community/write?board=topic" : "/community/write?board=general"}>
       {topic && <Link href="/community?board=topic" style={{ fontFamily: F, color: colors.textMuted }}>{topic.title}</Link>}
       <div style={{ display: "flex", alignItems: "flex-start", gap: 12 }}>
         <p style={{ fontFamily: F, fontSize: 12, color: colors.textMuted, margin: 0 }}>
-          {post.pinned ? `${copy.pinned} · ` : ""}{post.authorName} · {timeAgo(new Date(post.createdAt).toISOString(), lang)}
+          {post.boardNumber ? `${post.boardNumber} · ` : ""}{post.pinned ? `${copy.pinned} · ` : ""}{post.authorName} · {formatBoardDate(post.createdAt)} · {copy.viewsColumn} {post.viewCount ?? 0}
         </p>
         <ContentMenu
           lang={lang}
           signedIn={Boolean(userId)}
           mine={mine}
-          onEdit={editable ? () => setEditing((value) => !value) : undefined}
+          onEdit={editable ? () => { window.location.href = `/community/posts/${id}/edit`; } : undefined}
           onDelete={editable ? removePost : undefined}
           onReport={mine ? undefined : (reason) => report("post", post.id, reason)}
         />
       </div>
-      {editing ? (
-        <form onSubmit={savePost} style={{ display: "grid", gap: 10 }}>
-          <input value={title} onChange={(event) => setTitle(event.target.value)} style={fieldStyle} />
-          <textarea value={content} onChange={(event) => setContent(event.target.value)} style={{ ...fieldStyle, minHeight: 140 }} />
-          <PostImagePicker images={images} onChange={setImages} lang={lang} />
-          <button type="submit" style={buttonStyle}>{copy.save}</button>
-        </form>
-      ) : (
-        <>
-          <h2 style={{ fontFamily: S, fontSize: "clamp(40px, 6vw, 68px)", fontWeight: 400, lineHeight: 0.95, letterSpacing: "-0.03em" }}>{shownTitle}</h2>
-          <PostImageGallery images={photos} />
-          <p style={{ fontFamily: F, fontSize: 16, lineHeight: 1.7, whiteSpace: "pre-wrap" }}>{shownContent}</p>
-          <TranslateBar
-            lang={lang}
-            texts={[post.title, post.content]}
-            onChange={(values) => setShownPost(values ? { title: values[0] || post.title, content: values[1] || post.content } : null)}
-          />
-        </>
-      )}
+      <h2 style={{ fontFamily: S, fontSize: "clamp(32px, 5vw, 48px)", fontWeight: 400, lineHeight: 1.05, letterSpacing: "-0.03em" }}>{shownTitle}</h2>
+      <PostImageGallery images={photos} />
+      <p style={{ fontFamily: F, fontSize: 16, lineHeight: 1.7, whiteSpace: "pre-wrap" }}>{shownContent}</p>
+      <TranslateBar
+        lang={lang}
+        texts={[post.title, post.content]}
+        onChange={(values) => setShownPost(values ? { title: values[0] || post.title, content: values[1] || post.content } : null)}
+      />
       <button
         type="button"
         onClick={like}
