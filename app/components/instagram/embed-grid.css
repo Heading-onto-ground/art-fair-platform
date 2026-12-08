@@ -9,8 +9,9 @@
 .gallery-hall {
   position: relative;
   margin: 0;
-  padding: 48px max(24px, 4vw) 8%;
+  padding: 0 0 8%;
   overflow: hidden;
+  container-type: inline-size;
   background-color: #f3efe8;
   background-image: url("/gallery/desktop/gallery-desktop-white-cube.webp");
   background-repeat: no-repeat;
@@ -18,23 +19,33 @@
   background-size: 100% auto;
 }
 
+.ig-embed-scale {
+  width: 100%;
+  height: calc(860px * min(1, 100cqi / 1092px));
+  overflow: hidden;
+}
+
 .ig-embed-grid {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   justify-content: center;
   align-items: flex-start;
   gap: 28px 36px;
-  width: 100%;
+  box-sizing: border-box;
+  width: 1092px;
+  max-width: none;
   margin: 0;
-  overflow-x: clip;
+  padding: 48px 0 24px;
+  transform: scale(min(1, 100cqi / 1092px));
+  transform-origin: top left;
 }
 
 .ig-embed-card {
   position: relative;
   flex: 0 0 340px;
   width: 340px;
-  max-width: calc((100% - 72px) / 3);
-  min-width: 0;
+  max-width: 340px;
+  min-width: 326px;
   padding: 0;
   background: none;
   box-shadow: none;
@@ -48,17 +59,18 @@
 }
 
 .ig-embed-card .instagram-media {
-  width: 100% !important;
-  max-width: 100% !important;
-  min-width: 0 !important;
+  width: 340px !important;
+  max-width: 340px !important;
+  min-width: 326px !important;
+  min-height: 480px;
   margin: 0 !important;
   background: #fff;
 }
 
 .ig-embed-card iframe {
-  width: 100% !important;
-  max-width: 100% !important;
-  min-width: 0 !important;
+  width: 340px !important;
+  max-width: 340px !important;
+  min-width: 326px !important;
 }
 
 .ig-embed-wait {
@@ -86,45 +98,13 @@
   line-height: 1.4;
 }
 
-@media (max-width: 1107px) and (min-width: 740px) {
-  .ig-embed-card {
-    flex-basis: 340px;
-    max-width: calc((100% - 36px) / 2);
-  }
-}
-
 @media (max-width: 739px) {
   .gallery-hall {
-    --hall-width: 1100px;
-    --hall-height: 788px;
-    container-type: inline-size;
-    height: calc(100cqi * var(--hall-height) / var(--hall-width));
     padding: 0;
-    overflow: hidden;
     background-color: #f3efe8;
     background-image: url("/gallery/desktop/gallery-desktop-white-cube.webp");
     background-repeat: no-repeat;
     background-position: center bottom;
     background-size: 100% auto;
-  }
-
-  .ig-embed-grid {
-    box-sizing: border-box;
-    width: var(--hall-width);
-    height: var(--hall-height);
-    align-items: flex-start;
-    justify-content: center;
-    gap: 28px 36px;
-    padding: 48px 0 70px;
-    transform: scale(calc(100cqi / var(--hall-width)));
-    transform-origin: top left;
-  }
-
-  .ig-embed-card {
-    flex-basis: 340px;
-    width: 340px;
-    max-width: 340px;
-    padding: 0;
-    background: none;
   }
 }

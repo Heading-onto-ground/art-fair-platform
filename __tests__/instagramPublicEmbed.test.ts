@@ -48,9 +48,10 @@ describe("public Instagram embeds", () => {
     const css = readFileSync(resolve(root, "app/components/instagram/embed-grid.css"), "utf8");
     expect(view).toContain("galleryRows(posts, 3)");
     expect(css).toContain("flex: 0 0 340px");
-    expect(css).toContain("calc((100% - 72px) / 3)");
-    expect(css).toContain("transform: scale(calc(100cqi / var(--hall-width)))");
+    expect(css).toContain("min-width: 326px");
+    expect(css).toContain("transform: scale(min(1, 100cqi / 1092px))");
     expect(css).not.toContain("flex-basis: 100%");
+    expect(css).not.toContain("min-width: 0");
     expect(css).not.toContain("rotateY");
   });
 });
