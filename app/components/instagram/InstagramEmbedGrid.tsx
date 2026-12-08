@@ -50,7 +50,12 @@ function EmbedCard({ post }: { post: PublicInstagramEmbed }) {
   }, []);
 
   useEffect(() => {
-    if (show) ensureEmbedScript();
+    if (!show) return;
+    ensureEmbedScript();
+    const timers = [400, 1200, 2500].map((delay) => window.setTimeout(processEmbeds, delay));
+    return () => {
+      timers.forEach((timer) => window.clearTimeout(timer));
+    };
   }, [show]);
 
   return (
@@ -85,10 +90,12 @@ export default function InstagramEmbedGrid({ posts }: { posts: PublicInstagramEm
     <div className="gallery-rows">
       {galleryRows(posts, 3).map((row) => (
         <section className="gallery-hall" key={row[0].id}>
-          <div className="ig-embed-grid">
-            {row.map((post) => (
-              <EmbedCard key={post.id} post={post} />
-            ))}
+          <div className="ig-embed-scale">
+            <div className="ig-embed-grid">
+              {row.map((post) => (
+                <EmbedCard key={post.id} post={post} />
+              ))}
+            </div>
           </div>
         </section>
       ))}
