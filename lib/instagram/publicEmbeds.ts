@@ -5,10 +5,6 @@ export type PublicInstagramPost = {
   publishedAt: string;
 };
 
-export type PublicInstagramEmbed = PublicInstagramPost & {
-  image: { src: string; width: number; height: number };
-};
-
 const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
 const INSTAGRAM_EPOCH_MS = BigInt("1314220021721");
 
@@ -23,26 +19,25 @@ export function instagramShortcodePublishedAt(code: string): Date {
   return new Date(Number((id >> BigInt(23)) + INSTAGRAM_EPOCH_MS));
 }
 
-function post(code: string, width: number, height: number): PublicInstagramEmbed {
+function post(code: string): PublicInstagramPost {
   return {
     id: code,
     permalink: `https://www.instagram.com/reel/${code}/`,
     artistName: "1wh13",
     publishedAt: instagramShortcodePublishedAt(code).toISOString(),
-    image: { src: `/artworks/1wh13/${code}.jpg`, width, height },
   };
 }
 
 /**
- * The three 1wh13 works on the public homepage, left to right.
- * Stills were supplied by the artist. The card links to the reel and does not embed it.
+ * The three 1wh13 posts on the public homepage, left to right.
+ * Official embed only. No media file and no Graph API request are stored here.
  */
-const SELECTED: PublicInstagramEmbed[] = [
-  post("Dgzo5gDpms7", 732, 1024),
-  post("DgzuX5HpvZn", 1024, 816),
-  post("DgzwHIGJyyR", 832, 1024),
+const SELECTED: PublicInstagramPost[] = [
+  post("Dgzo5gDpms7"),
+  post("DgzuX5HpvZn"),
+  post("DgzwHIGJyyR"),
 ];
 
-export function publishedInstagramEmbeds(): PublicInstagramEmbed[] {
+export function publishedInstagramEmbeds(): PublicInstagramPost[] {
   return [...SELECTED];
 }

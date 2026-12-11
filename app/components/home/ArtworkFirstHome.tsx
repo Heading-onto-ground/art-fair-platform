@@ -1,7 +1,7 @@
 import Link from "next/link";
 import TopBar from "@/app/components/TopBar";
 import ArtistBottomNav from "@/app/components/ArtistBottomNav";
-import ArtworkStillGrid from "@/app/components/instagram/ArtworkStillGrid";
+import InstagramEmbedGrid from "@/app/components/instagram/InstagramEmbedGrid";
 import { artworkHomeCopy } from "@/lib/home/copy";
 import type { HomeCall, HomePost, HomeWork } from "@/lib/home/loadArtworkHome";
 import { publishedInstagramEmbeds } from "@/lib/instagram/publicEmbeds";
@@ -48,7 +48,7 @@ export default function ArtworkFirstHome({
             </div>
           </div>
           <div className="af-home-works">
-            <ArtworkStillGrid posts={embeds} />
+            <InstagramEmbedGrid posts={embeds} />
           </div>
         </section>
 

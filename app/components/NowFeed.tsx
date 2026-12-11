@@ -7,7 +7,7 @@ import { F, S, colors } from "@/lib/design";
 import ArtistBottomNav from "@/app/components/ArtistBottomNav";
 import FeedPostCard from "@/app/components/FeedPostCard";
 import type { FeedPost } from "@/app/components/FeedPostCard";
-import ArtworkStillGrid from "@/app/components/instagram/ArtworkStillGrid";
+import InstagramEmbedGrid from "@/app/components/instagram/InstagramEmbedGrid";
 import { publishedInstagramEmbeds } from "@/lib/instagram/publicEmbeds";
 import NotificationsBell from "@/app/components/NotificationsBell";
 import MobileInstallHint from "@/app/components/MobileInstallHint";
@@ -197,7 +197,7 @@ export default function NowFeed({ lang }: Props) {
         </div>
 
         {feedScope === "all" ? (
-          <ArtworkStillGrid posts={publishedInstagramEmbeds()} />
+          <InstagramEmbedGrid posts={publishedInstagramEmbeds()} />
         ) : null}
 
         <div className="rob-shell">
