@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import { searchRecentPosts } from "@/lib/instagram/recentSearch";
-import { publishedInstagramEmbeds } from "@/lib/instagram/publicEmbeds";
 import { confirmedPublishInstant, formatInstagramTime, parseIgTimestamp, parseStoredUtcTimestamp } from "@/lib/instagram/time";
 
 describe("instagram publish time", () => {
@@ -29,6 +28,6 @@ describe("instagram publish time", () => {
     expect(confirmedPublishInstant("DXWuPkzCerp", "2026-04-20T04:24:23.000Z")).toBe("2026-04-20T04:24:23.000Z");
     const found = searchRecentPosts("");
     expect(found[0]?.publishedAt).toBe("2026-12-03T10:44:56.000Z");
-    expect(found.map((item) => item.id)).toEqual(publishedInstagramEmbeds().map((item) => item.id));
+    expect(found.map((item) => item.id)).toEqual(["Dge8dMcB-Vt", "DcDjpvFpPs4", "DbQbvHnpD-d", "DXWuPkzCerp"]);
   });
 });

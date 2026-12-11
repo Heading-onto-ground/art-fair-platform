@@ -6,18 +6,16 @@ import { instagramShortcodePublishedAt, publishedInstagramEmbeds } from "@/lib/i
 const root = resolve(__dirname, "..");
 
 describe("public Instagram embeds", () => {
-  it("publishes the four selected 1wh13 posts newest first", () => {
+  it("publishes the three selected 1wh13 posts from left to right", () => {
     const posts = publishedInstagramEmbeds();
     expect(posts.map((post) => post.permalink)).toEqual([
-      "https://www.instagram.com/p/Dge8dMcB-Vt/",
-      "https://www.instagram.com/reel/DcDjpvFpPs4/",
-      "https://www.instagram.com/reel/DbQbvHnpD-d/",
-      "https://www.instagram.com/reel/DXWuPkzCerp/",
+      "https://www.instagram.com/reel/Dgzo5gDpms7/",
+      "https://www.instagram.com/reel/DgzuX5HpvZn/",
+      "https://www.instagram.com/reel/DgzwHIGJyyR/",
     ]);
     expect(posts.every((post) => post.artistName === "1wh13")).toBe(true);
-    const times = posts.map((post) => post.publishedAt);
-    expect([...times].sort((a, b) => (a < b ? 1 : -1))).toEqual(times);
     expect(posts.some((post) => post.permalink.includes("DaE1X_3mUbH"))).toBe(false);
+    expect(posts.some((post) => post.permalink.includes("Dge8dMcB-Vt"))).toBe(false);
   });
 
   it("reads the post time from the public shortcode", () => {

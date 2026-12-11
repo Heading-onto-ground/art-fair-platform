@@ -29,17 +29,15 @@ function post(kind: "p" | "reel", code: string): PublicInstagramEmbed {
 }
 
 /**
- * The four posts 1wh13 selected. Official embed only; the carousel is not part of this set.
- * Caption hiding is the oEmbed hidecaption result: the blockquote omits data-instgrm-captioned.
- * No media file and no Graph API request are stored here.
+ * The three 1wh13 posts on the public homepage, left to right.
+ * Official embed only. No media file and no Graph API request are stored here.
  */
 const SELECTED: PublicInstagramEmbed[] = [
-  post("p", "Dge8dMcB-Vt"),
-  post("reel", "DcDjpvFpPs4"),
-  post("reel", "DbQbvHnpD-d"),
-  post("reel", "DXWuPkzCerp"),
+  post("reel", "Dgzo5gDpms7"),
+  post("reel", "DgzuX5HpvZn"),
+  post("reel", "DgzwHIGJyyR"),
 ];
 
 export function publishedInstagramEmbeds(): PublicInstagramEmbed[] {
-  return [...SELECTED].sort((a, b) => (a.publishedAt < b.publishedAt ? 1 : a.publishedAt > b.publishedAt ? -1 : 0));
+  return [...SELECTED];
 }
