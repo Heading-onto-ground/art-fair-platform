@@ -32,7 +32,7 @@
   width: 1092px;
   max-width: none;
   margin: 0 auto;
-  padding: 48px 0 40px;
+  padding: 48px 0 24px;
   transform-origin: top left;
 }
 
@@ -47,17 +47,13 @@
   box-shadow: none;
 }
 
-.ig-artwork-link {
+.ig-embed-frame {
   display: block;
-  color: inherit;
-  text-decoration: none;
-}
-
-.ig-artwork {
-  display: block;
-  width: 100%;
-  height: auto;
-  background: transparent;
+  width: 340px;
+  max-width: 340px;
+  height: 960px;
+  border: 0;
+  background: #fff;
   box-shadow: 16px 24px 36px rgba(48, 40, 30, 0.18);
 }
 
@@ -78,11 +74,54 @@
   }
 
   .ig-embed-scale {
-    height: calc(640px * (100vw - 40px) / 1092);
+    height: calc(1040px * (100vw - 40px) / 1092);
     overflow: hidden;
   }
 
   .ig-embed-grid {
+    transform: scale(calc((100vw - 40px) / 1092));
+  }
+}
+
+.ig-still-scale {
+  width: 100%;
+}
+
+.ig-still-grid {
+  display: flex;
+  flex-wrap: nowrap;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 28px 36px;
+  box-sizing: border-box;
+  width: 1092px;
+  max-width: none;
+  margin: 0 auto;
+  padding: 48px 0 40px;
+  transform-origin: top left;
+}
+
+.ig-artwork-link {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+}
+
+.ig-artwork {
+  display: block;
+  width: 100%;
+  height: auto;
+  background: transparent;
+  box-shadow: 16px 24px 36px rgba(48, 40, 30, 0.18);
+}
+
+@media (max-width: 739px) {
+  .ig-still-scale {
+    height: calc(640px * (100vw - 40px) / 1092);
+    overflow: hidden;
+  }
+
+  .ig-still-grid {
     transform: scale(calc((100vw - 40px) / 1092));
   }
 }

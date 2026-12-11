@@ -1,8 +1,11 @@
-export type PublicInstagramEmbed = {
+export type PublicInstagramPost = {
   id: string;
   permalink: string;
   artistName: string;
   publishedAt: string;
+};
+
+export type PublicInstagramEmbed = PublicInstagramPost & {
   image: { src: string; width: number; height: number };
 };
 
