@@ -26,7 +26,8 @@ describe("public Instagram embeds", () => {
   });
 
   it("shows artist stills that link to the reels without an embed", () => {
-    const view = readFileSync(resolve(root, "app/components/instagram/InstagramEmbedGrid.tsx"), "utf8");
+    const view = readFileSync(resolve(root, "app/components/instagram/ArtworkStillGrid.tsx"), "utf8");
+    const embed = readFileSync(resolve(root, "app/components/instagram/InstagramEmbedGrid.tsx"), "utf8");
     const source = readFileSync(resolve(root, "lib/instagram/publicEmbeds.ts"), "utf8");
     const home = readFileSync(resolve(root, "lib/home/loadArtworkHome.ts"), "utf8");
     const posts = publishedInstagramEmbeds();
@@ -54,9 +55,15 @@ describe("public Instagram embeds", () => {
     expect(home).not.toContain("instagram");
     const page = readFileSync(resolve(root, "app/components/home/ArtworkFirstHome.tsx"), "utf8");
     const now = readFileSync(resolve(root, "app/components/NowFeed.tsx"), "utf8");
-    expect(page).toContain("InstagramEmbedGrid");
+    const search = readFileSync(resolve(root, "app/search/page.tsx"), "utf8");
+    expect(page).toContain("ArtworkStillGrid");
+    expect(page).not.toContain("InstagramEmbedGrid");
     expect(page).not.toContain("/api/public-artwork/");
-    expect(now).toContain("InstagramEmbedGrid");
+    expect(now).toContain("ArtworkStillGrid");
+    expect(now).not.toContain("InstagramEmbedGrid");
+    expect(search).toContain("InstagramEmbedGrid");
+    expect(embed).toContain("embed/?cr=1&v=14&wp=");
+    expect(embed).toContain("EMBED_FRAME_WIDTH = 340");
     const css = readFileSync(resolve(root, "app/components/instagram/embed-grid.css"), "utf8");
     expect(view).toContain("galleryRows(posts, 3)");
     expect(css).toContain("flex: 0 0 340px");
