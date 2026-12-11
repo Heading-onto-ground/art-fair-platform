@@ -40,7 +40,7 @@ export async function GET(_req: NextRequest, { params }: { params: { id: string 
     if (!post) return NextResponse.json({ error: "not found" }, { status: 404 });
     return NextResponse.json({
       post: serializePost(post, viewer.userId ?? undefined),
-      topic: topic ? { slug: topic.slug, title: topic.title, status: topic.status } : null,
+      topic: topic ? { slug: topic.slug, title: topic.title, status: topic.status, room: topic.room } : null,
     });
   } catch (error) {
     return communityJsonError(error);

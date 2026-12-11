@@ -363,6 +363,7 @@ model CommunityTopic {
   allowedMedia        String?
   visibility          String                         @default("ARTISTS")
   status              String                         @default("DRAFT")
+  room                String                         @default("topic")
   createdByEmail      String?
   createdAt           DateTime                       @default(now())
   updatedAt           DateTime                       @updatedAt

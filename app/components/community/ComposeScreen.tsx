@@ -7,6 +7,7 @@ import { useLanguage } from "@/lib/useLanguage";
 import { communityText } from "@/lib/community/copy";
 import { colors, F } from "@/lib/design";
 import { buttonStyle, CommunityChrome, fieldStyle } from "@/app/components/community/CommunityChrome";
+import { communityBoardKey, READING_ROOM_NAME, TOPIC_ROOM_NAME } from "@/lib/community/rooms";
 import PostImagePicker from "@/app/components/community/PostImagePicker";
 
 type Board = { id: string; name: string; topicSlug: string | null; boardType: string; canWrite?: boolean };
@@ -15,12 +16,12 @@ export default function ComposeScreen({ mode, postId }: { mode: "create" | "edit
   const { lang } = useLanguage();
   const copy = communityText(lang);
   const params = useSearchParams();
-  const boardKey = params.get("board") === "general" ? "general" : "topic";
+  const boardKey = communityBoardKey(params.get("board"));
   const [title, setTitle] = useState("");
   const [content, setContent] = useState("");
   const [images, setImages] = useState<string[]>([]);
   const [boardId, setBoardId] = useState("");
-  const [returnBoard, setReturnBoard] = useState<"topic" | "general">(boardKey);
+  const [returnBoard, setReturnBoard] = useState<"topic" | "reading" | "general">(boardKey);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const [signedIn, setSignedIn] = useState(false);
@@ -63,14 +64,14 @@ export default function ComposeScreen({ mode, postId }: { mode: "create" | "edit
           const userId = me?.session?.userId ?? null;
           if (!userId || userId !== data.post.authorId) {
             setMessage(ko ? "본인이 쓴 글만 수정할 수 있습니다." : "Only the author can edit this post.");
-            setReturnBoard(data.topic ? "topic" : "general");
+            setReturnBoard(data.topic?.room === "reading" ? "reading" : data.topic ? "topic" : "general");
             setReady(false);
             return;
           }
           setTitle(data.post.title || "");
           setContent(data.post.content || "");
           setImages(data.post.imageUrls?.length ? data.post.imageUrls : data.post.imageUrl ? [data.post.imageUrl] : []);
-          setReturnBoard(data.topic ? "topic" : "general");
+          setReturnBoard(data.topic?.room === "reading" ? "reading" : data.topic ? "topic" : "general");
           setReady(true);
         })
         .catch(() => {
@@ -86,11 +87,20 @@ export default function ComposeScreen({ mode, postId }: { mode: "create" | "edit
       .then((data) => {
         if (cancelled) return;
         const boards = Array.isArray(data.boards) ? data.boards as Board[] : [];
-        const topicBoard = boards.find((board) => board.topicSlug) ?? null;
-        const generalBoard = boards.find((board) => !board.topicSlug && board.name === "자유게시판")
-          ?? boards.find((board) => !board.topicSlug && board.boardType !== "ARTWORK")
+        const topicBoard = boards.find((board) => board.name === TOPIC_ROOM_NAME)
+          ?? boards.find((board) => board.topicSlug && board.name !== READING_ROOM_NAME)
           ?? null;
-        const selected = boardKey === "general" ? generalBoard : topicBoard;
+        const readingBoard = boards.find((board) => board.name === READING_ROOM_NAME) ?? null;
+        const generalBoard = boards.find((board) => !board.topicSlug && board.name === "자유게시판")
+          ?? boards.find((board) => !board.topicSlug && board.boardType !== "ARTWORK" && board.name !== READING_ROOM_NAME)
+          ?? null;
+        const selected = boardKey === "general" ? generalBoard : boardKey === "reading" ? readingBoard : topicBoard;
+        if (boardKey === "reading" && readingBoard && !readingBoard.topicSlug) {
+          setBoardId("");
+          setReturnBoard("reading");
+          setMessage(ko ? "아직 열린 책이 없습니다. 책은 관리자가 정합니다." : "No book yet. An admin chooses the book.");
+          return;
+        }
         setBoardId(selected?.id ?? "");
         setReturnBoard(boardKey);
         if (!selected) setMessage(ko ? "게시판을 찾지 못했습니다." : "The board could not be found.");
@@ -104,7 +114,7 @@ export default function ComposeScreen({ mode, postId }: { mode: "create" | "edit
   }, [mode, postId, boardKey, ko]);
 
   const listHref = `/community?board=${returnBoard}`;
-  const boardName = returnBoard === "general" ? copy.generalBoard : copy.topicBoard;
+  const boardName = returnBoard === "general" ? copy.generalBoard : returnBoard === "reading" ? copy.readingBoard : copy.topicBoard;
   const cancelHref = mode === "edit" && postId ? `/community/posts/${postId}` : listHref;
 
   async function submit(event: React.FormEvent) {
@@ -133,16 +143,16 @@ export default function ComposeScreen({ mode, postId }: { mode: "create" | "edit
   }
 
   return (
-    <CommunityChrome lang={lang} active={returnBoard === "general" ? "general" : "topics"} writeHref={`/community/write?board=${returnBoard}`}>
+    <CommunityChrome lang={lang} active={returnBoard === "general" ? "general" : returnBoard === "reading" ? "reading" : "topics"} writeHref={`/community/write?board=${returnBoard}`}>
       <form onSubmit={submit} style={{ display: "grid", gap: 12, maxWidth: 720 }}>
         <div>
-          <h2 style={{ fontFamily: F, fontSize: 22, fontWeight: 500, margin: 0 }}>{copy.write}</h2>
+          <h2 style={{ fontFamily: F, fontSize: 22, fontWeight: 500, margin: 0 }}>{returnBoard === "reading" ? copy.writeReview : copy.write}</h2>
           <p style={{ fontFamily: F, fontSize: 13, color: colors.textMuted, margin: "6px 0 0" }}>{boardName}</p>
         </div>
         {(mode === "create" || (signedIn && ready)) && (
           <>
-            <input value={title} onChange={(event) => setTitle(event.target.value)} placeholder={ko ? "제목을 입력하세요." : "Title"} style={fieldStyle} required />
-            <textarea value={content} onChange={(event) => setContent(event.target.value)} placeholder={ko ? "내용을 입력하세요." : "Write the post"} rows={8} style={{ ...fieldStyle, minHeight: 180 }} required />
+            <input value={title} onChange={(event) => setTitle(event.target.value)} placeholder={returnBoard === "reading" ? (ko ? "독후감 제목" : "Report title") : (ko ? "제목을 입력하세요." : "Title")} style={fieldStyle} required />
+            <textarea value={content} onChange={(event) => setContent(event.target.value)} placeholder={returnBoard === "reading" ? (ko ? "책을 읽고 남길 글을 적어 주세요." : "Write what stayed with you.") : (ko ? "내용을 입력하세요." : "Write the post")} rows={8} style={{ ...fieldStyle, minHeight: 180 }} required />
             <PostImagePicker images={images} onChange={setImages} lang={lang} />
             <div style={{ display: "flex", gap: 8 }}>
               <Link href={cancelHref} style={{ ...buttonStyle, background: "transparent", color: colors.textPrimary, border: `1px solid ${colors.border}`, textDecoration: "none" }}>{copy.cancelEdit}</Link>

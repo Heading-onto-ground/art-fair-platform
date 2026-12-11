@@ -14,7 +14,7 @@ export default async function CommunityTopicPostPage({ params }: { params: { id:
   const topic = post.topicId
     ? await prisma.communityTopic.findUnique({
         where: { id: post.topicId },
-        select: { slug: true, title: true, status: true, visibility: true, submissionOpensAt: true, submissionDeadline: true },
+        select: { slug: true, title: true, status: true, visibility: true, submissionOpensAt: true, submissionDeadline: true, room: true },
       })
     : null;
   const access: TopicAccess | null = topic
@@ -34,7 +34,7 @@ export default async function CommunityTopicPostPage({ params }: { params: { id:
     <PostScreen
       id={params.id}
       initialPost={serializePost(post, viewer.userId ?? undefined)}
-      initialTopic={topic ? { slug: topic.slug, title: topic.title, status: topic.status } : null}
+      initialTopic={topic ? { slug: topic.slug, title: topic.title, status: topic.status, room: topic.room } : null}
     />
   );
 }

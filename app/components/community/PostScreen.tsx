@@ -57,12 +57,12 @@ export default function PostScreen({
 }: {
   id: string;
   initialPost?: Post | null;
-  initialTopic?: { slug: string; title: string; status: string } | null;
+  initialTopic?: { slug: string; title: string; status: string; room?: string | null } | null;
 }) {
   const { lang } = useLanguage();
   const copy = communityText(lang);
   const [post, setPost] = useState<Post | null>(initialPost);
-  const [topic, setTopic] = useState<{ slug: string; title: string; status: string } | null>(initialTopic);
+  const [topic, setTopic] = useState<{ slug: string; title: string; status: string; room?: string | null } | null>(initialTopic);
   const [userId, setUserId] = useState<string | null>(null);
   const [role, setRole] = useState<string | null>(null);
   const [text, setText] = useState("");
@@ -144,7 +144,7 @@ export default function PostScreen({
 
   async function removePost() {
     const res = await fetch(`/api/community/posts/${id}`, { method: "DELETE", credentials: "include" });
-    if (res.ok) window.location.href = topic ? "/community?board=topic" : "/community?board=general";
+    if (res.ok) window.location.href = topic?.room === "reading" ? "/community?board=reading" : topic ? "/community?board=topic" : "/community?board=general";
   }
 
   async function changeComment(commentId: string, next: string, method: "PATCH" | "DELETE") {
@@ -231,8 +231,8 @@ export default function PostScreen({
   const shownContent = shownPost?.content ?? post.content;
 
   return (
-    <CommunityChrome lang={lang} active={topic ? "topics" : "general"} writeHref={topic ? "/community/write?board=topic" : "/community/write?board=general"}>
-      {topic && <Link href="/community?board=topic" style={{ fontFamily: F, color: colors.textMuted }}>{topic.title}</Link>}
+    <CommunityChrome lang={lang} active={topic?.room === "reading" ? "reading" : topic ? "topics" : "general"} writeHref={topic?.room === "reading" ? "/community/write?board=reading" : topic ? "/community/write?board=topic" : "/community/write?board=general"}>
+      {topic && <Link href={topic.room === "reading" ? "/community?board=reading" : "/community?board=topic"} style={{ fontFamily: F, color: colors.textMuted }}>{topic.title}</Link>}
       <div style={{ display: "flex", alignItems: "flex-start", gap: 12 }}>
         <p style={{ fontFamily: F, fontSize: 12, color: colors.textMuted, margin: 0 }}>
           {post.boardNumber ? `${post.boardNumber} · ` : ""}{post.pinned ? `${copy.pinned} · ` : ""}{post.authorName} · {formatBoardDate(post.createdAt)} · {copy.viewsColumn} {post.viewCount ?? 0}

@@ -196,6 +196,20 @@ describe("community topic policy", () => {
       submissionDeadline: "2026-06-01",
     });
     expect(bad.ok).toBe(false);
+    const book = validateTopicWrite({
+      title: "시간의 향기",
+      room: "reading",
+      startsAt: "2026-12-11T00:00:00Z",
+      discussionEndsAt: "2027-01-11T00:00:00Z",
+      status: "OPEN",
+      visibility: "PUBLIC",
+    });
+    expect(book.ok).toBe(true);
+    if (book.ok) {
+      expect(book.value.room).toBe("reading");
+      expect(book.value.description).toBe("시간의 향기");
+      expect(book.value.question).toBe("시간의 향기");
+    }
   });
 });
 
