@@ -11,6 +11,7 @@ import { formatBoardDate, isNewBoardPost, type BoardSearchField } from "@/lib/co
 import { shareCommunityPostInBrowser } from "@/lib/community/sharePost";
 import { colors, F } from "@/lib/design";
 import { buttonStyle } from "@/app/components/community/CommunityChrome";
+import { communityBoardKey, READING_ROOM_NAME, TOPIC_ROOM_NAME } from "@/lib/community/rooms";
 
 type Board = {
   id: string;
@@ -28,6 +29,7 @@ type TopicCard = {
   question: string;
   startsAt: string | null;
   discussionEndsAt: string | null;
+  room?: string | null;
 };
 
 type ListPost = {
@@ -51,7 +53,7 @@ type Detail = {
   field: BoardSearchField;
 };
 
-type MenuId = "topic" | "general";
+type MenuId = "topic" | "reading" | "general";
 
 function readField(value: string | null): BoardSearchField {
   return value === "title" || value === "content" || value === "author" ? value : "all";
@@ -75,7 +77,7 @@ export default function BoardShell() {
   const { lang } = useLanguage();
   const copy = communityText(lang);
   const params = useSearchParams();
-  const [menu, setMenu] = useState<MenuId>(params.get("board") === "general" ? "general" : "topic");
+  const [menu, setMenu] = useState<MenuId>(communityBoardKey(params.get("board")));
   const [page, setPage] = useState(params.get("page") || "1");
   const [q, setQ] = useState(params.get("q") || "");
   const [field, setField] = useState<BoardSearchField>(readField(params.get("field")));
@@ -100,7 +102,7 @@ export default function BoardShell() {
   useEffect(() => {
     function syncFromHistory() {
       const url = new URL(window.location.href);
-      setMenu(url.searchParams.get("board") === "general" ? "general" : "topic");
+      setMenu(communityBoardKey(url.searchParams.get("board")));
       setPage(url.searchParams.get("page") || "1");
       setQ(url.searchParams.get("q") || "");
       setField(readField(url.searchParams.get("field")));
@@ -128,14 +130,23 @@ export default function BoardShell() {
       });
   }, [ko]);
 
-  const topicBoard = boards.find((board) => board.topicSlug) ?? null;
-  const generalBoard = boards.find((board) => !board.topicSlug && board.name === "자유게시판")
-    ?? boards.find((board) => !board.topicSlug && board.boardType !== "ARTWORK" && board.status !== "ARCHIVED")
+  const topicBoard = boards.find((board) => board.name === TOPIC_ROOM_NAME)
+    ?? boards.find((board) => board.topicSlug && board.name !== READING_ROOM_NAME)
     ?? null;
-  const selected = menu === "general" ? generalBoard : topicBoard;
-  const topic = topics.find((item) => item.slug === topicBoard?.topicSlug) ?? topics[0] ?? null;
-  const period = topic ? formatTopicPeriod(topic.startsAt, topic.discussionEndsAt, lang) : "";
-  const topicBody = topic ? extraTopicText(topic.title, topic.description, topic.question) : "";
+  const readingBoard = boards.find((board) => board.name === READING_ROOM_NAME) ?? null;
+  const generalBoard = boards.find((board) => !board.topicSlug && board.name === "자유게시판")
+    ?? boards.find((board) => !board.topicSlug && board.boardType !== "ARTWORK" && board.status !== "ARCHIVED" && board.name !== READING_ROOM_NAME)
+    ?? null;
+  const selected = menu === "general" ? generalBoard : menu === "reading" ? readingBoard : topicBoard;
+  const topic = topics.find((item) => item.slug === topicBoard?.topicSlug)
+    ?? topics.find((item) => item.room !== "reading")
+    ?? null;
+  const readingTopic = topics.find((item) => item.slug === readingBoard?.topicSlug)
+    ?? topics.find((item) => item.room === "reading")
+    ?? null;
+  const shownTopic = menu === "reading" ? readingTopic : topic;
+  const period = shownTopic ? formatTopicPeriod(shownTopic.startsAt, shownTopic.discussionEndsAt, lang) : "";
+  const topicBody = shownTopic ? extraTopicText(shownTopic.title, shownTopic.description, shownTopic.question) : "";
 
   useEffect(() => {
     if (!selected) {
@@ -203,6 +214,7 @@ export default function BoardShell() {
 
   const items: { id: MenuId; label: string }[] = [
     { id: "topic", label: copy.topics },
+    { id: "reading", label: copy.readingBoard },
     { id: "general", label: copy.generalBoard },
   ];
   // eslint-disable-next-line react-hooks/refs -- cache is filled by effects and read to paint the current list
@@ -211,7 +223,9 @@ export default function BoardShell() {
   const exact = Boolean(cachedDetail) || Boolean(sameBoard && detail && detail.page === Number(page) && detail.q === q && detail.field === field);
   const shown = cachedDetail ?? (exact && detail ? detail : sameBoard ? detail : null);
   const stale = Boolean(shown && !exact);
-  const canWrite = Boolean((shown ?? detail)?.board.canWrite && (shown ?? detail)?.board.boardType !== "GROUP");
+  const canWrite = menu === "reading" && !readingTopic
+    ? false
+    : Boolean((shown ?? detail)?.board.canWrite && (shown ?? detail)?.board.boardType !== "GROUP");
   const posts = shown?.posts ?? [];
   const searching = q.trim().length > 0;
 
@@ -237,6 +251,7 @@ export default function BoardShell() {
             fontSize: 14,
             padding: "10px 12px",
             cursor: "pointer",
+            textTransform: "none",
           }}
         >
           {item.label}
@@ -263,26 +278,26 @@ export default function BoardShell() {
           <section>
             <div style={{ display: "flex", justifyContent: "space-between", gap: 12, alignItems: "flex-start" }}>
               <div style={{ minWidth: 0 }}>
-                {menu === "topic" ? (
+                {menu === "general" ? (
+                  <h2 style={{ fontFamily: F, fontSize: 20, fontWeight: 500, letterSpacing: "-0.02em", margin: 0 }}>{copy.generalBoard}</h2>
+                ) : (
                   <>
-                    <div style={{ fontFamily: F, fontSize: 12, letterSpacing: "0.12em", textTransform: "uppercase", color: colors.accent }}>{copy.currentTopic}</div>
+                    <div style={{ fontFamily: F, fontSize: 12, letterSpacing: "0.12em", textTransform: "uppercase", color: colors.accent }}>{menu === "reading" ? copy.currentBook : copy.currentTopic}</div>
                     {period && <p style={{ fontFamily: F, fontSize: 13, color: colors.textMuted, margin: "6px 0 0" }}>{period}</p>}
-                    {topic ? (
+                    {shownTopic ? (
                       <>
-                        <h2 style={{ fontFamily: F, fontSize: 20, fontWeight: 500, letterSpacing: "-0.02em", margin: "8px 0 0" }}>{topic.title}</h2>
+                        <h2 style={{ fontFamily: F, fontSize: 20, fontWeight: 500, letterSpacing: "-0.02em", margin: "8px 0 0" }}>{shownTopic.title}</h2>
                         {topicBody && <p style={{ fontFamily: F, fontSize: 14, lineHeight: 1.6, margin: "8px 0 0" }}>{topicBody}</p>}
                       </>
                     ) : topicsLoaded ? (
-                      <p style={{ fontFamily: F, fontSize: 15, lineHeight: 1.6 }}>{copy.emptyTopics}</p>
+                      <p style={{ fontFamily: F, fontSize: 15, lineHeight: 1.6 }}>{menu === "reading" ? copy.emptyReading : copy.emptyTopics}</p>
                     ) : null}
                   </>
-                ) : (
-                  <h2 style={{ fontFamily: F, fontSize: 20, fontWeight: 500, letterSpacing: "-0.02em", margin: 0 }}>{copy.generalBoard}</h2>
                 )}
               </div>
               {canWrite && (
                 <Link href={`/community/write?board=${menu}`} className="board-write" style={{ ...buttonStyle, textDecoration: "none", whiteSpace: "nowrap" }}>
-                  {copy.write}
+                  {menu === "reading" ? copy.writeReview : copy.write}
                 </Link>
               )}
             </div>

@@ -169,10 +169,12 @@ function card(topic: {
   allowedMedia: string | null;
   visibility: string;
   status: string;
+  room?: string | null;
 }, counts: ReturnType<typeof activityFromIds> | undefined) {
   return {
     id: topic.id,
     slug: topic.slug,
+    room: topic.room === "reading" ? "reading" : "topic",
     title: topic.title,
     description: topic.description,
     question: topic.question,
@@ -208,7 +210,7 @@ export async function listTopics(viewer: CommunityViewer, scope: "active" | "arc
 const publicHomeViewer: CommunityViewer = { userId: null, role: null, isAdmin: false };
 
 export async function loadPublicHomeDiscussions() {
-  const topics = await visibleTopics(publicHomeViewer, "active");
+  const topics = (await visibleTopics(publicHomeViewer, "active")).filter((topic) => topic.room !== "reading");
   let topicIds = topics.map((topic) => topic.id);
   try {
     const { topicsReadable } = await import("@/lib/community/boardStore");
@@ -724,6 +726,7 @@ export async function updateTopic(id: string, viewer: CommunityViewer, body: Rec
     allowedMedia: body.allowedMedia === undefined ? current.allowedMedia : body.allowedMedia,
     visibility: body.visibility ?? current.visibility,
     status: body.status ?? current.status,
+    room: body.room ?? current.room,
   });
   if (!parsed.ok) throw new CommunityError(400, parsed.error);
   let slug = parsed.value.slug;

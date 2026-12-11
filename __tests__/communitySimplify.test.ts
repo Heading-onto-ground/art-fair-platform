@@ -9,13 +9,17 @@ import {
 import { cachedTranslation, rememberTranslation } from "@/lib/translateApi";
 
 describe("community simplification", () => {
-  it("keeps only the topic and general board labels", () => {
-    expect(communityText("ko").topics).toBe("주제");
+  it("keeps the rebepoq topic, the reading group, and the general board", () => {
+    expect(communityText("ko").topics).toBe("rebepoq 주제");
+    expect(communityText("ko").readingBoard).toBe("예술 독서 모임");
     expect(communityText("ko").generalBoard).toBe("자유게시판");
     expect(communityText("ko").currentTopic).toBe("이번 주제");
+    expect(communityText("ko").currentBook).toBe("이번 책");
+    expect(communityText("ko").writeReview).toBe("독후감");
     expect(communityText("ko").newPost).toBe("글쓰기");
     expect(communityText("ko").write).toBe("글쓰기");
-    expect(communityText("en").topics).toBe("Topics");
+    expect(communityText("en").topics).toBe("rebepoq Topic");
+    expect(communityText("en").readingBoard).toBe("Art reading group");
     expect(communityText("en").generalBoard).toBe("General Discussion");
     expect(communityText("en").newPost).toBe("Write Post");
   });

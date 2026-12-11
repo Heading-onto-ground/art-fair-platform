@@ -1,6 +1,7 @@
 // Adds list numbers and view counts. Existing posts stay; numbers are filled in
 // from oldest to newest inside each board and are never reused.
 export const COMMUNITY_BOARD_LIST_SQL = [
+  `ALTER TABLE "CommunityTopic" ADD COLUMN IF NOT EXISTS "room" TEXT NOT NULL DEFAULT 'topic'`,
   `ALTER TABLE "CommunityPost" ADD COLUMN IF NOT EXISTS "boardNumber" INTEGER`,
   `ALTER TABLE "CommunityPost" ADD COLUMN IF NOT EXISTS "viewCount" INTEGER NOT NULL DEFAULT 0`,
   `UPDATE "CommunityPost" AS post

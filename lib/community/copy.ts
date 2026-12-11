@@ -70,12 +70,16 @@ export type CommunityCopy = {
   share: string;
   shareCopied: string;
   shareFailed: string;
+  readingBoard: string;
+  currentBook: string;
+  emptyReading: string;
+  writeReview: string;
 };
 
 const en: CommunityCopy = {
   community: "Community",
   newPost: "Write Post",
-  topics: "Topics",
+  topics: "rebepoq Topic",
   discussions: "Discussions",
   works: "Works",
   archive: "Archive",
@@ -144,12 +148,16 @@ const en: CommunityCopy = {
   share: "Share",
   shareCopied: "Copied",
   shareFailed: "Could not copy the link.",
+  readingBoard: "Art reading group",
+  currentBook: "This book",
+  emptyReading: "No book yet. An admin chooses the book.",
+  writeReview: "Book report",
 };
 
 const ko: CommunityCopy = {
   community: "커뮤니티",
   newPost: "글쓰기",
-  topics: "주제",
+  topics: "rebepoq 주제",
   discussions: "토론",
   works: "작품",
   archive: "아카이브",
@@ -218,6 +226,10 @@ const ko: CommunityCopy = {
   share: "공유",
   shareCopied: "복사됨",
   shareFailed: "링크를 복사하지 못했습니다.",
+  readingBoard: "예술 독서 모임",
+  currentBook: "이번 책",
+  emptyReading: "아직 열린 책이 없습니다. 책은 관리자가 정합니다.",
+  writeReview: "독후감",
 };
 
 export function communityText(lang: string): CommunityCopy {

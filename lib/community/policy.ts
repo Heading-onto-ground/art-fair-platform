@@ -113,12 +113,14 @@ export type TopicWrite = {
   allowedMedia: string | null;
   visibility: TopicVisibility;
   status: TopicStatus;
+  room: "topic" | "reading";
 };
 
 export function validateTopicWrite(input: Record<string, unknown>): { ok: true; value: TopicWrite } | { ok: false; error: string } {
+  const room = input.room === "reading" ? "reading" : "topic";
   const title = sanitizeCommunityText(input.title, 160);
-  const description = sanitizeCommunityText(input.description, 5000);
-  const question = sanitizeCommunityText(input.question, 500);
+  const description = sanitizeCommunityText(input.description, 5000) || (room === "reading" ? title : "");
+  const question = sanitizeCommunityText(input.question, 500) || (room === "reading" ? title : "");
   if (!title || !description || !question) {
     return { ok: false, error: "title, description, and question are required" };
   }
@@ -161,6 +163,7 @@ export function validateTopicWrite(input: Record<string, unknown>): { ok: true; 
       allowedMedia: sanitizeCommunityText(input.allowedMedia, 240) || null,
       visibility,
       status,
+      room,
     },
   };
 }

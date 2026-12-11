@@ -6,6 +6,7 @@ import { requestedCommunityImages, storeCommunityPostImages, visiblePostImages }
 import { createNumberedCommunityPost } from "@/lib/community/postNumber";
 import type { CommunityViewer } from "@/lib/community/policy";
 import { CommunityError } from "@/lib/community/service";
+import { READING_ROOM_NAME, TOPIC_ROOM_NAME } from "@/lib/community/rooms";
 import {
   boardReadable,
   boardWriteBlock,
@@ -101,6 +102,67 @@ export async function ensureLegacyBoards() {
       data: { boardId: free.id },
     });
   }
+  await ensureCommunityRooms();
+}
+
+const ACTIVE_TOPIC = new Set(["OPEN", "DISCUSSION", "CREATION", "SUBMISSION"]);
+
+type RoomTopic = { id: string; room: string; status: string; startsAt: Date };
+type RoomBoard = { id: string; name: string; topicId: string | null; status: string };
+
+export async function ensureCommunityRooms() {
+  const topics = await prisma.communityTopic.findMany({
+    select: { id: true, room: true, status: true, startsAt: true },
+    orderBy: { startsAt: "desc" },
+  }) as RoomTopic[];
+  const boards = await prisma.communityBoard.findMany({
+    select: { id: true, name: true, topicId: true, status: true },
+  }) as RoomBoard[];
+  const currentTopic = topics.find((topic) => topic.room !== "reading" && ACTIVE_TOPIC.has(topic.status));
+  if (currentTopic) {
+    const linked = boards.find((board) => board.topicId === currentTopic.id);
+    if (linked && linked.name !== TOPIC_ROOM_NAME && linked.name !== READING_ROOM_NAME && linked.name !== "자유게시판") {
+      await prisma.communityBoard.update({ where: { id: linked.id }, data: { name: TOPIC_ROOM_NAME } });
+      linked.name = TOPIC_ROOM_NAME;
+    }
+  }
+
+  const currentReading = topics.find((topic) => topic.room === "reading" && ACTIVE_TOPIC.has(topic.status)) ?? null;
+  let readingBoard = boards.find((board) => board.name === READING_ROOM_NAME) ?? null;
+  if (!readingBoard) {
+    const linked = currentReading ? boards.find((board) => board.topicId === currentReading.id) ?? null : null;
+    if (linked) {
+      await prisma.communityBoard.update({ where: { id: linked.id }, data: { name: READING_ROOM_NAME, status: "ACTIVE" } });
+      readingBoard = { ...linked, name: READING_ROOM_NAME, status: "ACTIVE" };
+    } else {
+      const created = await prisma.communityBoard.create({
+        data: {
+          name: READING_ROOM_NAME,
+          description: "",
+          boardType: "DISCUSSION",
+          visibility: "PUBLIC",
+          writePolicy: "ARTISTS",
+          status: "ACTIVE",
+          sortOrder: boards.length,
+          topicId: currentReading?.id ?? null,
+        },
+      });
+      readingBoard = { id: created.id, name: created.name, topicId: created.topicId, status: created.status };
+    }
+  }
+  if (readingBoard && currentReading && readingBoard.topicId !== currentReading.id) {
+    const other = boards.find((board) => board.id !== readingBoard?.id && board.topicId === currentReading.id);
+    if (other) {
+      await prisma.communityBoard.update({ where: { id: other.id }, data: { topicId: null, status: "HIDDEN" } });
+    }
+    if (readingBoard.topicId) {
+      await prisma.communityBoard.update({ where: { id: readingBoard.id }, data: { topicId: null } });
+    }
+    await prisma.communityBoard.update({
+      where: { id: readingBoard.id },
+      data: { topicId: currentReading.id, status: "ACTIVE" },
+    });
+  }
 }
 
 export async function listBoardTree(viewer: CommunityViewer) {
@@ -132,12 +194,7 @@ export async function readBoard(id: string, viewer: CommunityViewer, query: { pa
   const search = boardSearchFilter(listQuery.field, listQuery.q);
   const where: Prisma.CommunityPostWhereInput = {
     AND: [
-      {
-        OR: [
-          { boardId: row.id },
-          ...(row.topicId ? [{ topicId: row.topicId }] : []),
-        ],
-      },
+      row.topicId ? { topicId: row.topicId } : { boardId: row.id },
       ...(viewer.isAdmin ? [] : [{ hidden: false }]),
       ...(search ? [search] : []),
     ],

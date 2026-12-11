@@ -12,14 +12,15 @@ export function CommunityChrome({
   children,
 }: {
   lang: string;
-  active: "home" | "topics" | "general" | "discussions" | "works" | "archive";
+  active: "home" | "topics" | "reading" | "general" | "discussions" | "works" | "archive";
   writeHref?: string;
   children: React.ReactNode;
 }) {
   const copy = communityText(lang);
-  const selected = active === "general" ? "general" : "topics";
+  const selected = active === "general" ? "general" : active === "reading" ? "reading" : "topics";
   const tabs = [
     { id: "topics", href: "/community?board=topic", label: copy.topics },
+    { id: "reading", href: "/community?board=reading", label: copy.readingBoard },
     { id: "general", href: "/community?board=general", label: copy.generalBoard },
   ] as const;
 

@@ -13,6 +13,7 @@ type Topic = {
   description: string;
   question: string;
   status: string;
+  room?: string;
   visibility: string;
   startsAt: string;
   discussionEndsAt: string | null;
@@ -46,6 +47,7 @@ const empty = {
   description: "",
   question: "",
   status: "DRAFT",
+  room: "topic",
   visibility: "PUBLIC",
   startsAt: "",
   discussionEndsAt: "",
@@ -110,6 +112,8 @@ export default function AdminCommunityTopicsPage() {
     event.preventDefault();
     const payload = {
       ...form,
+      description: form.description || (form.room === "reading" ? form.title : ""),
+      question: form.question || (form.room === "reading" ? form.title : ""),
       startsAt: form.startsAt ? new Date(form.startsAt).toISOString() : "",
       discussionEndsAt: form.discussionEndsAt ? new Date(form.discussionEndsAt).toISOString() : "",
       status: form.status === "DRAFT" ? "DRAFT" : "OPEN",
@@ -142,6 +146,7 @@ export default function AdminCommunityTopicsPage() {
       discussionEndsAt: localInput(topic.discussionEndsAt),
       participationNote: topic.participationNote || "",
       status: topic.status === "DRAFT" ? "DRAFT" : "OPEN",
+      room: topic.room === "reading" ? "reading" : "topic",
     });
   }
 
@@ -174,15 +179,22 @@ export default function AdminCommunityTopicsPage() {
       <AdminTopBar />
       <main style={{ maxWidth: 960, margin: "0 auto", padding: "32px 16px 80px" }}>
         <p style={{ fontFamily: F, fontSize: 13 }}><Link href="/admin/community/boards">게시판 관리</Link></p>
-        <h1 style={{ fontFamily: S, fontSize: 40, fontWeight: 400 }}>주제 관리</h1>
+        <h1 style={{ fontFamily: S, fontSize: 40, fontWeight: 400 }}>주제와 독서 모임</h1>
         <p style={{ fontFamily: F, fontSize: 14, color: "#4A4A4A" }}>
-          주제는 관리자가 만듭니다. 작가 참여 신청은 없습니다. 새 주제의 기본 상태는 초안이며, 예시 주제를 자동으로 공개하지 않습니다.
+          rebepoq 주제와 예술 독서 모임은 관리자가 만듭니다. 독서 모임은 책 이름과 날짜를 정하면, 회원이 독후감을 쓰고 댓글을 답니다.
         </p>
         <form onSubmit={save} style={{ display: "grid", gap: 10, marginTop: 20 }}>
-          <input value={form.title} onChange={(event) => setField("title", event.target.value)} placeholder="제목" required style={inputStyle} />
+          <select value={form.room} onChange={(event) => {
+            const room = event.target.value;
+            setForm((current) => ({ ...current, room, status: room === "reading" && current.status === "DRAFT" ? "OPEN" : current.status }));
+          }} style={inputStyle} aria-label="게시판">
+            <option value="topic">rebepoq 주제</option>
+            <option value="reading">예술 독서 모임</option>
+          </select>
+          <input value={form.title} onChange={(event) => setField("title", event.target.value)} placeholder={form.room === "reading" ? "책 이름" : "제목"} required style={inputStyle} />
           <input value={form.slug} onChange={(event) => setField("slug", event.target.value)} placeholder="slug" style={inputStyle} />
-          <textarea value={form.description} onChange={(event) => setField("description", event.target.value)} placeholder="설명" required style={{ ...inputStyle, minHeight: 90 }} />
-          <textarea value={form.question} onChange={(event) => setField("question", event.target.value)} placeholder="핵심 질문" required style={{ ...inputStyle, minHeight: 70 }} />
+          <textarea value={form.description} onChange={(event) => setField("description", event.target.value)} placeholder={form.room === "reading" ? "책에 대한 안내. 비워 두면 책 이름만 표시됩니다." : "설명"} required={form.room !== "reading"} style={{ ...inputStyle, minHeight: 90 }} />
+          <textarea value={form.question} onChange={(event) => setField("question", event.target.value)} placeholder={form.room === "reading" ? "함께 읽을 때의 질문. 비워 두면 책 이름만 표시됩니다." : "핵심 질문"} required={form.room !== "reading"} style={{ ...inputStyle, minHeight: 70 }} />
           <label style={labelStyle}>시작<input type="datetime-local" value={form.startsAt} onChange={(event) => setField("startsAt", event.target.value)} required style={inputStyle} /></label>
           <label style={labelStyle}>종료<input type="datetime-local" value={form.discussionEndsAt} onChange={(event) => setField("discussionEndsAt", event.target.value)} style={inputStyle} /></label>
           <textarea value={form.participationNote} onChange={(event) => setField("participationNote", event.target.value)} placeholder="설명. 비워 두면 제목만 표시됩니다." style={{ ...inputStyle, minHeight: 70 }} />
@@ -192,12 +204,13 @@ export default function AdminCommunityTopicsPage() {
           <select value={form.status} onChange={(event) => setField("status", event.target.value)} style={inputStyle} aria-label="상태">
             {STATUSES.map((item) => <option key={item}>{item}</option>)}
           </select>
-          <button type="submit" style={buttonStyle}>{editingId ? "주제 수정" : "주제 만들기"}</button>
+          <button type="submit" style={buttonStyle}>{editingId ? "수정" : form.room === "reading" ? "책 올리기" : "주제 만들기"}</button>
         </form>
 
         <section style={{ marginTop: 28, display: "grid", gap: 10 }}>
           {topics.map((topic) => (
             <button key={topic.id} type="button" onClick={() => edit(topic)} style={{ textAlign: "left", border: "1px solid #E8E3DB", background: "#fff", padding: 12, cursor: "pointer" }}>
+              <div style={{ fontFamily: F, fontSize: 12, color: "#888" }}>{topic.room === "reading" ? "예술 독서 모임" : "rebepoq 주제"}</div>
               <strong style={{ fontFamily: S, fontSize: 22, fontWeight: 400 }}>{topic.title}</strong>
               <div style={{ fontFamily: F, fontSize: 12 }}>{topic.status === "DRAFT" ? "초안" : "공개"} · {topic.visibility}</div>
             </button>
