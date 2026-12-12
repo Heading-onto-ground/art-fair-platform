@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useLanguage } from "@/lib/useLanguage";
 import { communityText, reportMenuCopy } from "@/lib/community/copy";
@@ -66,6 +66,10 @@ export default function PostScreen({
   const [userId, setUserId] = useState<string | null>(null);
   const [role, setRole] = useState<string | null>(null);
   const [text, setText] = useState("");
+  const [sending, setSending] = useState(false);
+  const sendingRef = useRef(false);
+  const idempotencyKey = useRef("");
+  if (!idempotencyKey.current) idempotencyKey.current = crypto.randomUUID();
   const [replyTo, setReplyTo] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -126,20 +130,43 @@ export default function PostScreen({
 
   async function sendComment(event: React.FormEvent) {
     event.preventDefault();
-    const res = await fetch(`/api/community/posts/${id}/comment`, {
-      method: "POST",
-      credentials: "include",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ content: text, parentCommentId: replyTo }),
-    });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) {
-      setError(data.error || "comment failed");
-      return;
+    if (sendingRef.current) return;
+    const content = text;
+    if (!content.trim()) return;
+    sendingRef.current = true;
+    setSending(true);
+    setError("");
+    try {
+      const res = await fetch(`/api/community/posts/${id}/comment`, {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ content, parentCommentId: replyTo, idempotencyKey: idempotencyKey.current }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.status === 409) {
+        idempotencyKey.current = crypto.randomUUID();
+        setError(lang === "ko" ? "같은 요청 키로 다른 내용이 이미 저장되어 있습니다. 기존 댓글은 바꾸지 않았습니다." : "This request key was already saved with different text. The saved comment was left unchanged.");
+        return;
+      }
+      if (!res.ok || !data.comment) {
+        setError(lang === "ko" ? "등록하지 못했습니다. 내용은 그대로 두었습니다. 다시 시도해 주세요." : "Could not post. Your text is still here. Please try again.");
+        return;
+      }
+      setPost((current) => {
+        if (!current) return current;
+        if (current.comments.some((item) => item.id === data.comment.id)) return current;
+        return { ...current, comments: [...current.comments, data.comment] };
+      });
+      setText("");
+      setReplyTo(null);
+      idempotencyKey.current = crypto.randomUUID();
+    } catch {
+      setError(lang === "ko" ? "등록하지 못했습니다. 내용은 그대로 두었습니다. 다시 시도해 주세요." : "Could not post. Your text is still here. Please try again.");
+    } finally {
+      sendingRef.current = false;
+      setSending(false);
     }
-    setText("");
-    setReplyTo(null);
-    if (data.post) setPost(data.post);
   }
 
   async function removePost() {
@@ -306,7 +333,7 @@ export default function PostScreen({
           <form onSubmit={sendComment} style={{ display: "grid", gap: 8, marginTop: 16 }}>
             {replyTo && <div style={{ fontFamily: F, fontSize: 12 }}>{copy.reply}</div>}
             <textarea value={text} onChange={(event) => setText(event.target.value)} placeholder={replyTo ? copy.reply : copy.comment} style={{ ...fieldStyle, minHeight: 90 }} required />
-            <button type="submit" style={buttonStyle}>{replyTo ? copy.reply : copy.comment}</button>
+            <button type="submit" disabled={sending} style={{ ...buttonStyle, opacity: sending ? 0.7 : 1 }}>{sending ? copy.posting : replyTo ? copy.reply : copy.comment}</button>
           </form>
         ) : (
           <p style={{ fontFamily: F }}>

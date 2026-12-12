@@ -27,6 +27,9 @@ type TopicCard = {
   title: string;
   description: string;
   question: string;
+  coverImage?: string | null;
+  bookAuthor?: string | null;
+  participationNote?: string | null;
   startsAt: string | null;
   discussionEndsAt: string | null;
   room?: string | null;
@@ -147,6 +150,9 @@ export default function BoardShell() {
   const shownTopic = menu === "reading" ? readingTopic : topic;
   const period = shownTopic ? formatTopicPeriod(shownTopic.startsAt, shownTopic.discussionEndsAt, lang) : "";
   const topicBody = shownTopic ? extraTopicText(shownTopic.title, shownTopic.description, shownTopic.question) : "";
+  const readingGuide = menu === "reading" && shownTopic?.participationNote && shownTopic.participationNote.trim() && shownTopic.participationNote.trim() !== shownTopic.title.trim()
+    ? shownTopic.participationNote.trim()
+    : "";
 
   useEffect(() => {
     if (!selected) {
@@ -286,8 +292,17 @@ export default function BoardShell() {
                     {period && <p style={{ fontFamily: F, fontSize: 13, color: colors.textMuted, margin: "6px 0 0" }}>{period}</p>}
                     {shownTopic ? (
                       <>
+                        {menu === "reading" && shownTopic.coverImage && (
+                          <img src={shownTopic.coverImage} alt="" style={{ width: 112, height: 156, objectFit: "cover", marginTop: 10, background: "#F3EFE8" }} />
+                        )}
                         <h2 style={{ fontFamily: F, fontSize: 20, fontWeight: 500, letterSpacing: "-0.02em", margin: "8px 0 0" }}>{shownTopic.title}</h2>
+                        {menu === "reading" && shownTopic.bookAuthor && (
+                          <p style={{ fontFamily: F, fontSize: 14, margin: "6px 0 0" }}>{copy.bookAuthor} {shownTopic.bookAuthor}</p>
+                        )}
                         {topicBody && <p style={{ fontFamily: F, fontSize: 14, lineHeight: 1.6, margin: "8px 0 0" }}>{topicBody}</p>}
+                        {readingGuide && readingGuide !== topicBody && (
+                          <p style={{ fontFamily: F, fontSize: 14, lineHeight: 1.6, margin: "8px 0 0" }}>{readingGuide}</p>
+                        )}
                       </>
                     ) : topicsLoaded ? (
                       <p style={{ fontFamily: F, fontSize: 15, lineHeight: 1.6 }}>{menu === "reading" ? copy.emptyReading : copy.emptyTopics}</p>
@@ -302,6 +317,13 @@ export default function BoardShell() {
               )}
             </div>
 
+            {!shown && (
+              <div style={{ display: "grid", gap: 10, marginTop: 18 }} aria-hidden="true">
+                <div style={{ height: 16, width: "72%", background: "#EFEAE3" }} />
+                <div style={{ height: 16, width: "58%", background: "#EFEAE3" }} />
+                <div style={{ height: 16, width: "64%", background: "#EFEAE3" }} />
+              </div>
+            )}
             {shown && (
               <div className={stale ? "board-index pending" : "board-index"} style={{ marginTop: 18 }}>
                 <div className="board-head">

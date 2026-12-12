@@ -355,6 +355,7 @@ model CommunityTopic {
   description         String
   question            String
   coverImage          String?
+  bookAuthor          String?
   startsAt            DateTime
   discussionEndsAt    DateTime?
   submissionOpensAt   DateTime?
@@ -416,6 +417,7 @@ model CommunityPost {
   imageUrls   String[]           @default([])
   boardNumber Int?
   viewCount   Int                @default(0)
+  idempotencyKey String?
   pinned      Boolean            @default(false)
   hidden      Boolean            @default(false)
   createdAt   DateTime           @default(now())
@@ -424,6 +426,7 @@ model CommunityPost {
   likes       CommunityLike[]
 
   @@unique([boardId, boardNumber])
+  @@unique([authorId, idempotencyKey])
   @@index([category])
   @@index([authorId])
   @@index([topicId, createdAt])
@@ -442,9 +445,11 @@ model CommunityComment {
   authorRole  String
   content     String
   hidden      Boolean            @default(false)
+  idempotencyKey String?
   createdAt   DateTime           @default(now())
   updatedAt   DateTime           @updatedAt
 
+  @@unique([authorId, idempotencyKey])
   @@index([postId])
   @@index([parentId])
 }

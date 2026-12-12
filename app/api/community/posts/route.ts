@@ -1,13 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getServerSession, getProfileByUserId } from "@/lib/auth";
+import { getServerSession } from "@/lib/auth";
 import {
   listPosts,
-  createPost,
   serializePost,
   type PostCategory,
 } from "@/app/data/community";
-import { communityWriteLimit, sanitizeCommunityText } from "@/lib/community/policy";
-import { requestedCommunityImages, storeCommunityPostImages } from "@/lib/community/postImages";
 
 export const dynamic = "force-dynamic";
 
@@ -43,63 +40,10 @@ export async function GET(req: NextRequest) {
   }
 }
 
-/** POST — create new post */
-export async function POST(req: NextRequest) {
-  try {
-    const session = getServerSession();
-    if (!session) {
-      return NextResponse.json({ error: "unauthorized" }, { status: 401 });
-    }
-
-    const profile = await getProfileByUserId(session.userId);
-    const body = await req.json();
-    const { category, title, content } = body;
-
-    const limit = communityWriteLimit(session.userId, "post");
-    if (!limit.allowed) {
-      return NextResponse.json({ error: "too many requests" }, { status: 429 });
-    }
-
-    const safeTitle = sanitizeCommunityText(title, 160);
-    const safeContent = sanitizeCommunityText(content, 8000);
-    if (!safeTitle || !safeContent) {
-      return NextResponse.json(
-        { error: "Title and content are required" },
-        { status: 400 }
-      );
-    }
-
-    if (!VALID_CATEGORIES.includes(category)) {
-      return NextResponse.json(
-        { error: "Invalid category" },
-        { status: 400 }
-      );
-    }
-
-    const authorName =
-      profile?.name || session.email || "Anonymous";
-
-    const requestedImages = requestedCommunityImages(body);
-    const storedImages = requestedImages
-      ? await storeCommunityPostImages(session.userId, requestedImages)
-      : { ok: true as const, urls: [] as string[] };
-    if (!storedImages.ok) return NextResponse.json({ error: storedImages.error }, { status: 400 });
-
-    const post = await createPost({
-      authorId: session.userId,
-      authorName,
-      authorRole: session.role as "artist" | "gallery",
-      category,
-      title: safeTitle,
-      content: safeContent,
-      imageUrls: storedImages.urls,
-    });
-
-    return NextResponse.json({
-      post: serializePost(post, session.userId),
-    });
-  } catch (e) {
-    console.error("POST /api/community/posts error:", e);
-    return NextResponse.json({ error: "server error" }, { status: 500 });
-  }
+/** POST is closed. Older clients used this address to create a post without a request key. */
+export function POST() {
+  return NextResponse.json(
+    { error: "This write address is closed. Create a post from the board." },
+    { status: 405, headers: { Allow: "GET" } },
+  );
 }
