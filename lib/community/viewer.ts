@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getAdminSession } from "@/lib/adminAuth";
 import { getServerSession } from "@/lib/auth";
+import { IdempotencyConflictError } from "@/lib/community/idempotency";
 import { CommunityError } from "@/lib/community/service";
 import type { CommunityViewer } from "@/lib/community/policy";
 
@@ -15,7 +16,7 @@ export function currentCommunityViewer(): CommunityViewer {
 }
 
 export function communityJsonError(error: unknown) {
-  if (error instanceof CommunityError) {
+  if (error instanceof CommunityError || error instanceof IdempotencyConflictError) {
     return NextResponse.json({ error: error.code }, { status: error.status });
   }
   console.error(error);

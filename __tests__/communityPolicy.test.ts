@@ -21,6 +21,7 @@ import {
   topicsMayOverlap,
   usersDueDeadlineReminder,
   validateCommunityImage,
+  slugifyTopic,
   validateReplyParent,
   validateTopicWrite,
   type TopicAccess,
@@ -209,7 +210,28 @@ describe("community topic policy", () => {
       expect(book.value.room).toBe("reading");
       expect(book.value.description).toBe("시간의 향기");
       expect(book.value.question).toBe("시간의 향기");
+      expect(book.value.bookAuthor).toBeNull();
+      expect(book.value.coverImage).toBeNull();
     }
+    const authored = validateTopicWrite({
+      title: "시간의 향기",
+      bookAuthor: "한병철",
+      room: "reading",
+      description: "속도에 대한 책",
+      startsAt: "2026-12-11T00:00:00Z",
+      discussionEndsAt: "2027-01-11T00:00:00Z",
+      status: "OPEN",
+      visibility: "PUBLIC",
+    });
+    expect(authored.ok).toBe(true);
+    if (authored.ok) expect(authored.value.bookAuthor).toBe("한병철");
+  });
+
+  it("builds a stable address slug from English or Korean titles", () => {
+    expect(slugifyTopic("The Art Spirit")).toBe("the-art-spirit");
+    expect(slugifyTopic("예술의 정신")).toBe("예술의-정신");
+    expect(slugifyTopic("예술의 정신")).toBe(slugifyTopic("예술의   정신"));
+    expect(slugifyTopic("!!!")).toBe("topic");
   });
 });
 

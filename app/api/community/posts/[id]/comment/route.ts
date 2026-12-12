@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getPost, serializePost } from "@/app/data/community";
+import { cleanIdempotencyKey } from "@/lib/community/idempotency";
 import { commentOnPost, deleteOwnComment, updateOwnComment } from "@/lib/community/service";
 import { communityJsonError, currentCommunityViewer } from "@/lib/community/viewer";
 
@@ -9,11 +10,19 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
   try {
     const viewer = currentCommunityViewer();
     const body = await req.json().catch(() => ({}));
+    body.idempotencyKey = cleanIdempotencyKey(body.idempotencyKey) ?? cleanIdempotencyKey(req.headers.get("Idempotency-Key"));
     const comment = await commentOnPost(params.id, viewer, body);
-    const updatedPost = await getPost(params.id);
     return NextResponse.json({
-      comment,
-      post: updatedPost ? serializePost(updatedPost, viewer.userId ?? undefined) : null,
+      comment: {
+        id: comment.id,
+        postId: comment.postId,
+        parentId: comment.parentId,
+        authorId: comment.authorId,
+        authorName: comment.authorName,
+        authorRole: comment.authorRole === "gallery" ? "gallery" : "artist",
+        content: comment.content,
+        createdAt: comment.createdAt.getTime(),
+      },
     });
   } catch (error) {
     return communityJsonError(error);

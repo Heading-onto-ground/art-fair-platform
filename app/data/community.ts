@@ -84,11 +84,16 @@ export async function listPosts(category?: PostCategory): Promise<SerializablePo
 export async function getPost(id: string) {
   return prisma.communityPost.findUnique({
     where: { id },
-    include: { comments: { where: { hidden: false }, orderBy: { createdAt: "asc" } }, likes: true, _count: { select: { comments: true, likes: true } } },
+    include: {
+      comments: { where: { hidden: false }, orderBy: { createdAt: "asc" } },
+      likes: true,
+      _count: { select: { comments: true, likes: true } },
+      topic: { select: { id: true, slug: true, title: true, status: true, visibility: true, submissionOpensAt: true, submissionDeadline: true, room: true } },
+    },
   });
 }
 
-export async function createPost(input: {
+export function createPost(_input: {
   authorId: string;
   authorName: string;
   authorRole: "artist" | "gallery";
@@ -97,43 +102,8 @@ export async function createPost(input: {
   content: string;
   imageUrl?: string;
   imageUrls?: string[];
-}) {
-  const post = await prisma.communityPost.create({
-    data: {
-      authorId: input.authorId,
-      authorName: input.authorName,
-      authorRole: input.authorRole,
-      category: input.category,
-      title: input.title,
-      content: input.content,
-      imageUrl: input.imageUrls?.[0] ?? input.imageUrl,
-      imageUrls: input.imageUrls ?? (input.imageUrl ? [input.imageUrl] : []),
-    },
-    include: { comments: true, likes: true, _count: { select: { comments: true, likes: true } } },
-  });
-  try {
-    const [artists, galleries] = await Promise.all([
-      prisma.artistProfile.findMany({ where: { notify_new_community_post: true }, select: { userId: true } }),
-      prisma.galleryProfile.findMany({ where: { notify_new_community_post: true }, select: { userId: true } }),
-    ]);
-    const userIds = [...new Set([...artists, ...galleries].map((p) => p.userId))];
-    const targetUserIds = userIds.filter((userId) => userId !== input.authorId);
-    if (targetUserIds.length) {
-      await prisma.notification.createMany({
-        data: targetUserIds.map((userId) => ({
-          userId,
-          type: "community_new_post",
-          title: "New community post",
-          message: post.title,
-          link: `/community/${post.id}`,
-          data: { postId: post.id, title: post.title },
-        })),
-      });
-    }
-  } catch (ne) {
-    console.error("community_new_post notification error:", ne);
-  }
-  return post;
+}): never {
+  throw new Error("This community write path is closed. Create a post from the board.");
 }
 
 export async function addComment(input: {
@@ -143,20 +113,19 @@ export async function addComment(input: {
   authorName: string;
   authorRole: "artist" | "gallery";
   content: string;
+  idempotencyKey?: string | null;
 }) {
-  const comment = await prisma.communityComment.create({
-    data: {
-      postId: input.postId,
-      parentId: input.parentId ?? null,
-      authorId: input.authorId,
-      authorName: input.authorName,
-      authorRole: input.authorRole,
-      content: input.content,
-    },
+  const { cleanIdempotencyKey } = await import("@/lib/community/idempotency");
+  const { saveCommunityComment } = await import("@/lib/community/service");
+  return saveCommunityComment({
+    postId: input.postId,
+    parentId: input.parentId ?? null,
+    authorId: input.authorId,
+    authorName: input.authorName,
+    authorRole: input.authorRole,
+    content: input.content,
+    idempotencyKey: cleanIdempotencyKey(input.idempotencyKey),
   });
-  // Update post updatedAt
-  await prisma.communityPost.update({ where: { id: input.postId }, data: { updatedAt: new Date() } });
-  return comment;
 }
 
 export async function toggleLike(postId: string, userId: string): Promise<boolean> {

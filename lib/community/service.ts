@@ -1,8 +1,9 @@
-import type { CommunityTopic } from "@prisma/client";
+import type { CommunityTopic, Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { createNotification } from "@/app/data/notifications";
 import { releasedImageUrl } from "@/lib/artworkStorage";
 import { requestedCommunityImages, storeCommunityPostImages, visiblePostImages } from "@/lib/community/postImages";
+import { cleanIdempotencyKey, existingRequestOrConflict, singleFlight } from "@/lib/community/idempotency";
 import { createNumberedCommunityPost } from "@/lib/community/postNumber";
 import {
   activityFromIds,
@@ -19,6 +20,7 @@ import {
   ownsCommunityRecord,
   REPORT_REASONS,
   sanitizeCommunityText,
+  slugifyTopic,
   sevenDayReturnRate,
   usersDueDeadlineReminder,
   validateReplyParent,
@@ -110,13 +112,14 @@ function topicAccess(topic: {
   };
 }
 
-async function uniqueSlug(base: string): Promise<string> {
-  let slug = base || "topic";
+async function allocateTopicSlug(tx: Prisma.TransactionClient, base: string): Promise<string> {
+  const root = base || "topic";
+  await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`community-topic-slug:${root}`})::bigint)`;
+  let slug = root;
   let n = 2;
-  while (await prisma.communityTopic.findUnique({ where: { slug }, select: { id: true } })) {
-    slug = `${base}-${n}`;
+  while (await tx.communityTopic.findUnique({ where: { slug }, select: { id: true } })) {
+    slug = n > 50 ? `${root}-${Date.now().toString(36)}` : `${root}-${n}`;
     n += 1;
-    if (n > 50) slug = `${base}-${Date.now().toString(36)}`;
   }
   return slug;
 }
@@ -161,6 +164,7 @@ function card(topic: {
   description: string;
   question: string;
   coverImage: string | null;
+  bookAuthor?: string | null;
   startsAt: Date;
   discussionEndsAt: Date | null;
   submissionOpensAt: Date | null;
@@ -179,6 +183,7 @@ function card(topic: {
     description: topic.description,
     question: topic.question,
     coverImage: topic.coverImage,
+    bookAuthor: topic.bookAuthor ?? null,
     startsAt: topic.startsAt.toISOString(),
     discussionEndsAt: iso(topic.discussionEndsAt),
     submissionOpensAt: iso(topic.submissionOpensAt),
@@ -483,6 +488,7 @@ export async function createTopicPost(slug: string, viewer: CommunityViewer, bod
         imageUrl,
         imageUrls,
         pinned,
+        idempotencyKey: cleanIdempotencyKey(body.idempotencyKey),
       })
     : await prisma.communityPost.create({
         data: {
@@ -558,9 +564,8 @@ export async function recordCommunityPostView(postId: string, viewer: CommunityV
   const post = await prisma.communityPost.findUnique({ where: { id: postId }, include: { topic: true } });
   if (!post || (post.hidden && !viewer.isAdmin)) return null;
   if (!canReadPost(post, post.topic ? topicAccess(post.topic) : null, viewer)) return null;
-  const { boardAllows, topicBoardAllows } = await import("@/lib/community/boardStore");
-  if (!(await boardAllows(post.boardId, viewer))) return null;
-  if (post.topicId && !(await topicBoardAllows(post.topicId, viewer))) return null;
+  const { postIsReadable } = await import("@/lib/community/boardStore");
+  if (!(await postIsReadable(post.boardId, post.topicId, viewer))) return null;
   const updated = await prisma.communityPost.update({
     where: { id: postId },
     data: { viewCount: { increment: 1 } },
@@ -573,9 +578,8 @@ export async function deleteOwnPost(postId: string, viewer: CommunityViewer) {
   if (!viewer.userId) throw new CommunityError(401, "unauthorized");
   const post = await prisma.communityPost.findUnique({ where: { id: postId }, include: { topic: true } });
   if (!post) throw new CommunityError(404, "not found");
-  const { boardAllows, topicBoardAllows } = await import("@/lib/community/boardStore");
-  if (!(await boardAllows(post.boardId, viewer))) throw new CommunityError(404, "not found");
-  if (post.topicId && !(await topicBoardAllows(post.topicId, viewer))) throw new CommunityError(404, "not found");
+  const { postIsReadable } = await import("@/lib/community/boardStore");
+  if (!(await postIsReadable(post.boardId, post.topicId, viewer))) throw new CommunityError(404, "not found");
   if (post.authorId !== viewer.userId) throw new CommunityError(403, "forbidden");
   if (post.topic && post.topic.status === "ARCHIVED") throw new CommunityError(403, "archived");
   await prisma.communityPost.delete({ where: { id: postId } });
@@ -586,9 +590,8 @@ export async function commentOnPost(postId: string, viewer: CommunityViewer, bod
   if (!post || !canReadPost(post, post.topic ? topicAccess(post.topic) : null, viewer)) {
     throw new CommunityError(404, "not found");
   }
-  const { boardAllows, topicBoardAllows } = await import("@/lib/community/boardStore");
-  if (!(await boardAllows(post.boardId, viewer))) throw new CommunityError(404, "not found");
-  if (post.topicId && !(await topicBoardAllows(post.topicId, viewer))) throw new CommunityError(404, "not found");
+  const { postIsReadable } = await import("@/lib/community/boardStore");
+  if (!(await postIsReadable(post.boardId, post.topicId, viewer))) throw new CommunityError(404, "not found");
   if (post.topic) {
     const block = discussBlock(topicAccess(post.topic), viewer);
     if (block) throw new CommunityError(block === "unauthorized" ? 401 : 403, block);
@@ -612,29 +615,27 @@ export async function commentOnPost(postId: string, viewer: CommunityViewer, bod
   const content = sanitizeCommunityText(body.content, 4000);
   if (!content) throw new CommunityError(400, "content is required");
   const parentId = typeof body.parentCommentId === "string" ? body.parentCommentId : null;
+  let parentAuthorId: string | null = null;
   if (parentId) {
     const parent = await prisma.communityComment.findUnique({ where: { id: parentId } });
     const check = validateReplyParent(parent, postId);
     if (!check.ok) throw new CommunityError(400, check.error);
+    parentAuthorId = parent?.authorId ?? null;
   }
-  const comment = await prisma.communityComment.create({
-    data: {
-      postId,
-      parentId,
-      authorId: actorId,
-      authorName: identity.authorName,
-      authorRole: communityAuthorRole(viewer.role),
-      content,
-    },
+  const idempotencyKey = cleanIdempotencyKey(body.idempotencyKey);
+  const comment = await saveCommunityComment({
+    postId,
+    parentId,
+    authorId: actorId,
+    authorName: identity.authorName,
+    authorRole: communityAuthorRole(viewer.role),
+    content,
+    idempotencyKey,
   });
-  await prisma.communityPost.update({ where: { id: postId }, data: { updatedAt: new Date() } });
   const targets = new Set<string>();
   if (post.authorId !== actorId) targets.add(post.authorId);
-  if (parentId) {
-    const parent = await prisma.communityComment.findUnique({ where: { id: parentId }, select: { authorId: true } });
-    if (parent && parent.authorId !== actorId) targets.add(parent.authorId);
-  }
-  await Promise.all([...targets].map((userId) => createNotification({
+  if (parentAuthorId && parentAuthorId !== actorId) targets.add(parentAuthorId);
+  void Promise.all([...targets].map((userId) => createNotification({
     userId,
     type: parentId && userId !== post.authorId ? "community_reply" : parentId ? "community_reply" : "community_comment",
     title: parentId ? "내 댓글에 답글이 달렸습니다" : "내 글에 댓글이 달렸습니다",
@@ -643,6 +644,78 @@ export async function commentOnPost(postId: string, viewer: CommunityViewer, bod
     data: { postId, commentId: comment.id, parentCommentId: parentId },
   }).catch(() => null)));
   return comment;
+}
+
+const commentWrites = new Map<string, Promise<{
+  id: string;
+  postId: string;
+  parentId: string | null;
+  authorId: string;
+  authorName: string;
+  authorRole: string;
+  content: string;
+  createdAt: Date;
+}>>();
+
+export async function saveCommunityComment(input: {
+  postId: string;
+  parentId: string | null;
+  authorId: string;
+  authorName: string;
+  authorRole: string;
+  content: string;
+  idempotencyKey: string | null;
+}) {
+  const write = () => insertCommunityComment(input);
+  if (!input.idempotencyKey) return write();
+  return singleFlight(commentWrites, `${input.authorId}|${input.idempotencyKey}`, write);
+}
+
+async function insertCommunityComment(input: {
+  postId: string;
+  parentId: string | null;
+  authorId: string;
+  authorName: string;
+  authorRole: string;
+  content: string;
+  idempotencyKey: string | null;
+}) {
+  try {
+    return await prisma.$transaction(async (tx: Prisma.TransactionClient) => {
+      if (input.idempotencyKey) {
+        const lock = `${input.authorId}|${input.idempotencyKey}`;
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${lock})::bigint)`;
+        const existing = await tx.communityComment.findFirst({
+          where: { authorId: input.authorId, idempotencyKey: input.idempotencyKey },
+        });
+        if (existing) return existingRequestOrConflict(existing, { content: input.content, parentId: input.parentId });
+      }
+      const created = await tx.communityComment.create({
+        data: {
+          postId: input.postId,
+          parentId: input.parentId,
+          authorId: input.authorId,
+          authorName: input.authorName,
+          authorRole: input.authorRole,
+          content: input.content,
+          idempotencyKey: input.idempotencyKey,
+        },
+      });
+      await tx.communityPost.update({ where: { id: input.postId }, data: { updatedAt: new Date() } });
+      return created;
+    });
+  } catch (error) {
+    if (!input.idempotencyKey || !isUniqueConflict(error)) throw error;
+    const existing = await prisma.communityComment.findFirst({
+      where: { authorId: input.authorId, idempotencyKey: input.idempotencyKey },
+    });
+    if (existing) return existingRequestOrConflict(existing, { content: input.content, parentId: input.parentId });
+    throw error;
+  }
+}
+
+function isUniqueConflict(error: unknown): boolean {
+  return typeof error === "object" && error !== null && "code" in error && (error as { code?: string }).code === "P2002";
 }
 
 export async function updateOwnComment(postId: string, commentId: string, viewer: CommunityViewer, contentRaw: unknown) {
@@ -704,8 +777,16 @@ export async function createTopic(viewer: CommunityViewer, body: Record<string, 
   if (!viewer.isAdmin) throw new CommunityError(401, "unauthorized");
   const parsed = validateTopicWrite(body);
   if (!parsed.ok) throw new CommunityError(400, parsed.error);
-  const slug = await uniqueSlug(parsed.value.slug === "topic" ? `topic-${Date.now().toString(36)}` : parsed.value.slug);
-  return prisma.communityTopic.create({ data: { ...parsed.value, slug, createdByEmail: adminEmail ?? null } });
+  const generated = slugifyTopic(parsed.value.title);
+  const base = generated === "topic" ? `topic-${Date.now().toString(36)}` : generated;
+  const created = await prisma.$transaction(async (tx: Prisma.TransactionClient) => {
+    const slug = await allocateTopicSlug(tx, base);
+    return tx.communityTopic.create({ data: { ...parsed.value, slug, createdByEmail: adminEmail ?? null } });
+  });
+  if (parsed.value.status !== "DRAFT" && body.makeCurrent !== false) {
+    return makeCurrentTopic(created.id, viewer);
+  }
+  return created;
 }
 
 export async function updateTopic(id: string, viewer: CommunityViewer, body: Record<string, unknown>) {
@@ -716,8 +797,9 @@ export async function updateTopic(id: string, viewer: CommunityViewer, body: Rec
     title: body.title ?? current.title,
     description: body.description ?? current.description,
     question: body.question ?? current.question,
-    slug: body.slug ?? current.slug,
+    slug: current.slug,
     coverImage: body.coverImage === undefined ? current.coverImage : body.coverImage,
+    bookAuthor: body.bookAuthor === undefined ? current.bookAuthor : body.bookAuthor,
     startsAt: body.startsAt ?? current.startsAt.toISOString(),
     discussionEndsAt: body.discussionEndsAt === undefined ? current.discussionEndsAt?.toISOString() ?? "" : body.discussionEndsAt,
     submissionOpensAt: body.submissionOpensAt === undefined ? current.submissionOpensAt?.toISOString() ?? "" : body.submissionOpensAt,
@@ -729,9 +811,54 @@ export async function updateTopic(id: string, viewer: CommunityViewer, body: Rec
     room: body.room ?? current.room,
   });
   if (!parsed.ok) throw new CommunityError(400, parsed.error);
-  let slug = parsed.value.slug;
-  if (slug !== current.slug) slug = await uniqueSlug(slug);
-  return prisma.communityTopic.update({ where: { id }, data: { ...parsed.value, slug } });
+  const updated = await prisma.communityTopic.update({ where: { id }, data: { ...parsed.value, slug: current.slug } });
+  if (parsed.value.status !== "DRAFT" && body.makeCurrent === true) {
+    return makeCurrentTopic(updated.id, viewer);
+  }
+  const { ensureCommunityRooms } = await import("@/lib/community/boardStore");
+  await ensureCommunityRooms();
+  return updated;
+}
+
+const ACTIVE_TOPIC_STATUS = ["OPEN", "DISCUSSION", "CREATION", "SUBMISSION"];
+
+export async function makeCurrentTopic(id: string, viewer: CommunityViewer) {
+  if (!viewer.isAdmin) throw new CommunityError(401, "unauthorized");
+  const current = await prisma.communityTopic.findUnique({ where: { id } });
+  if (!current) throw new CommunityError(404, "not found");
+  const reading = current.room === "reading";
+  await prisma.communityTopic.updateMany({
+    where: {
+      id: { not: id },
+      room: reading ? "reading" : { not: "reading" },
+      status: { in: ACTIVE_TOPIC_STATUS },
+    },
+    data: { status: "ARCHIVED" },
+  });
+  const status = current.status === "DRAFT" || current.status === "ARCHIVED" ? "OPEN" : current.status;
+  const updated = await prisma.communityTopic.update({ where: { id }, data: { status } });
+  const { ensureCommunityRooms } = await import("@/lib/community/boardStore");
+  await ensureCommunityRooms();
+  return updated;
+}
+
+export async function removeTopic(id: string, viewer: CommunityViewer) {
+  if (!viewer.isAdmin) throw new CommunityError(401, "unauthorized");
+  const current = await prisma.communityTopic.findUnique({
+    where: { id },
+    include: { _count: { select: { posts: true, submissions: true } } },
+  });
+  if (!current) throw new CommunityError(404, "not found");
+  const { ensureCommunityRooms } = await import("@/lib/community/boardStore");
+  if (current._count.posts > 0 || current._count.submissions > 0) {
+    await prisma.communityTopic.update({ where: { id }, data: { status: "ARCHIVED" } });
+    await ensureCommunityRooms();
+    return { ok: true, archived: true, deleted: false };
+  }
+  await prisma.communityBoard.updateMany({ where: { topicId: id }, data: { topicId: null, status: "HIDDEN" } });
+  await prisma.communityTopic.delete({ where: { id } });
+  await ensureCommunityRooms();
+  return { ok: true, archived: false, deleted: true };
 }
 
 export async function listTopicsForAdmin() {
@@ -760,6 +887,12 @@ export async function moderateCommunity(viewer: CommunityViewer, body: Record<st
   }
   if (action === "delete-comment") {
     await prisma.communityComment.delete({ where: { id: String(body.commentId || "") } });
+    return { ok: true };
+  }
+  if (action === "delete-post") {
+    const postId = String(body.postId || "");
+    if (!postId) throw new CommunityError(400, "invalid action");
+    await prisma.communityPost.delete({ where: { id: postId } });
     return { ok: true };
   }
   if (action === "submission-status") {
