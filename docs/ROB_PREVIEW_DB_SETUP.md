@@ -12,38 +12,36 @@ When `VERCEL_ENV=preview`, the build exits unless `DATABASE_URL` matches **all**
 
 This is intentional. It blocks Preview from using Production Supabase.
 
+## Do not reuse unknown Neon Secrets
+
+Existing branch Preview `DATABASE_URL` Secrets (`feat/rob-v8-artist-community`, `release/rob-design-a`) must **not** be copied until confirmed **not** Meta review DBs. Prefer a dedicated general-dev Neon project such as **`rob-dev-preview`**.
+
 ## Current Vercel state (observed)
 
 | Scope | Finding |
 |---|---|
-| Shared `DATABASE_URL` (Production + Preview + Development) | Present; Preview for unscoped branches inherits this and fails the gate |
-| Branch `Preview (feat/rob-v8-artist-community)` | Has its own `DATABASE_URL` (likely historical Neon) |
-| Branch `Preview (release/rob-design-a)` | Has its own `DATABASE_URL` |
-| Branch `fix/rob-production-stability` | **No** branch-scoped Preview DB override → inherits shared URL → **blocked** |
+| Shared `DATABASE_URL` (Production + Preview + Development) | Present; unscoped Preview inherits this and fails the gate |
+| Branch Preview Secrets on older branches | Present; purpose (Meta vs general-dev) **unconfirmed** — do not copy |
+| Branch `fix/rob-production-stability` | No safe general-dev override yet → **blocked** |
 
-Secrets were not printed. Neon CLI is not authenticated in this agent environment, so existing Neon project liveness is **UNKNOWN**.
+## Safe fix (operator) — general-dev Neon
 
-## Safe fix (operator)
-
-1. Create or reuse a Neon project (Free plan is enough for Preview smoke: **$0**/month within free quotas).
-2. Create database / branch whose connection path includes `v8_preview`  
-   Example accepted shape: `postgresql://USER:PASS@ep-xxx.REGION.aws.neon.tech/v8_preview`
-3. In Vercel → Project `art-fair-platform` → Settings → Environment Variables:
-   - Add **Preview** (and optionally git-branch `fix/rob-production-stability`) `DATABASE_URL` = Neon URL above
+1. In Neon console, create/use Free project **`rob-dev-preview`** (or equivalent).
+2. Create a database whose path includes `v8_preview`.
+3. In Vercel → `art-fair-platform` → Environment Variables:
+   - Add **Preview** (optionally git-branch scoped) `DATABASE_URL` = that Neon URI
    - **Do not** overwrite Production `DATABASE_URL`
-   - Prefer removing Preview from the shared Production+Preview+Development variable, or override Preview with Neon so Preview never falls back to Supabase
+   - Do not attach Meta review DBs
 4. Optionally set Preview `DATABASE_POOL_MAX=1`
-5. Redeploy the Preview for PR #102
-6. Confirm build succeeds, then run login / community smoke on the Preview URL
+5. Redeploy the PR Preview and run login/community smoke
 
 ## Cost estimate
 
-- Neon Free: **$0**/month within plan limits (projects/branches/CU-hours/storage caps apply)
-- Launch/Scale: only if free quotas are exceeded (usage-based)
+- Neon Free: **$0**/month within plan limits (no new paid infra required)
 
-## What this agent will not do
+## What agents must not do
 
-- Weaken or delete `assert-preview-db.mjs` / `assertPreviewDatabase()`
+- Weaken or delete the Preview gate
 - Change Production `DATABASE_URL`
-- Create a Neon project without operator Neon credentials / approval
-- Merge the PR or deploy Production
+- Copy unconfirmed Neon Secrets
+- Create paid Neon/Vercel add-ons without approval
