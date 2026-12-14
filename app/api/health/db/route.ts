@@ -2,30 +2,45 @@ import { NextResponse } from "next/server";
 import { describeDatabaseUrl, isSessionPoolerRisk } from "@/lib/prismaPoolConfig";
 import { prisma, prismaPoolInfo } from "@/lib/prisma";
 import { classifyDbError } from "@/lib/dbErrors";
+import { isCronAuthorized } from "@/lib/cronAuth";
+import { getAdminSession } from "@/lib/adminAuth";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
+function isAuthorized(req: Request): boolean {
+  if (getAdminSession()) return true;
+  return isCronAuthorized(req, {
+    allowAdminSession: true,
+    allowDevWithoutSecret: true,
+  });
+}
+
 /**
- * Lightweight DB health probe for operators.
- * Does not print connection strings, passwords, or emails.
+ * Operator DB health probe.
+ * Requires admin session cookie or CRON_SECRET (Bearer / x-cron-secret).
+ * Never returns connection strings, passwords, emails, or raw DB error text.
  */
-export async function GET() {
+export async function GET(req: Request) {
+  if (!isAuthorized(req)) {
+    return NextResponse.json(
+      { ok: false, error: "unauthorized" },
+      { status: 401, headers: { "Cache-Control": "no-store" } }
+    );
+  }
+
   const shape = describeDatabaseUrl(process.env.DATABASE_URL);
   const started = Date.now();
   let ok = false;
   let category: string | null = null;
-  let message: string | null = null;
 
   try {
     await prisma.$queryRawUnsafe(`SELECT 1 AS ok`);
     ok = true;
   } catch (error) {
     category = classifyDbError(error);
-    message = error instanceof Error ? error.message.slice(0, 160) : "query failed";
   }
 
-  const status = ok ? 200 : 503;
   return NextResponse.json(
     {
       ok,
@@ -33,6 +48,7 @@ export async function GET() {
       pool: {
         max: prismaPoolInfo.max,
         mode: shape.mode,
+        // Port alone is enough for operators to distinguish 5432 vs 6543.
         port: shape.port,
         sessionPoolerRisk: isSessionPoolerRisk(shape),
         pgbouncerFlag: shape.pgbouncerFlag,
@@ -40,10 +56,9 @@ export async function GET() {
       deploymentId: process.env.VERCEL_DEPLOYMENT_ID ?? null,
       region: process.env.VERCEL_REGION ?? null,
       category,
-      message: ok ? null : message,
     },
     {
-      status,
+      status: ok ? 200 : 503,
       headers: {
         "Cache-Control": "no-store",
       },

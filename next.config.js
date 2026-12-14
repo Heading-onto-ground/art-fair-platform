@@ -1,6 +1,18 @@
 // next.config.js is CommonJS. The Workflow helper is a require() on purpose.
-// eslint-disable-next-line @typescript-eslint/no-require-imports
-const { withWorkflow } = require("workflow/next");
+// Soft-fail if node_modules is incomplete so local diagnosis can continue;
+// Production installs must still include the `workflow` package from package.json.
+function loadWithWorkflow() {
+  try {
+    return require("workflow/next").withWorkflow;
+  } catch (error) {
+    const code = error && typeof error === "object" && "code" in error ? String(error.code) : "";
+    console.warn(
+      `[next.config] workflow/next unavailable (${code || "load failed"}); building without withWorkflow`
+    );
+    return (config) => config;
+  }
+}
+const withWorkflow = loadWithWorkflow();
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {

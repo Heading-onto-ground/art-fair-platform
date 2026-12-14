@@ -2,7 +2,7 @@ export type Role = "artist" | "gallery" | "curator";
 
 export type MeResponse = {
   session: { userId: string; role: Role; email?: string } | null;
-  profile: any | null;
+  profile: Record<string, unknown> | null;
   error?: string;
   category?: string;
 };
@@ -65,7 +65,8 @@ export async function fetchMe(options?: {
 
   if (!force && inflight) return inflight;
 
-  const request = (async () => {
+  const holder: { promise: Promise<MeResponse | null> | null } = { promise: null };
+  holder.promise = (async () => {
     try {
       const res = await fetch("/api/auth/me?lite=1", {
         cache: "no-store",
@@ -81,10 +82,10 @@ export async function fetchMe(options?: {
     } catch {
       return null;
     } finally {
-      if (inflight === request) inflight = null;
+      if (inflight === holder.promise) inflight = null;
     }
   })();
 
-  if (!force) inflight = request;
-  return request;
+  if (!force) inflight = holder.promise;
+  return holder.promise;
 }

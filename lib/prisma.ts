@@ -5,6 +5,7 @@ import {
   isSessionPoolerRisk,
   resolvePoolMax,
 } from "./prismaPoolConfig";
+import { assessSupabasePoolerCompat } from "./supabasePoolerCompat";
 
 assertPreviewDatabase();
 
@@ -38,17 +39,22 @@ function databaseSsl(connectionString: string | undefined) {
 }
 
 const urlShape = describeDatabaseUrl(process.env.DATABASE_URL);
-if (isSessionPoolerRisk(urlShape) && !globalForPrisma.poolModeWarned) {
+if (!globalForPrisma.poolModeWarned) {
   globalForPrisma.poolModeWarned = true;
-  console.warn(
-    JSON.stringify({
-      event: "db_pooler_mode_warning",
-      mode: urlShape.mode,
-      port: urlShape.port,
-      message:
-        "DATABASE_URL appears to use Supabase session pooler. Serverless traffic can hit EMAXCONNSESSION. Prefer transaction pooler port 6543 with pgbouncer=true.",
-    })
-  );
+  const compat = assessSupabasePoolerCompat(urlShape);
+  if (compat.blockers.length || compat.warnings.length || isSessionPoolerRisk(urlShape)) {
+    console.warn(
+      JSON.stringify({
+        event: "db_pooler_mode_warning",
+        mode: urlShape.mode,
+        port: urlShape.port,
+        blockers: compat.blockers,
+        warnings: compat.warnings,
+        message:
+          "Prefer Supabase transaction pooler port 6543 with pgbouncer=true for serverless. Keep DIRECT_URL for Prisma CLI.",
+      })
+    );
+  }
 }
 
 const pool =
