@@ -9,6 +9,7 @@ import { useLanguage } from "@/lib/useLanguage";
 import { usePublicHref } from "@/app/components/history/LocaleUrl";
 import { t } from "@/lib/translate";
 import { F, S } from "@/lib/design";
+import { clearMeCache } from "@/lib/authClient";
 
 type Role = "artist" | "gallery" | "curator";
 type MeResponse = { session: { userId: string; role: Role; email?: string } | null; profile: any | null };
@@ -133,6 +134,17 @@ export default function LoginPage() {
       const data = await res.json().catch(() => null);
       if (!res.ok || !data?.ok) {
         const serverError = typeof data?.error === "string" ? data.error : null;
+        if (serverError === "temporary_unavailable" || res.status === 503) {
+          setErr(
+            tr(
+              "The service is temporarily busy. Please wait a moment and try again.",
+              "서버가 일시적으로 바쁩니다. 잠시 후 다시 시도해 주세요.",
+              "サーバーが一時的に混み合っています。しばらくしてから再試行してください。",
+              "Le service est temporairement occupe. Veuillez reessayer dans un instant."
+            )
+          );
+          return;
+        }
         setErr(serverError ?? `Login failed (${res.status})`);
         if (serverError === "email not verified") {
           setNeedsVerification(true);
@@ -158,8 +170,9 @@ export default function LoginPage() {
         }
         return;
       }
-      // The login response already includes the session role; redirect
-      // immediately instead of paying another /api/auth/me round trip.
+      // Invalidate any stale me-cache from a previous session, then redirect
+      // using the login payload (avoid an extra /api/auth/me round trip).
+      clearMeCache();
       const sessionRole = data?.session?.role;
       if (sessionRole) gotoByRole(sessionRole);
       else await gotoByServerSession();

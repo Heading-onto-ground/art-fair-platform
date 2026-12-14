@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 import { getServerSession, getProfileByUserId } from "@/lib/auth";
+import { publicDbFailurePayload } from "@/lib/dbErrors";
+import { logDbFailure } from "@/lib/opsLog";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -31,9 +33,8 @@ export async function GET(req: Request) {
         { session: null, profile: null },
         { status: 200 }
       );
-      if (lite) {
-        res.headers.set("Cache-Control", "private, max-age=20, stale-while-revalidate=60");
-      }
+      // Auth responses must never enter shared caches (CDN / intermediary).
+      res.headers.set("Cache-Control", "private, no-store");
       return res;
     }
 
@@ -43,21 +44,25 @@ export async function GET(req: Request) {
       { session, profile: sanitizeProfile(profile ?? null, lite) },
       { status: 200 }
     );
-    if (lite) {
-      res.headers.set("Cache-Control", "private, max-age=20, stale-while-revalidate=60");
-    }
+    // private + short TTL only for browser; no shared cache.
+    res.headers.set(
+      "Cache-Control",
+      lite ? "private, max-age=20, stale-while-revalidate=60" : "private, no-store"
+    );
     return res;
   } catch (e) {
-    console.error("GET /api/auth/me failed:", e);
+    logDbFailure("GET /api/auth/me", e, req.headers.get("x-vercel-id"));
+    const failure = publicDbFailurePayload(e);
     const details =
       process.env.NODE_ENV !== "production"
         ? e instanceof Error
           ? e.message
           : String(e)
         : undefined;
+    // Do not claim session:null on DB outage — that looks like a logout.
     return NextResponse.json(
-      { session: null, profile: null, error: "server error", details },
-      { status: 500 }
+      { error: failure.error, category: failure.category, details },
+      { status: failure.status }
     );
   }
 }

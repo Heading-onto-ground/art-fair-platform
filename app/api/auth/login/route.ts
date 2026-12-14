@@ -3,6 +3,8 @@ import { findUserByEmailRole, verifyPassword, createSignedSessionValue } from "@
 import { createOrRefreshVerificationToken, getEmailVerificationState } from "@/lib/emailVerification";
 import { sendVerificationEmail, detectEmailLang } from "@/lib/email";
 import { clearRateLimit, consumeRateLimit, getClientIp } from "@/lib/rateLimit";
+import { publicDbFailurePayload } from "@/lib/dbErrors";
+import { logDbFailure } from "@/lib/opsLog";
 
 type Role = "artist" | "gallery" | "curator";
 
@@ -126,6 +128,8 @@ export async function POST(req: Request) {
     );
 
     const isProduction = process.env.NODE_ENV === "production";
+    // SameSite=Lax + Secure + Path=/ works for same-origin PWA standalone installs.
+    // Do not set Domain (defaults to current host) so rob-roleofbridge.com cookies stay scoped.
     res.cookies.set("afp_session", createSignedSessionValue({ userId, role, email }), {
       httpOnly: true,
       sameSite: "lax",
@@ -136,7 +140,14 @@ export async function POST(req: Request) {
 
     return res;
   } catch (e) {
-    console.error("POST /api/auth/login failed:", e);
+    logDbFailure("POST /api/auth/login", e, req.headers.get("x-vercel-id"));
+    const failure = publicDbFailurePayload(e);
+    if (failure.status === 503) {
+      return NextResponse.json(
+        { ok: false, error: failure.error, category: failure.category },
+        { status: 503 }
+      );
+    }
     return json500();
   }
 }

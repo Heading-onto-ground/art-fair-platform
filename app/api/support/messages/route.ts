@@ -9,6 +9,8 @@ import {
   validateSupportText,
 } from "@/lib/adminSupport";
 import { sendAdminSupportSmsAlert } from "@/lib/sms";
+import { publicDbFailurePayload } from "@/lib/dbErrors";
+import { logDbFailure } from "@/lib/opsLog";
 
 export const dynamic = "force-dynamic";
 
@@ -38,8 +40,12 @@ export async function GET() {
       })),
     });
   } catch (e) {
-    console.error("GET /api/support/messages failed:", e);
-    return NextResponse.json({ error: "server error" }, { status: 500 });
+    logDbFailure("GET /api/support/messages", e);
+    const failure = publicDbFailurePayload(e);
+    return NextResponse.json(
+      { error: failure.error, category: failure.category },
+      { status: failure.status }
+    );
   }
 }
 
