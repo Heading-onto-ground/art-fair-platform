@@ -3,6 +3,8 @@
 // Production installs must still include the `workflow` package from package.json.
 function loadWithWorkflow() {
   try {
+    // CommonJS next.config cannot use ESM import for this optional wrapper.
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
     return require("workflow/next").withWorkflow;
   } catch (error) {
     const code = error && typeof error === "object" && "code" in error ? String(error.code) : "";
