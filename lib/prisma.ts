@@ -1,6 +1,11 @@
 import type { PrismaClient as PrismaClientType } from "@prisma/client";
-import { COMMUNITY_BOARD_LIST_SQL } from "./community/boardColumns";
 import { assertPreviewDatabase } from "./previewDatabase";
+import {
+  describeDatabaseUrl,
+  isSessionPoolerRisk,
+  resolvePoolMax,
+} from "./prismaPoolConfig";
+import { assessSupabasePoolerCompat } from "./supabasePoolerCompat";
 
 assertPreviewDatabase();
 
@@ -12,17 +17,16 @@ const globalForPrisma = globalThis as unknown as {
   prisma?: PrismaClientType;
   pool?: any;
   adapter?: any;
+  poolModeWarned?: boolean;
 };
 
-// Neon/session poolers often cap concurrent DB sessions (e.g. 15). Each Vercel lambda
-// keeps its own Pool; default pg max (10) × warm instances blows that limit quickly.
-const parsedPoolMax = Number.parseInt(String(process.env.DATABASE_POOL_MAX || ""), 10);
-const poolMax =
-  Number.isFinite(parsedPoolMax) && parsedPoolMax > 0
-    ? parsedPoolMax
-    : process.env.NODE_ENV === "production"
-      ? 1
-      : 10;
+// Each Vercel isolate keeps its own Pool. Session-mode Supabase poolers
+// (port 5432) cap pinned server sessions (often pool_size: 15). Keep max=1
+// in production and prefer the transaction pooler (port 6543) in DATABASE_URL.
+const poolMax = resolvePoolMax({
+  envPoolMax: process.env.DATABASE_POOL_MAX,
+  nodeEnv: process.env.NODE_ENV,
+});
 
 function databaseSsl(connectionString: string | undefined) {
   try {
@@ -34,49 +38,36 @@ function databaseSsl(connectionString: string | undefined) {
   return { rejectUnauthorized: false as const };
 }
 
+const urlShape = describeDatabaseUrl(process.env.DATABASE_URL);
+if (!globalForPrisma.poolModeWarned) {
+  globalForPrisma.poolModeWarned = true;
+  const compat = assessSupabasePoolerCompat(urlShape);
+  if (compat.blockers.length || compat.warnings.length || isSessionPoolerRisk(urlShape)) {
+    console.warn(
+      JSON.stringify({
+        event: "db_pooler_mode_warning",
+        mode: urlShape.mode,
+        port: urlShape.port,
+        blockers: compat.blockers,
+        warnings: compat.warnings,
+        message:
+          "Prefer Supabase transaction pooler port 6543 with pgbouncer=true for serverless. Keep DIRECT_URL for Prisma CLI.",
+      })
+    );
+  }
+}
+
 const pool =
   globalForPrisma.pool ??
   new Pool({
     connectionString: process.env.DATABASE_URL,
     ssl: databaseSsl(process.env.DATABASE_URL),
     max: poolMax,
-    idleTimeoutMillis: 30_000,
-    connectionTimeoutMillis: 15_000,
+    // Release idle clients promptly so session-mode slots are not held.
+    idleTimeoutMillis: 10_000,
+    connectionTimeoutMillis: 10_000,
+    allowExitOnIdle: true,
   });
-
-// Community photos live on the post row. Add the column before the first query
-// so a deploy does not fail while the migration is catching up.
-if (!globalForPrisma.pool) {
-  const connect = pool.connect.bind(pool);
-  let imagesReady: Promise<void> | null = null;
-  const ensurePostImages = (): Promise<void> => {
-    if (!imagesReady) {
-      imagesReady = connect().then(async (client: { query: (sql: string) => Promise<unknown>; release: () => void }) => {
-        const statements = [
-          `ALTER TABLE "CommunityPost" ADD COLUMN IF NOT EXISTS "imageUrls" TEXT[] NOT NULL DEFAULT ARRAY[]::TEXT[]`,
-          `UPDATE "CommunityPost" SET "imageUrls" = ARRAY["imageUrl"] WHERE "imageUrl" IS NOT NULL AND btrim("imageUrl") <> '' AND cardinality("imageUrls") = 0`,
-          ...COMMUNITY_BOARD_LIST_SQL,
-        ];
-        try {
-          for (const statement of statements) {
-            try {
-              await client.query(statement);
-            } catch (error: unknown) {
-              console.error("community post column", error instanceof Error ? error.message : "unavailable");
-            }
-          }
-        } finally {
-          client.release();
-        }
-      }).catch((error: unknown) => {
-        imagesReady = null;
-        console.error("community post image column", error instanceof Error ? error.message : "unavailable");
-      });
-    }
-    return imagesReady ?? Promise.resolve();
-  };
-  pool.connect = ((...args: Parameters<typeof connect>) => ensurePostImages().then(() => connect(...args))) as typeof pool.connect;
-}
 
 const adapter = globalForPrisma.adapter ?? new PrismaPg(pool);
 
@@ -92,3 +83,9 @@ export const prisma =
 globalForPrisma.pool = pool;
 globalForPrisma.adapter = adapter;
 globalForPrisma.prisma = prisma;
+
+export const prismaPoolInfo = {
+  max: poolMax,
+  mode: urlShape.mode,
+  port: urlShape.port,
+};

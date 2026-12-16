@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { usePublicHref } from "@/app/components/history/LocaleUrl";
 import { splitLocalePath } from "@/lib/history/localeUrl";
 import { F, colors } from "@/lib/design";
+import { fetchMe } from "@/lib/authClient";
 
 type Tab = "home" | "discover" | "community" | "calls" | "profile" | "ritual" | "explore" | "now";
 
@@ -32,9 +33,9 @@ export default function ArtistBottomNav({ lang, activeTab }: Props) {
   const [isLoggedIn, setIsLoggedIn] = useState(false);
 
   useEffect(() => {
-    fetch("/api/auth/me?lite=1", { cache: "no-store" })
-      .then((r) => r.json())
+    fetchMe({ preferCache: true })
       .then((me) => {
+        if (me?.error === "temporary_unavailable") return;
         setIsLoggedIn(!!me?.session);
         setIsArtist(me?.session?.role === "artist");
       })

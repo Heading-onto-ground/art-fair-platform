@@ -13,12 +13,9 @@ import { homeCopy } from "@/lib/locale/homeCopy";
 import { isProductionLocale } from "@/lib/i18n/registry";
 import { usePublicHref } from "@/app/components/history/LocaleUrl";
 import { useUserSupportAlerts } from "@/lib/useUserSupportAlerts";
+import { clearMeCache, fetchMe, type MeResponse } from "@/lib/authClient";
 
 type Role = "artist" | "gallery" | "curator";
-type MeResponse = {
-  session: { userId: string; role: Role; email?: string } | null;
-  profile: any | null;
-};
 
 type Notification = {
   id: string;
@@ -31,32 +28,6 @@ type Notification = {
 };
 
 type NavItem = { path: string; label: string };
-
-const ME_CACHE_KEY = "afp_topbar_me_v1";
-const ME_CACHE_TTL_MS = 30_000;
-
-function readCachedMe(): MeResponse | null {
-  if (typeof window === "undefined") return null;
-  try {
-    const raw = sessionStorage.getItem(ME_CACHE_KEY);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw) as { ts: number; data: MeResponse };
-    if (!parsed?.ts || !parsed?.data) return null;
-    if (Date.now() - parsed.ts > ME_CACHE_TTL_MS) return null;
-    return parsed.data;
-  } catch {
-    return null;
-  }
-}
-
-function writeCachedMe(data: MeResponse | null) {
-  if (typeof window === "undefined" || !data) return;
-  try {
-    sessionStorage.setItem(ME_CACHE_KEY, JSON.stringify({ ts: Date.now(), data }));
-  } catch {
-    // ignore cache errors
-  }
-}
 
 function SearchIconButton({ label, open, onClick }: { label: string; open: boolean; onClick: () => void }) {
   return (
@@ -75,33 +46,6 @@ function SearchIconButton({ label, open, onClick }: { label: string; open: boole
       </svg>
     </button>
   );
-}
-
-function clearCachedMe() {
-  if (typeof window === "undefined") return;
-  try {
-    sessionStorage.removeItem(ME_CACHE_KEY);
-  } catch {
-    // ignore cache errors
-  }
-}
-
-async function fetchMe(options?: { preferCache?: boolean }): Promise<MeResponse | null> {
-  if (options?.preferCache) {
-    const cached = readCachedMe();
-    if (cached) return cached;
-  }
-  try {
-    const res = await fetch("/api/auth/me?lite=1", {
-      cache: "no-store",
-      credentials: "include",
-    });
-    const data = (await res.json().catch(() => null)) as MeResponse | null;
-    if (data) writeCachedMe(data);
-    return data;
-  } catch {
-    return null;
-  }
 }
 
 export default function TopBar({ hideOnMobile = false, locale }: { hideOnMobile?: boolean; locale?: HistoryLocale } = {}) {
@@ -131,13 +75,10 @@ export default function TopBar({ hideOnMobile = false, locale }: { hideOnMobile?
 
   useEffect(() => {
     setMounted(true);
-    const cached = readCachedMe();
-    if (cached) {
-      setMe(cached);
-    }
     (async () => {
-      const m = await fetchMe({ preferCache: !cached });
-      if (m) setMe(m);
+      const m = await fetchMe({ preferCache: true });
+      if (m && !m.error) setMe(m);
+      else if (m?.session) setMe(m);
     })();
   }, []);
 
@@ -210,8 +151,8 @@ export default function TopBar({ hideOnMobile = false, locale }: { hideOnMobile?
 
   async function logout() {
     await fetch("/api/auth/logout", { method: "POST", credentials: "include" });
-    clearCachedMe();
-    const m = await fetchMe({ preferCache: false }); setMe(m);
+    clearMeCache();
+    const m = await fetchMe({ force: true }); setMe(m);
     router.push(publicHref("/login")); router.refresh();
   }
 

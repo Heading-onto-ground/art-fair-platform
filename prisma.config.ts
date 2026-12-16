@@ -1,10 +1,11 @@
 import "dotenv/config";
 import { defineConfig, env } from "prisma/config";
 
+// Prisma CLI (migrate / db push) should use DIRECT_URL when present.
+// Runtime Prisma Client continues to read DATABASE_URL in lib/prisma.ts.
 export default defineConfig({
   schema: "prisma/schema.prisma",
-  // Prisma 7: migrate / db push 는 여기의 URL 사용 (schema.prisma 의 url 은 사용 안 함)
   datasource: {
-    url: env("DATABASE_URL"),
+    url: process.env.DIRECT_URL ? env("DIRECT_URL") : env("DATABASE_URL"),
   },
 });

@@ -49,28 +49,7 @@ export type PostResponse = {
   updatedAt: number;
 };
 
-const SEED_AUTHOR_IDS = [
-  "user_artist_yuna", "user_artist_leon", "user_artist_sofia",
-  "user_artist_kenji", "user_artist_mika", "user_artist_anna",
-  "user_artist_jimin", "user_artist_hana",
-];
-
-async function ensureSeeded() {
-  try {
-    await prisma.communityPost.deleteMany({ where: { authorId: { in: SEED_AUTHOR_IDS } } });
-  } catch (e) {
-    console.error("Community seed cleanup error (non-fatal):", e);
-  }
-}
-
-let _seedPromise: Promise<void> | null = null;
-function seed() {
-  if (!_seedPromise) _seedPromise = ensureSeeded();
-  return _seedPromise;
-}
-
 export async function listPosts(category?: PostCategory): Promise<SerializablePost[]> {
-  await seed();
   const where = category
     ? { category, topicId: null, hidden: false }
     : { topicId: null, hidden: false };
