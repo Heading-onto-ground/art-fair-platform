@@ -1,4 +1,5 @@
 import crypto from "crypto";
+import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import type { Role } from "@/lib/auth";
 
@@ -28,36 +29,70 @@ export async function ensureEmailVerificationTable() {
   ensured = true;
 }
 
+type VerificationRow = {
+  id: string;
+  token: string;
+  verifiedAt: Date | null;
+  expiresAt: Date;
+};
+
 export async function createOrRefreshVerificationToken(input: {
   email: string;
   role: Role;
   expiresInHours?: number;
-}) {
+}): Promise<{ token: string | null; expiresAt: Date; alreadyVerified: boolean }> {
   await ensureEmailVerificationTable();
+  const email = input.email.trim().toLowerCase();
   const token = crypto.randomBytes(24).toString("hex");
   const expiresAt = new Date(Date.now() + (input.expiresInHours ?? 24) * 60 * 60 * 1000);
 
-  await prisma.$executeRawUnsafe(
-    `
-      INSERT INTO "EmailVerification" ("email", "role", "token", "expiresAt", "verifiedAt", "updatedAt")
-      VALUES ($1, $2, $3, $4, NULL, NOW())
-      ON CONFLICT ("email", "role")
-      DO UPDATE SET "token" = EXCLUDED."token", "expiresAt" = EXCLUDED."expiresAt", "verifiedAt" = NULL, "updatedAt" = NOW();
-    `,
-    input.email,
-    input.role,
-    token,
-    expiresAt
-  );
-
-  return { token, expiresAt };
+  return prisma.$transaction(async (tx: Prisma.TransactionClient) => {
+    const existing = (await tx.$queryRawUnsafe(
+      `SELECT "id", "token", "verifiedAt", "expiresAt" FROM "EmailVerification" WHERE "email" = $1 AND "role" = $2 FOR UPDATE`,
+      email,
+      input.role
+    )) as VerificationRow[];
+    const row = existing[0];
+    if (row?.verifiedAt) {
+      return { token: null, expiresAt: row.expiresAt, alreadyVerified: true };
+    }
+    if (!row) {
+      await tx.$executeRawUnsafe(
+        `INSERT INTO "EmailVerification" ("email", "role", "token", "expiresAt", "verifiedAt", "updatedAt") VALUES ($1, $2, $3, $4, NULL, NOW())`,
+        email,
+        input.role,
+        token,
+        expiresAt
+      );
+      return { token, expiresAt, alreadyVerified: false };
+    }
+    const updated = await tx.$executeRawUnsafe(
+      `UPDATE "EmailVerification" SET "token" = $3, "expiresAt" = $4, "updatedAt" = NOW() WHERE "email" = $1 AND "role" = $2 AND "verifiedAt" IS NULL`,
+      email,
+      input.role,
+      token,
+      expiresAt
+    );
+    if (Number(updated) === 0) {
+      const again = (await tx.$queryRawUnsafe(
+        `SELECT "id", "token", "verifiedAt", "expiresAt" FROM "EmailVerification" WHERE "email" = $1 AND "role" = $2`,
+        email,
+        input.role
+      )) as VerificationRow[];
+      if (again[0]?.verifiedAt) {
+        return { token: null, expiresAt: again[0].expiresAt, alreadyVerified: true };
+      }
+    }
+    return { token, expiresAt, alreadyVerified: false };
+  });
 }
 
 export async function getEmailVerificationState(input: { email: string; role: Role }) {
   await ensureEmailVerificationTable();
+  const email = input.email.trim().toLowerCase();
   const rows = (await prisma.$queryRawUnsafe(
     `SELECT "verifiedAt", "expiresAt", "updatedAt" FROM "EmailVerification" WHERE "email" = $1 AND "role" = $2 LIMIT 1;`,
-    input.email,
+    email,
     input.role
   )) as Array<{ verifiedAt: Date | null; expiresAt: Date; updatedAt: Date }>;
   if (rows.length === 0) {
@@ -85,32 +120,41 @@ export async function getEmailVerificationState(input: { email: string; role: Ro
 
 export async function verifyByToken(input: { email: string; role: Role; token: string }) {
   await ensureEmailVerificationTable();
-  const rows = (await prisma.$queryRawUnsafe(
-    `
-      SELECT "id", "verifiedAt", "expiresAt"
-      FROM "EmailVerification"
-      WHERE "email" = $1 AND "role" = $2 AND "token" = $3
-      LIMIT 1;
-    `,
-    input.email,
-    input.role,
-    input.token
-  )) as Array<{ id: string; verifiedAt: Date | null; expiresAt: Date }>;
-  if (rows.length === 0) {
-    return { ok: false as const, reason: "invalid" as const };
-  }
-  const row = rows[0];
-  if (row.verifiedAt) {
-    return { ok: true as const, alreadyVerified: true as const };
-  }
-  if (row.expiresAt.getTime() <= Date.now()) {
-    return { ok: false as const, reason: "expired" as const };
-  }
-
-  await prisma.$executeRawUnsafe(
-    `UPDATE "EmailVerification" SET "verifiedAt" = NOW(), "updatedAt" = NOW() WHERE id = $1;`,
-    row.id
-  );
-  return { ok: true as const, alreadyVerified: false as const };
+  const email = input.email.trim().toLowerCase();
+  const token = input.token.trim();
+  return prisma.$transaction(async (tx: Prisma.TransactionClient) => {
+    const rows = (await tx.$queryRawUnsafe(
+      `SELECT "id", "token", "verifiedAt", "expiresAt" FROM "EmailVerification" WHERE "email" = $1 AND "role" = $2 AND "token" = $3 FOR UPDATE`,
+      email,
+      input.role,
+      token
+    )) as VerificationRow[];
+    const row = rows[0];
+    if (!row) {
+      return { ok: false as const, reason: "invalid" as const };
+    }
+    if (row.verifiedAt) {
+      return { ok: true as const, alreadyVerified: true as const };
+    }
+    if (row.expiresAt.getTime() <= Date.now()) {
+      return { ok: false as const, reason: "expired" as const };
+    }
+    const updated = await tx.$executeRawUnsafe(
+      `UPDATE "EmailVerification" SET "verifiedAt" = NOW(), "updatedAt" = NOW() WHERE "id" = $1 AND "token" = $2 AND "verifiedAt" IS NULL`,
+      row.id,
+      token
+    );
+    if (Number(updated) === 0) {
+      const again = (await tx.$queryRawUnsafe(
+        `SELECT "id", "token", "verifiedAt", "expiresAt" FROM "EmailVerification" WHERE "id" = $1`,
+        row.id
+      )) as VerificationRow[];
+      if (again[0]?.verifiedAt) {
+        return { ok: true as const, alreadyVerified: true as const };
+      }
+      return { ok: false as const, reason: "invalid" as const };
+    }
+    return { ok: true as const, alreadyVerified: false as const };
+  });
 }
 

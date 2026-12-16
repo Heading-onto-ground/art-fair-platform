@@ -2,9 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import crypto from "crypto";
 import { prisma } from "@/lib/prisma";
 import { detectEmailLang, sendPlatformEmail } from "@/lib/email";
+import { isAccountRole, type AccountRole } from "@/lib/accountRole";
 import { consumeRateLimit, getClientIp } from "@/lib/rateLimit";
-
-type Role = "artist" | "gallery";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -89,7 +88,7 @@ export async function POST(req: NextRequest) {
   }
 
   const body = await req.json().catch(() => null);
-  const role = String(body?.role ?? "") as Role;
+  const role = String(body?.role ?? "") as AccountRole;
   const email = String(body?.email ?? "").trim().toLowerCase();
 
   const ip = getClientIp(req);
@@ -100,7 +99,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: false, error: "too many requests", retryAfterSeconds: retryAfter }, { status: 429, headers: { "Retry-After": String(retryAfter) } });
   }
 
-  if (role !== "artist" && role !== "gallery") {
+  if (!isAccountRole(role)) {
     return NextResponse.json({ ok: true }, { status: 200 });
   }
   if (!email) {
