@@ -1,7 +1,9 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { safeShareImageRedirectUrl } from "@/lib/sharePreview";
 
 export const dynamic = "force-dynamic";
+export const preferredRegion = "bom1";
 
 function decodeDataUri(dataUri: string): { mime: string; bytes: Buffer } | null {
   if (!dataUri.startsWith("data:")) return null;
@@ -43,8 +45,9 @@ export async function GET(_req: Request, { params }: { params: { userId: string 
       },
     });
   }
-  if (/^https:\/\//i.test(value) && !/instagram\.com|cdninstagram\.com|fbcdn\.net|threads\.net/i.test(value)) {
-    return NextResponse.redirect(value, {
+  const redirectTo = safeShareImageRedirectUrl(value);
+  if (redirectTo) {
+    return NextResponse.redirect(redirectTo, {
       status: 302,
       headers: { "Cache-Control": "public, s-maxage=600, stale-while-revalidate=86400" },
     });

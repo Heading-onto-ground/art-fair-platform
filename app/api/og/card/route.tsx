@@ -3,6 +3,7 @@ import { SHARE_IMAGE_HEIGHT, SHARE_IMAGE_WIDTH } from "@/lib/sharePreview";
 
 export const runtime = "edge";
 export const dynamic = "force-dynamic";
+export const preferredRegion = "bom1";
 
 function readParam(url: URL, key: string, max: number): string {
   return String(url.searchParams.get(key) || "")

@@ -1,17 +1,20 @@
 import { ImageResponse } from "@vercel/og";
 import { loadPublicSharePost } from "@/lib/share/publicCommunityPost";
-import { SHARE_IMAGE_HEIGHT, SHARE_IMAGE_WIDTH, clampShareText } from "@/lib/sharePreview";
+import {
+  SHARE_IMAGE_HEIGHT,
+  SHARE_IMAGE_WIDTH,
+  clampShareText,
+  safeShareImageRedirectUrl,
+} from "@/lib/sharePreview";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+export const preferredRegion = "bom1";
 
 function dataUriToSrc(value: string | null): string | null {
   if (!value) return null;
   if (value.startsWith("data:image/")) return value;
-  if (/^https:\/\//i.test(value) && !/instagram\.com|cdninstagram\.com|fbcdn\.net|threads\.net/i.test(value)) {
-    return value;
-  }
-  return null;
+  return safeShareImageRedirectUrl(value);
 }
 
 export async function GET(_req: Request, { params }: { params: { id: string } }) {
