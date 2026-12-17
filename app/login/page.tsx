@@ -9,6 +9,8 @@ import { useLanguage } from "@/lib/useLanguage";
 import { usePublicHref } from "@/app/components/history/LocaleUrl";
 import { t } from "@/lib/translate";
 import { F, S } from "@/lib/design";
+import { authErrorMessage } from "@/lib/authMessages";
+import { isProductionLocale } from "@/lib/i18n/registry";
 
 type Role = "artist" | "gallery" | "curator";
 type MeResponse = { session: { userId: string; role: Role; email?: string } | null; profile: any | null };
@@ -27,7 +29,7 @@ function allowsReturn(redirectTo: string, role: string | null | undefined) {
 export default function LoginPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { lang } = useLanguage();
+  const { lang, setLang } = useLanguage();
   const publicHref = usePublicHref();
   const [role, setRole] = useState<Role>("artist");
   const [email, setEmail] = useState("");
@@ -89,17 +91,26 @@ export default function LoginPage() {
         .catch(() => {});
     }
     const verified = searchParams.get("verified");
+    const requestedLang = searchParams.get("lang");
+    if (verified && requestedLang && requestedLang !== lang && isProductionLocale(requestedLang)) {
+      setLang(requestedLang);
+    }
     if (verified === "success") {
-      setInfo(tr("Email verified. You can now sign in.", "이메일 인증이 완료되었습니다. 이제 로그인할 수 있습니다.", "メール認証が完了しました。ログインできます。", "Email verifie. Vous pouvez maintenant vous connecter."));
+      setInfo(authErrorMessage("verified", lang));
       setMode("login");
     } else if (verified === "expired") {
-      setErr(tr("Verification link expired. Please resend verification email.", "인증 링크가 만료되었습니다. 인증 메일을 다시 보내주세요.", "認証リンクの有効期限が切れました。認証メールを再送してください。", "Le lien de verification a expire. Veuillez renvoyer l'email de verification."));
+      setErr(authErrorMessage("expired verification link", lang));
+      setNeedsVerification(true);
       setMode("login");
     } else if (verified === "invalid") {
-      setErr(tr("Invalid verification link.", "유효하지 않은 인증 링크입니다.", "無効な認証リンクです。", "Lien de verification invalide."));
+      setErr(authErrorMessage("invalid verification link", lang));
+      setNeedsVerification(true);
+      setMode("login");
+    } else if (verified === "server") {
+      setErr(authErrorMessage("verification server error", lang));
       setMode("login");
     }
-  }, [searchParams, lang]);
+  }, [searchParams, lang, setLang]);
 
   const gotoByRole = (realRole: string | null | undefined) => {
     const redirectTo = searchParams.get("redirect");
@@ -133,29 +144,8 @@ export default function LoginPage() {
       const data = await res.json().catch(() => null);
       if (!res.ok || !data?.ok) {
         const serverError = typeof data?.error === "string" ? data.error : null;
-        setErr(serverError ?? `Login failed (${res.status})`);
-        if (serverError === "email not verified") {
-          setNeedsVerification(true);
-          if (data?.autoResent) {
-            setInfo(
-              tr(
-                "A new verification email was sent. Please open the latest email.",
-                "인증 메일을 새로 보냈습니다. 가장 최근 메일을 열어주세요.",
-                "認証メールを再送しました。最新メールを開いてください。",
-                "Un nouvel email de verification a ete envoye. Veuillez ouvrir le plus recent."
-              )
-            );
-          } else if (data?.resendError) {
-            setInfo(
-              tr(
-                `Could not auto-resend verification email (${String(data?.resendError)}). Please click 'Resend Verification Email'.`,
-                `자동 재발송에 실패했습니다 (${String(data?.resendError)}). 아래 '인증 메일 다시 보내기'를 눌러주세요.`,
-                `自動再送に失敗しました (${String(data?.resendError)})。下の「認証メールを再送」を押してください。`,
-                `Le renvoi automatique a echoue (${String(data?.resendError)}). Veuillez cliquer sur 'Renvoyer l'email de verification'.`
-              )
-            );
-          }
-        }
+        setErr((serverError && authErrorMessage(serverError, lang)) || serverError || `Login failed (${res.status})`);
+        if (serverError === "email not verified") setNeedsVerification(true);
         return;
       }
       // The login response already includes the session role; redirect
@@ -181,7 +171,12 @@ export default function LoginPage() {
     try {
       const res = await fetch("/api/auth/signup", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ role, email: e, password: p, artistId: role === "artist" ? artistId : undefined, galleryId: role === "gallery" ? galleryId : undefined, curatorId: role === "curator" ? curatorId : undefined, curatorType: role === "curator" ? curatorType : undefined, organization: role === "curator" ? organization : undefined, name, startedYear: role === "artist" ? Number(startedYear) : undefined, genre: role === "artist" ? genre : undefined, instagram, portfolioUrl: role === "artist" ? portfolioUrl : undefined, address: role === "gallery" ? address : undefined, foundedYear: role === "gallery" ? Number(foundedYear) : undefined }) });
       const data = await res.json().catch(() => null);
-      if (!res.ok || !data?.ok) { setErr(data?.error ?? `Signup failed (${res.status})`); return; }
+      if (!res.ok || !data?.ok) {
+        const serverError = typeof data?.error === "string" ? data.error : null;
+        setErr((serverError && authErrorMessage(serverError, lang)) || serverError || `Signup failed (${res.status})`);
+        if (serverError === "email not verified" || serverError === "user exists") setNeedsVerification(true);
+        return;
+      }
       if (data?.requiresEmailVerification) {
         if (data?.verificationEmailSent === false) {
           setNeedsVerification(true);
@@ -248,9 +243,28 @@ export default function LoginPage() {
       });
       const data = await res.json().catch(() => null);
       if (!res.ok || !data?.ok) {
-        setErr(data?.error ?? "Failed to resend verification email");
+        const serverError = typeof data?.error === "string" ? data.error : "failed to send email";
+        setErr(authErrorMessage(serverError, lang) || authErrorMessage("failed to send email", lang));
+        setNeedsVerification(true);
         return;
       }
+      if (data?.message === "already verified") {
+        setInfo(authErrorMessage("verified", lang));
+        return;
+      }
+      if (data?.alreadySent) {
+        setNeedsVerification(true);
+        setInfo(
+          tr(
+            "The latest verification email is still valid. Please open that message.",
+            "이미 보낸 인증 메일이 아직 유효합니다. 그 메일의 링크를 열어주세요.",
+            "送信済みの認証メールはまだ有効です。そのメールのリンクを開いてください。",
+            "Le dernier email de verification est encore valide. Ouvrez ce message."
+          )
+        );
+        return;
+      }
+      setNeedsVerification(true);
       setInfo(
         tr(
           "Verification email sent. Please check your inbox.",

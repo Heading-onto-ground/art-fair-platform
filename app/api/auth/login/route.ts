@@ -1,14 +1,11 @@
 import { NextResponse } from "next/server";
 import { findUserByEmailRole, verifyPassword, createSignedSessionValue } from "@/lib/auth";
-import { createOrRefreshVerificationToken, getEmailVerificationState } from "@/lib/emailVerification";
-import { sendVerificationEmail, detectEmailLang } from "@/lib/email";
+import { isAccountRole } from "@/lib/accountRole";
+import { getEmailVerificationState } from "@/lib/emailVerification";
 import { clearRateLimit, consumeRateLimit, getClientIp } from "@/lib/rateLimit";
-
-type Role = "artist" | "gallery" | "curator";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-const RESEND_COOLDOWN_MS = 2 * 60 * 1000;
 const EMAIL_VERIFICATION_REQUIRED = true;
 const LOGIN_WINDOW_MS = 10 * 60 * 1000;
 const LOGIN_MAX_ATTEMPTS = 10;
@@ -35,16 +32,17 @@ export async function POST(req: Request) {
     }
     const body = await req.json().catch(() => null);
 
-    const role = String(body?.role ?? "") as Role;
+    const roleValue = String(body?.role ?? "");
     const email = String(body?.email ?? "").trim();
     const password = String(body?.password ?? "").trim();
     const emailLower = email.toLowerCase();
     const ip = getClientIp(req);
-    const rateKey = `auth-login:${ip}:${emailLower}:${role}`;
+    const rateKey = `auth-login:${ip}:${emailLower}:${roleValue}`;
 
-    if (role !== "artist" && role !== "gallery" && role !== "curator") {
+    if (!isAccountRole(roleValue)) {
       return NextResponse.json({ ok: false, error: "invalid role" }, { status: 400 });
     }
+    const role = roleValue;
     if (!email) {
       return NextResponse.json({ ok: false, error: "email required" }, { status: 400 });
     }
@@ -75,42 +73,13 @@ export async function POST(req: Request) {
         role,
       });
       if (verification.exists && !verification.verified) {
-        let autoResent = false;
-        let resendError: string | null = null;
-        const now = Date.now();
-        const lastUpdatedAt = verification.updatedAt?.getTime?.() || 0;
-        const cooldownPassed = now - lastUpdatedAt >= RESEND_COOLDOWN_MS;
-        const shouldResend = verification.expired || cooldownPassed;
-
-        if (shouldResend) {
-          try {
-            const { token } = await createOrRefreshVerificationToken({
-              email: emailLower,
-              role,
-            });
-            const appUrl = process.env.NEXT_PUBLIC_APP_URL || "https://rob-roleofbridge.com";
-            const verifyUrl = `${appUrl}/api/auth/verify?token=${encodeURIComponent(token)}&email=${encodeURIComponent(emailLower)}&role=${encodeURIComponent(role)}`;
-            const acceptLang = req.headers.get("accept-language");
-            const sent = await sendVerificationEmail({
-              to: emailLower,
-              role,
-              verifyUrl,
-              lang: detectEmailLang(acceptLang),
-            });
-            autoResent = !!sent.ok;
-            if (!sent.ok) resendError = sent.error || "failed to send verification email";
-          } catch (e: any) {
-            resendError = e?.message || "failed to send verification email";
-          }
-        }
-
         return NextResponse.json(
           {
             ok: false,
             error: "email not verified",
             verificationReason: verification.expired ? "expired" : "pending",
-            autoResent,
-            resendError,
+            autoResent: false,
+            resendError: null,
           },
           { status: 403 }
         );
