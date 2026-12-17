@@ -49,12 +49,16 @@ export async function generateMetadata({
       eligibility: facts.eligibility && facts.eligibility !== ELIGIBILITY_UNKNOWN ? facts.eligibility : null,
       officialHost: hostOf(facts.officialApplicationUrl),
     });
+    const image = oc.posterImage
+      ? `/api/open-calls/${encodeURIComponent(params.id)}/poster-image`
+      : undefined;
     return pageMetadata({
       title: seo.title,
       description: seo.description,
       path: `/open-calls/${params.id}`,
       localeUrl: pinnedLocale(),
-      image: oc.posterImage,
+      image,
+      imageAlt: oc.theme || oc.gallery || seo.title,
       type: "article",
     });
   } catch {

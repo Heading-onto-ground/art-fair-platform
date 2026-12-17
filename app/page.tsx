@@ -17,6 +17,8 @@ export async function generateMetadata(): Promise<Metadata> {
     description: copy.pageDescription,
     path: "/",
     localeUrl: pinnedLocale(),
+    image: `/api/og/card?title=${encodeURIComponent("ROB")}&subtitle=${encodeURIComponent(copy.pageDescription)}&eyebrow=${encodeURIComponent("Role of Bridge")}`,
+    imageAlt: copy.pageTitle,
   });
 }
 

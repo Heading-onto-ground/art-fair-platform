@@ -1,8 +1,10 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { publicImageSources } from "@/lib/artist/publicProfile";
+import { safeShareImageRedirectUrl } from "@/lib/sharePreview";
 
 export const dynamic = "force-dynamic";
+export const preferredRegion = "bom1";
 
 function decodeDataUri(dataUri: string): { mime: string; bytes: Buffer } | null {
   if (!dataUri.startsWith("data:")) return null;
@@ -34,8 +36,9 @@ function imageResponse(value: string) {
       },
     });
   }
-  if (value.startsWith("https://") || value.startsWith("http://")) {
-    return NextResponse.redirect(value, { status: 302, headers: { "Cache-Control": PRIVATE_CACHE } });
+  const redirectTo = safeShareImageRedirectUrl(value);
+  if (redirectTo) {
+    return NextResponse.redirect(redirectTo, { status: 302, headers: { "Cache-Control": PRIVATE_CACHE } });
   }
   return NextResponse.json({ error: "not found" }, { status: 404, headers: { "Cache-Control": PRIVATE_CACHE } });
 }
