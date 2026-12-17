@@ -3,7 +3,9 @@
 import React, { useState } from "react";
 import { PasswordInput } from "@/app/components/ui/PasswordInput";
 
-type Role = "artist" | "gallery";
+import { isAccountRole, type AccountRole } from "@/lib/accountRole";
+
+type Role = AccountRole;
 
 export default function ResetPasswordPage() {
   const [role, setRole] = useState<Role>("artist");
@@ -21,7 +23,7 @@ export default function ResetPasswordPage() {
     setMessage("");
 
     const emailLower = email.trim().toLowerCase();
-    if (!emailLower || (role !== "artist" && role !== "gallery")) {
+    if (!emailLower || !isAccountRole(role)) {
       setStatus("error");
       setMessage("유효한 이메일/역할 정보가 없습니다.");
       return;
@@ -92,6 +94,7 @@ export default function ResetPasswordPage() {
           >
             <option value="artist">artist</option>
             <option value="gallery">gallery</option>
+            <option value="curator">curator</option>
           </select>
         </div>
 

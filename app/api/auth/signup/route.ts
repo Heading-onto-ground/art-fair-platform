@@ -5,9 +5,10 @@ import { prisma } from "@/lib/prisma";
 import { sendVerificationEmail, detectEmailLang, sendPlatformEmail } from "@/lib/email";
 import { createOrRefreshVerificationToken } from "@/lib/emailVerification";
 import { getRoleWelcomeTemplate } from "@/lib/adminMailTemplates";
+import { isAccountRole, type AccountRole } from "@/lib/accountRole";
 import { consumeRateLimit, getClientIp } from "@/lib/rateLimit";
 
-type Role = "artist" | "gallery" | "curator";
+type Role = AccountRole;
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -51,7 +52,7 @@ export async function POST(req: NextRequest) {
     const organization = String(body?.organization ?? "").trim();
     const lang = detectEmailLang(req.headers.get("accept-language"));
 
-    if (role !== "artist" && role !== "gallery" && role !== "curator") {
+    if (!isAccountRole(role)) {
       return NextResponse.json({ ok: false, error: "invalid role" }, { status: 400 });
     }
     if (!email) {
@@ -142,9 +143,12 @@ export async function POST(req: NextRequest) {
     });
 
     // Send verification email (signup requires email verification before login)
-    const { token } = await createOrRefreshVerificationToken({ email, role });
+    const issued = await createOrRefreshVerificationToken({ email, role });
+    if (!issued.token) {
+      return NextResponse.json({ ok: false, error: "server error" }, { status: 500 });
+    }
     const appUrl = process.env.NEXT_PUBLIC_APP_URL || "https://rob-roleofbridge.com";
-    const verifyUrl = `${appUrl}/api/auth/verify?token=${encodeURIComponent(token)}&email=${encodeURIComponent(email)}&role=${encodeURIComponent(role)}`;
+    const verifyUrl = `${appUrl}/api/auth/verify?token=${encodeURIComponent(issued.token)}&email=${encodeURIComponent(email)}&role=${encodeURIComponent(role)}&lang=${encodeURIComponent(lang)}`;
     const sent = await sendVerificationEmail({
       to: email,
       role,

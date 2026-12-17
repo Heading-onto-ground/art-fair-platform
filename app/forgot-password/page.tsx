@@ -4,7 +4,9 @@ import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
-type Role = "artist" | "gallery";
+import type { AccountRole } from "@/lib/accountRole";
+
+type Role = AccountRole;
 
 export default function ForgotPasswordPage() {
   const router = useRouter();
@@ -65,6 +67,7 @@ export default function ForgotPasswordPage() {
         >
           <option value="artist">artist</option>
           <option value="gallery">gallery</option>
+          <option value="curator">curator</option>
         </select>
       </div>
 

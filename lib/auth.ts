@@ -3,12 +3,13 @@
 
 import { cookies } from "next/headers";
 import bcrypt from "bcryptjs";
+import type { AccountRole } from "@/lib/accountRole";
 import { prisma } from "@/lib/prisma";
 import { signSession, verifySession } from "@/lib/session";
 import { computeArtistTrust, type TrustLevel } from "@/lib/trustScore";
 
 /** ===== Types ===== */
-export type Role = "artist" | "gallery" | "curator";
+export type Role = AccountRole;
 export type CuratorType = "independent" | "institutional";
 
 export type Session = {
