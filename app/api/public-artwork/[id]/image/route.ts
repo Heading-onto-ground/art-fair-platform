@@ -34,7 +34,8 @@ function imageResponse(value: string) {
       },
     });
   }
-  if (value.startsWith("https://") || value.startsWith("http://")) {
+  // Do not send crawlers to Instagram CDN hosts. Other https covers may redirect.
+  if (/^https:\/\//i.test(value) && !/instagram\.com|cdninstagram\.com|fbcdn\.net|threads\.net/i.test(value)) {
     return NextResponse.redirect(value, { status: 302, headers: { "Cache-Control": PRIVATE_CACHE } });
   }
   return NextResponse.json({ error: "not found" }, { status: 404, headers: { "Cache-Control": PRIVATE_CACHE } });

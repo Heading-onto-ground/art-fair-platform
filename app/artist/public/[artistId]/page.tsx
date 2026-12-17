@@ -3,18 +3,47 @@ import { prisma } from "@/lib/prisma";
 import ArtistProfileV2 from "./components/ArtistProfileV2";
 import { loadPublicArtist } from "@/lib/artist/loadPublicArtist";
 import { historyLocale, pinnedLocale } from "@/lib/history/requestLocale";
-import { languageAlternates, openGraphLocale, SITE_URL as BASE_URL } from "@/lib/seo";
+import { pageMetadata } from "@/lib/seo";
+import {
+  SHARE_IMAGE_HEIGHT,
+  SHARE_IMAGE_WIDTH,
+  clampShareText,
+  publicArtworkShareImagePath,
+  shareCardImageUrl,
+} from "@/lib/sharePreview";
 
-async function getArtistName(artistId: string): Promise<string | null> {
+async function getPublicArtistShare(artistId: string): Promise<{
+  name: string | null;
+  bio: string | null;
+  artworkId: string | null;
+}> {
   try {
-    const rows = await prisma.$queryRawUnsafe(
-      `SELECT name, "exhibitions_public" FROM "ArtistProfile" WHERE "artistId" = $1 LIMIT 1`,
+    const rows = (await prisma.$queryRawUnsafe(
+      `SELECT id, name, bio, "exhibitions_public" FROM "ArtistProfile" WHERE "artistId" = $1 LIMIT 1`,
       artistId
-    ) as any[];
+    )) as Array<{ id: string; name: string | null; bio: string | null; exhibitions_public: boolean }>;
     const row = rows[0];
-    return row?.exhibitions_public ? (row.name ?? null) : null;
+    if (!row?.exhibitions_public) return { name: null, bio: null, artworkId: null };
+    const artworks = (await prisma.$queryRawUnsafe(
+      `SELECT a.id
+       FROM "Artwork" a
+       WHERE a."artistId" = $1
+         AND a."isPublic" = true
+         AND a."inPortfolio" = true
+         AND (
+           COALESCE(a."imageUrl", '') <> ''
+           OR EXISTS (
+             SELECT 1 FROM "ArtworkImage" ai
+             WHERE ai."artworkId" = a.id AND COALESCE(ai.url, '') <> ''
+           )
+         )
+       ORDER BY a."portfolioOrder" ASC NULLS LAST, a."createdAt" DESC
+       LIMIT 1`,
+      row.id
+    )) as Array<{ id: string }>;
+    return { name: row.name ?? null, bio: row.bio ?? null, artworkId: artworks[0]?.id ?? null };
   } catch {
-    return null;
+    return { name: null, bio: null, artworkId: null };
   }
 }
 
@@ -29,36 +58,36 @@ export async function generateMetadata(
     "zh-Hans": "艺术家",
     "zh-Hant": "藝術家",
   }[locale];
-  const name = await getArtistName(params.artistId);
-  const title = name ? `${name} | ${record} | ROB` : `${record} | ROB`;
-  const description = {
-    en: "Public artist profile on Role of Bridge (ROB).",
-    ko: "ROB의 작가 공개 프로필입니다.",
-    ja: "ROBの公開アーティストプロフィールです。",
-    "zh-Hans": "ROB 上的公开艺术家资料。",
-    "zh-Hant": "ROB 上的公開藝術家資料。",
-  }[locale];
-  const alternates = languageAlternates(`/artist/public/${params.artistId}`, pinnedLocale());
+  const share = await getPublicArtistShare(params.artistId);
+  const title = share.name ? `${share.name} | ${record} | ROB` : `${record} | ROB`;
+  const description =
+    clampShareText(share.bio, 160) ||
+    {
+      en: "Public artist profile on Role of Bridge (ROB).",
+      ko: "ROB의 작가 공개 프로필입니다.",
+      ja: "ROBの公開アーティストプロフィールです。",
+      "zh-Hans": "ROB 上的公开艺术家资料。",
+      "zh-Hant": "ROB 上的公開藝術家資料。",
+    }[locale];
+  const image = share.artworkId
+    ? publicArtworkShareImagePath(share.artworkId)
+    : shareCardImageUrl({
+        title: share.name || record,
+        subtitle: description,
+        eyebrow: record,
+      });
 
-  return {
-    title: { absolute: title },
+  return pageMetadata({
+    title,
     description,
-    alternates,
-    openGraph: {
-      title,
-      description,
-      type: "profile",
-      locale: openGraphLocale(locale),
-      url: alternates.canonical,
-      images: [{ url: `${BASE_URL}/og/rob-exhibition.png` }],
-    },
-    twitter: {
-      card: "summary_large_image",
-      title,
-      description,
-      images: [`${BASE_URL}/og/rob-exhibition.png`],
-    },
-  };
+    path: `/artist/public/${params.artistId}`,
+    image,
+    imageAlt: share.name || title,
+    imageWidth: SHARE_IMAGE_WIDTH,
+    imageHeight: SHARE_IMAGE_HEIGHT,
+    type: "profile",
+    localeUrl: pinnedLocale(),
+  });
 }
 
 export default async function ArtistPublicPage({ params }: { params: { artistId: string } }) {

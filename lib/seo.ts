@@ -63,6 +63,9 @@ export function pageMetadata(input: {
   description?: string | null;
   path: string;
   image?: string | null;
+  imageAlt?: string | null;
+  imageWidth?: number;
+  imageHeight?: number;
   type?: "website" | "article" | "profile";
   index?: boolean;
   localeUrl?: HistoryLocale | null;
@@ -72,10 +75,23 @@ export function pageMetadata(input: {
   const url = alternates.canonical;
   const indexed = indexLocalesForPath(input.path);
   const indexedLocale = input.localeUrl && indexed.includes(input.localeUrl) ? input.localeUrl : null;
-  // Data-URI images (base64) are not valid OG images; only pass real URLs.
-  const image =
-    input.image && /^https?:\/\//.test(input.image) ? input.image : undefined;
-  const images = image ? [{ url: image }] : undefined;
+  // Data-URI images are not valid OG images. Relative site paths become absolute.
+  const rawImage = String(input.image || "").trim();
+  const image = rawImage.startsWith("/")
+    ? absoluteUrl(rawImage)
+    : /^https:\/\//i.test(rawImage)
+      ? rawImage
+      : undefined;
+  const images = image
+    ? [
+        {
+          url: image,
+          width: input.imageWidth || 1200,
+          height: input.imageHeight || 630,
+          alt: clamp(input.imageAlt || input.title, 120) || input.title,
+        },
+      ]
+    : undefined;
 
   return {
     // Titles passed here already end with "| ROB"; bypass the root layout's

@@ -28,13 +28,17 @@ export async function generateMetadata({
   try {
     const loaded = await loadPublicArtist(params.id);
     if (loaded.kind === "history" || loaded.kind === "redirect") {
+      const title = artistPageTitle(loaded.artist, locale);
+      const description = artistPageDescription(loaded.artist, locale);
       return pageMetadata({
-        title: artistPageTitle(loaded.artist, locale),
-        description: artistPageDescription(loaded.artist, locale),
+        title,
+        description,
         path: `/artists/${loaded.artist.slug}`,
         index: loaded.artist.indexEligible,
         type: "profile",
         localeUrl,
+        image: `/api/og/card?title=${encodeURIComponent(loaded.artist.canonicalName || title)}&subtitle=${encodeURIComponent(description)}&eyebrow=${encodeURIComponent(locale === "ko" ? "작가" : "Artist")}`,
+        imageAlt: loaded.artist.canonicalName || title,
       });
     }
   } catch {
