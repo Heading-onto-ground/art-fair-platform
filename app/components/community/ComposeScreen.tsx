@@ -151,7 +151,7 @@ export default function ComposeScreen({ mode, postId }: { mode: "create" | "edit
         </div>
         {(mode === "create" || (signedIn && ready)) && (
           <>
-            <input value={title} onChange={(event) => setTitle(event.target.value)} placeholder={returnBoard === "reading" ? (ko ? "독후감 제목" : "Report title") : (ko ? "제목을 입력하세요." : "Title")} style={fieldStyle} required />
+            <input value={title} onChange={(event) => setTitle(event.target.value)} placeholder={ko ? "제목을 입력하세요." : "Title"} style={fieldStyle} required />
             <textarea value={content} onChange={(event) => setContent(event.target.value)} placeholder={returnBoard === "reading" ? (ko ? "책을 읽고 남길 글을 적어 주세요." : "Write what stayed with you.") : (ko ? "내용을 입력하세요." : "Write the post")} rows={8} style={{ ...fieldStyle, minHeight: 180 }} required />
             <PostImagePicker images={images} onChange={setImages} lang={lang} />
             <div style={{ display: "flex", gap: 8 }}>

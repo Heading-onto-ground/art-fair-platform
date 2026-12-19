@@ -181,7 +181,7 @@ export default function AdminCommunityTopicsPage() {
         <p style={{ fontFamily: F, fontSize: 13 }}><Link href="/admin/community/boards">게시판 관리</Link></p>
         <h1 style={{ fontFamily: S, fontSize: 40, fontWeight: 400 }}>주제와 독서 모임</h1>
         <p style={{ fontFamily: F, fontSize: 14, color: "#4A4A4A" }}>
-          rebepoq 주제와 예술 독서 모임은 관리자가 만듭니다. 독서 모임은 책 이름과 날짜를 정하면, 회원이 독후감을 쓰고 댓글을 답니다.
+          rebepoq 주제와 예술 독서 모임은 관리자가 만듭니다. 독서 모임은 책 이름과 날짜를 정하면, 회원이 글을 쓰고 댓글을 답니다.
         </p>
         <form onSubmit={save} style={{ display: "grid", gap: 10, marginTop: 20 }}>
           <select value={form.room} onChange={(event) => {
