@@ -15,7 +15,7 @@ describe("community simplification", () => {
     expect(communityText("ko").generalBoard).toBe("자유게시판");
     expect(communityText("ko").currentTopic).toBe("이번 주제");
     expect(communityText("ko").currentBook).toBe("이번 책");
-    expect(communityText("ko").writeReview).toBe("독후감");
+    expect(communityText("ko").writeReview).toBe("글쓰기");
     expect(communityText("ko").newPost).toBe("글쓰기");
     expect(communityText("ko").write).toBe("글쓰기");
     expect(communityText("en").topics).toBe("rebepoq Topic");

@@ -229,7 +229,7 @@ const ko: CommunityCopy = {
   readingBoard: "예술 독서 모임",
   currentBook: "이번 책",
   emptyReading: "아직 열린 책이 없습니다. 책은 관리자가 정합니다.",
-  writeReview: "독후감",
+  writeReview: "글쓰기",
 };
 
 export function communityText(lang: string): CommunityCopy {
