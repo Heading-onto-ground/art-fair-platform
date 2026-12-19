@@ -1,0 +1,6 @@
+-- Rollback for the community schema migrations.
+-- Do not drop columns and do not delete rows.
+-- Board numbers, book authors, photo lists, and request keys stay on the
+-- existing posts and comments.
+-- Deploy the previous application build and leave these columns in place.
+-- This file has no statement that removes tables, columns, or rows.

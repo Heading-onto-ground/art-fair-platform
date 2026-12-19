@@ -76,12 +76,12 @@ export function validateCommunityImage(value: unknown): { ok: true; value: strin
 
 export function slugifyTopic(input: string): string {
   const base = input
-    .normalize("NFKD")
-    .replace(/[\u0300-\u036f]/g, "")
+    .normalize("NFC")
     .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/[^\p{Script=Hangul}a-z0-9]+/gu, "-")
     .replace(/^-+|-+$/g, "")
-    .slice(0, 60);
+    .slice(0, 60)
+    .replace(/^-+|-+$/g, "");
   return base || "topic";
 }
 
@@ -105,6 +105,7 @@ export type TopicWrite = {
   question: string;
   slug: string;
   coverImage: string | null;
+  bookAuthor: string | null;
   startsAt: Date;
   discussionEndsAt: Date | null;
   submissionOpensAt: Date | null;
@@ -146,6 +147,7 @@ export function validateTopicWrite(input: Record<string, unknown>): { ok: true; 
     if (!image.ok) return image;
     coverImage = image.value;
   }
+  const bookAuthor = sanitizeCommunityText(input.bookAuthor, 160) || null;
   const slugSource = sanitizeCommunityText(input.slug, 80) || title;
   return {
     ok: true,
@@ -155,6 +157,7 @@ export function validateTopicWrite(input: Record<string, unknown>): { ok: true; 
       question,
       slug: slugifyTopic(slugSource),
       coverImage,
+      bookAuthor,
       startsAt,
       discussionEndsAt,
       submissionOpensAt,

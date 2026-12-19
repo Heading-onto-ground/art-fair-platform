@@ -9,7 +9,6 @@ import {
   parseBoardListQuery,
   BOARD_PAGE_SIZE,
 } from "@/lib/community/boardList";
-import { COMMUNITY_BOARD_LIST_SQL } from "@/lib/community/boardColumns";
 
 const now = new Date("2026-12-08T08:30:00.000Z");
 
@@ -37,10 +36,16 @@ describe("community board list", () => {
   });
 
   it("adds numbers and view counts without deleting posts", () => {
-    const sql = COMMUNITY_BOARD_LIST_SQL.join("\n");
-    expect(sql).toContain(`ADD COLUMN IF NOT EXISTS "boardNumber"`);
-    expect(sql).toContain(`ADD COLUMN IF NOT EXISTS "viewCount"`);
-    expect(sql).not.toMatch(/DELETE FROM/i);
+    const numbers = readFileSync("prisma/sql/add-community-board-list.sql", "utf8");
+    const reading = readFileSync("prisma/sql/add-community-reading-room.sql", "utf8");
+    const runtime = readFileSync("lib/prisma.ts", "utf8");
+    expect(numbers).toContain(`ADD COLUMN IF NOT EXISTS "boardNumber"`);
+    expect(numbers).toContain(`ADD COLUMN IF NOT EXISTS "viewCount"`);
+    expect(numbers).not.toMatch(/DELETE FROM/i);
+    expect(reading).toContain(`ADD COLUMN IF NOT EXISTS "bookAuthor"`);
+    expect(reading).toContain(`ADD COLUMN IF NOT EXISTS "room"`);
+    expect(runtime).not.toMatch(/\bALTER\s+TABLE\b/i);
+    expect(runtime).not.toMatch(/\bCREATE\s+(UNIQUE\s+)?INDEX\b/i);
     const shell = readFileSync("app/components/community/BoardShell.tsx", "utf8");
     const write = readFileSync("app/community/write/page.tsx", "utf8");
     const edit = readFileSync("app/community/posts/[id]/edit/page.tsx", "utf8");

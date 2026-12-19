@@ -61,6 +61,7 @@ export type CommunityCopy = {
   searchPlaceholder: string;
   searchEmpty: string;
   register: string;
+  posting: string;
   topicBoard: string;
   newMark: string;
   photoMark: string;
@@ -72,6 +73,7 @@ export type CommunityCopy = {
   shareFailed: string;
   readingBoard: string;
   currentBook: string;
+  bookAuthor: string;
   emptyReading: string;
   writeReview: string;
 };
@@ -139,6 +141,7 @@ const en: CommunityCopy = {
   searchPlaceholder: "Search",
   searchEmpty: "No results.",
   register: "Post",
+  posting: "Posting...",
   topicBoard: "Topic board",
   newMark: "NEW",
   photoMark: "Photo",
@@ -150,6 +153,7 @@ const en: CommunityCopy = {
   shareFailed: "Could not copy the link.",
   readingBoard: "Art reading group",
   currentBook: "This book",
+  bookAuthor: "Author",
   emptyReading: "No book yet. An admin chooses the book.",
   writeReview: "Book report",
 };
@@ -217,6 +221,7 @@ const ko: CommunityCopy = {
   searchPlaceholder: "검색어를 입력하세요.",
   searchEmpty: "검색 결과가 없습니다.",
   register: "등록",
+  posting: "등록 중...",
   topicBoard: "주제 게시판",
   newMark: "NEW",
   photoMark: "사진",
@@ -228,6 +233,7 @@ const ko: CommunityCopy = {
   shareFailed: "링크를 복사하지 못했습니다.",
   readingBoard: "예술 독서 모임",
   currentBook: "이번 책",
+  bookAuthor: "저자",
   emptyReading: "아직 열린 책이 없습니다. 책은 관리자가 정합니다.",
   writeReview: "독후감",
 };

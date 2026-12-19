@@ -1,5 +1,4 @@
 import type { PrismaClient as PrismaClientType } from "@prisma/client";
-import { COMMUNITY_BOARD_LIST_SQL } from "./community/boardColumns";
 import { assertPreviewDatabase } from "./previewDatabase";
 
 assertPreviewDatabase();
@@ -43,40 +42,6 @@ const pool =
     idleTimeoutMillis: 30_000,
     connectionTimeoutMillis: 15_000,
   });
-
-// Community photos live on the post row. Add the column before the first query
-// so a deploy does not fail while the migration is catching up.
-if (!globalForPrisma.pool) {
-  const connect = pool.connect.bind(pool);
-  let imagesReady: Promise<void> | null = null;
-  const ensurePostImages = (): Promise<void> => {
-    if (!imagesReady) {
-      imagesReady = connect().then(async (client: { query: (sql: string) => Promise<unknown>; release: () => void }) => {
-        const statements = [
-          `ALTER TABLE "CommunityPost" ADD COLUMN IF NOT EXISTS "imageUrls" TEXT[] NOT NULL DEFAULT ARRAY[]::TEXT[]`,
-          `UPDATE "CommunityPost" SET "imageUrls" = ARRAY["imageUrl"] WHERE "imageUrl" IS NOT NULL AND btrim("imageUrl") <> '' AND cardinality("imageUrls") = 0`,
-          ...COMMUNITY_BOARD_LIST_SQL,
-        ];
-        try {
-          for (const statement of statements) {
-            try {
-              await client.query(statement);
-            } catch (error: unknown) {
-              console.error("community post column", error instanceof Error ? error.message : "unavailable");
-            }
-          }
-        } finally {
-          client.release();
-        }
-      }).catch((error: unknown) => {
-        imagesReady = null;
-        console.error("community post image column", error instanceof Error ? error.message : "unavailable");
-      });
-    }
-    return imagesReady ?? Promise.resolve();
-  };
-  pool.connect = ((...args: Parameters<typeof connect>) => ensurePostImages().then(() => connect(...args))) as typeof pool.connect;
-}
 
 const adapter = globalForPrisma.adapter ?? new PrismaPg(pool);
 

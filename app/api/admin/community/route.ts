@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAdminSession } from "@/lib/adminAuth";
 import { addComment, getPost, serializePost } from "@/app/data/community";
+import { IdempotencyConflictError } from "@/lib/community/idempotency";
 import { prisma } from "@/lib/prisma";
 
 export const dynamic = "force-dynamic";
@@ -13,22 +14,39 @@ export async function POST(req: NextRequest) {
   const admin = getAdminSession();
   if (!admin) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
 
-  const { postId, content } = await req.json().catch(() => ({}));
+  const { postId, content, idempotencyKey } = await req.json().catch(() => ({}));
   if (!postId || !content?.trim()) return NextResponse.json({ error: "invalid" }, { status: 400 });
 
-  const post = await getPost(postId);
+  const post = await prisma.communityPost.findUnique({ where: { id: postId }, select: { id: true } });
   if (!post) return NextResponse.json({ error: "post not found" }, { status: 404 });
 
-  const comment = await addComment({
-    postId,
-    authorId: ADMIN_AUTHOR_ID,
-    authorName: ADMIN_AUTHOR_NAME,
-    authorRole: "gallery",
-    content: content.trim(),
-  });
+  let comment;
+  try {
+    comment = await addComment({
+      postId,
+      authorId: ADMIN_AUTHOR_ID,
+      authorName: ADMIN_AUTHOR_NAME,
+      authorRole: "gallery",
+      content: content.trim(),
+      idempotencyKey,
+    });
+  } catch (error) {
+    if (error instanceof IdempotencyConflictError) {
+      return NextResponse.json({ error: error.code }, { status: error.status });
+    }
+    throw error;
+  }
 
-  const updatedPost = await getPost(postId);
-  return NextResponse.json({ ok: true, comment, post: updatedPost ? serializePost(updatedPost, ADMIN_AUTHOR_ID) : null });
+  return NextResponse.json({
+    ok: true,
+    comment: {
+      id: comment.id,
+      authorId: comment.authorId,
+      authorName: comment.authorName,
+      content: comment.content,
+      createdAt: comment.createdAt.toISOString(),
+    },
+  });
 }
 
 /** DELETE — admin deletes any comment */

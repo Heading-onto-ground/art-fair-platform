@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useLanguage } from "@/lib/useLanguage";
 import { communityText } from "@/lib/community/copy";
 import { colors, F } from "@/lib/design";
@@ -15,7 +15,11 @@ type Board = { id: string; name: string; topicSlug: string | null; boardType: st
 export default function ComposeScreen({ mode, postId }: { mode: "create" | "edit"; postId?: string }) {
   const { lang } = useLanguage();
   const copy = communityText(lang);
+  const router = useRouter();
   const params = useSearchParams();
+  const submitLock = useRef(false);
+  const idempotencyKey = useRef("");
+  if (!idempotencyKey.current) idempotencyKey.current = crypto.randomUUID();
   const boardKey = communityBoardKey(params.get("board"));
   const [title, setTitle] = useState("");
   const [content, setContent] = useState("");
@@ -119,27 +123,41 @@ export default function ComposeScreen({ mode, postId }: { mode: "create" | "edit
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
+    if (submitLock.current) return;
+    submitLock.current = true;
     setBusy(true);
     setMessage("");
     const url = mode === "edit" && postId ? `/api/community/posts/${postId}` : `/api/community/boards/${boardId}/posts`;
-    const res = await fetch(url, {
-      method: mode === "edit" ? "PATCH" : "POST",
-      credentials: "include",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ title, content, imageUrls: images }),
-    });
-    const data = await res.json().catch(() => ({}));
-    setBusy(false);
-    if (res.status === 401) {
-      window.location.href = `/login?redirect=${encodeURIComponent(window.location.pathname + window.location.search)}`;
-      return;
+    try {
+      const res = await fetch(url, {
+        method: mode === "edit" ? "PATCH" : "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ title, content, imageUrls: images, idempotencyKey: idempotencyKey.current }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.status === 401) {
+        router.push(`/login?redirect=${encodeURIComponent(window.location.pathname + window.location.search)}`);
+        return;
+      }
+      if (res.status === 409) {
+        idempotencyKey.current = crypto.randomUUID();
+        setMessage(ko ? "같은 요청 키로 다른 내용이 이미 저장되어 있습니다. 기존 글은 바꾸지 않았습니다." : "This request key was already saved with different text. The saved post was left unchanged.");
+        return;
+      }
+      if (!res.ok) {
+        setMessage(ko ? "등록하지 못했습니다. 내용은 그대로 두었습니다. 다시 시도해 주세요." : "Could not post. Your text is still here. Please try again.");
+        return;
+      }
+      const nextId = mode === "edit" ? postId : data.post?.id;
+      if (nextId) router.push(`/community/posts/${nextId}`);
+      else router.push(listHref);
+    } catch {
+      setMessage(ko ? "등록하지 못했습니다. 내용은 그대로 두었습니다. 다시 시도해 주세요." : "Could not post. Your text is still here. Please try again.");
+    } finally {
+      submitLock.current = false;
+      setBusy(false);
     }
-    if (!res.ok) {
-      setMessage(String(data.error || (ko ? "글을 저장하지 못했습니다." : "The post was not saved.")));
-      return;
-    }
-    const nextId = mode === "edit" ? postId : data.post?.id;
-    window.location.href = nextId && mode === "edit" ? `/community/posts/${nextId}` : listHref;
   }
 
   return (
@@ -156,7 +174,7 @@ export default function ComposeScreen({ mode, postId }: { mode: "create" | "edit
             <PostImagePicker images={images} onChange={setImages} lang={lang} />
             <div style={{ display: "flex", gap: 8 }}>
               <Link href={cancelHref} style={{ ...buttonStyle, background: "transparent", color: colors.textPrimary, border: `1px solid ${colors.border}`, textDecoration: "none" }}>{copy.cancelEdit}</Link>
-              <button type="submit" disabled={busy || (mode === "create" && !boardId)} style={buttonStyle}>{copy.register}</button>
+              <button type="submit" disabled={busy || (mode === "create" && !boardId)} style={{ ...buttonStyle, opacity: busy ? 0.7 : 1 }}>{busy ? copy.posting : copy.register}</button>
             </div>
           </>
         )}

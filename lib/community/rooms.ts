@@ -13,3 +13,17 @@ export function communityBoardKey(value: string | null | undefined): "topic" | "
   if (value === "reading") return "reading";
   return "topic";
 }
+
+const ACTIVE_ROOM_STATUS = new Set(["OPEN", "DISCUSSION", "CREATION", "SUBMISSION"]);
+
+export function currentRoomTopic<T extends { room: string; status: string; startsAt: Date | string }>(
+  topics: T[],
+  room: CommunityRoom,
+): T | null {
+  const matches = topics.filter((topic) => (
+    ACTIVE_ROOM_STATUS.has(topic.status)
+    && (room === "reading" ? topic.room === "reading" : topic.room !== "reading")
+  ));
+  matches.sort((left, right) => new Date(right.startsAt).getTime() - new Date(left.startsAt).getTime());
+  return matches[0] ?? null;
+}

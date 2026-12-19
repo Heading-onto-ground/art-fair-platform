@@ -1,0 +1,24 @@
+-- Community schema apply order for an isolated preview database.
+-- This file has no statements. Do not expect it to change a database.
+-- Run the files below by hand, in order, and do not run them on production
+-- until that migration is approved. Each file can be run again.
+-- After these files, deploy the application build that reads the columns.
+-- Rolling back the application means deploying the previous build and leaving
+-- the columns in place, so posts, comments, and request keys stay.
+
+-- 1. prisma/sql/create-community-base.sql
+--    Posts, comments, and likes. Skip on a database that already has them.
+-- 2. prisma/sql/add-community-topics-v8.sql
+--    Topics, cover image, reading period, participation note, comment replies.
+-- 3. prisma/sql/add-community-boards-v8.sql
+--    Boards and the post board link.
+-- 4. prisma/sql/add-community-post-images.sql
+--    Photo list on a post, copied once from the existing single image.
+-- 5. prisma/sql/add-community-board-list.sql
+--    Post numbers, view counts, and the number index.
+-- 6. prisma/sql/add-community-reading-room.sql
+--    Topic room and book author.
+-- 7. prisma/sql/add-notify-community-preference.sql
+--    Community notification preference on artist and gallery profiles.
+-- 8. prisma/sql/add-community-idempotency.sql
+--    Request keys. Run the duplicate check before creating the indexes.
