@@ -747,6 +747,14 @@ export async function moderateCommunity(viewer: CommunityViewer, body: Record<st
     await prisma.communityPost.update({ where: { id: String(body.postId || "") }, data: { hidden: action === "hide-post" } });
     return { ok: true };
   }
+  if (action === "delete-post") {
+    const postId = String(body.postId || "");
+    if (!postId) throw new CommunityError(400, "invalid post");
+    const existing = await prisma.communityPost.findUnique({ where: { id: postId }, select: { id: true } });
+    if (!existing) throw new CommunityError(404, "not found");
+    await prisma.communityPost.delete({ where: { id: postId } });
+    return { ok: true };
+  }
   if (action === "pin-post") {
     const post = await prisma.communityPost.findUnique({ where: { id: String(body.postId || "") } });
     if (!post) throw new CommunityError(404, "not found");
