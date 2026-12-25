@@ -90,6 +90,7 @@ model ArtistProfile {
   artworks     Artwork[]
   exhibitionEntries ExhibitionArtist[]
   artistEntity ArtistEntity?
+  promotionEnrollment PromotionEnrollment?
 }
 
 // ========== 맥락 저장 ==========
@@ -133,6 +134,7 @@ model Artwork {
   comments    ArtworkComment[]
   images      ArtworkImage[]
   communitySubmissions CommunityArtworkSubmission[]
+  promotionSelections PromotionSelectedWork[]
 
   @@index([artistId])
   @@index([seriesId])
@@ -889,6 +891,7 @@ model ArtistEntity {
   shortlists      ArtistShortlist[]
   privateNotes    PrivateArtistNote[]
   activityAlerts  ActivityAlert[]
+  promotionEnrollments PromotionEnrollment[]
 
   @@index([canonicalName])
 }
@@ -1301,4 +1304,45 @@ model OpportunitySource {
   @@unique([opportunityId, sourceUrl])
   @@unique([legacyOpenCallId])
   @@index([opportunityId])
+}
+
+// Artist Promotion Desk — Phase 1.
+// One enrollment per registered artist. Later phases attach content, outreach,
+// replies, outcomes, and cost records to these stable IDs.
+// provenance: PUBLIC | OPERATOR_RECORDED | AI_INFERRED
+// A missing gallery reply is not a rejection.
+model PromotionEnrollment {
+  id              String   @id @default(cuid())
+  artistProfileId String   @unique
+  artistProfile   ArtistProfile @relation(fields: [artistProfileId], references: [id], onDelete: Cascade)
+  artistEntityId  String?
+  artistEntity    ArtistEntity? @relation(fields: [artistEntityId], references: [id], onDelete: SetNull)
+  status          String   @default("draft") // draft | active | paused | ended
+  startsAt        DateTime?
+  endsAt          DateTime?
+  consentAt       DateTime?
+  notes           String?
+  provenance      String   @default("OPERATOR_RECORDED")
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  selectedWorks   PromotionSelectedWork[]
+
+  @@index([status])
+  @@index([artistEntityId])
+}
+
+model PromotionSelectedWork {
+  id           String   @id @default(cuid())
+  enrollmentId String
+  enrollment   PromotionEnrollment @relation(fields: [enrollmentId], references: [id], onDelete: Cascade)
+  artworkId    String
+  artwork      Artwork  @relation(fields: [artworkId], references: [id], onDelete: Cascade)
+  sortOrder    Int      @default(0)
+  note         String?
+  provenance   String   @default("OPERATOR_RECORDED")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@unique([enrollmentId, artworkId])
+  @@index([artworkId])
 }

@@ -175,6 +175,16 @@ export default function AdminHomePage() {
       href: "/admin/outreach",
     },
     {
+      title: tr("Artist Promotion", "작가 프로모션", "アーティストプロモーション", "Promotion artistes"),
+      description: tr(
+        "Enroll participating artists and choose public works for promotion records.",
+        "참여 작가를 등록하고 프로모션 기록에 쓸 공개 작품을 고릅니다.",
+        "参加アーティストを登録し、プロモーション記録用の公開作品を選びます。",
+        "Inscrivez les artistes et choisissez les oeuvres publiques pour le suivi.",
+      ),
+      href: "/admin/promotion",
+    },
+    {
       title: tr("Users", "가입자", "ユーザー", "Utilisateurs"),
       description: tr(
         "Check artist/gallery signups and profile completion.",
