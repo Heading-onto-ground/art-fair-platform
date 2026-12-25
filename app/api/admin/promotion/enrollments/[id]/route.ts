@@ -24,6 +24,7 @@ function serializeDetail(row: NonNullable<Awaited<ReturnType<typeof getEnrollmen
       note: item.note,
       provenance: item.provenance,
       artwork: item.artwork,
+      usableForPromotion: Boolean(item.artwork?.isPublic),
     })),
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),

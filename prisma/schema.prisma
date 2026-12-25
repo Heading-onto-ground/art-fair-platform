@@ -135,6 +135,9 @@ model Artwork {
   images      ArtworkImage[]
   communitySubmissions CommunityArtworkSubmission[]
   promotionSelections PromotionSelectedWork[]
+  promotionContents   PromotionContentItem[]
+  promotionGalleryTargets PromotionGalleryTarget[]
+  promotionGalleryInterestWorks PromotionGalleryTargetWork[]
 
   @@index([artistId])
   @@index([seriesId])
@@ -1326,6 +1329,8 @@ model PromotionEnrollment {
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
   selectedWorks   PromotionSelectedWork[]
+  contentItems    PromotionContentItem[]
+  galleryTargets  PromotionGalleryTarget[]
 
   @@index([status])
   @@index([artistEntityId])
@@ -1344,5 +1349,88 @@ model PromotionSelectedWork {
   updatedAt    DateTime @updatedAt
 
   @@unique([enrollmentId, artworkId])
+  @@index([artworkId])
+}
+
+// Artist Promotion Desk — Phase 2.
+// Content history and gallery candidates attach to Phase 1 enrollment IDs.
+// Gallery rows reuse ExternalGalleryDirectory, GalleryProfile, or Space.
+// Unverified contact or program facts must not be stored as PUBLIC.
+model PromotionContentItem {
+  id                 String   @id @default(cuid())
+  enrollmentId       String
+  enrollment         PromotionEnrollment @relation(fields: [enrollmentId], references: [id], onDelete: Cascade)
+  artworkId          String?
+  artwork            Artwork? @relation(fields: [artworkId], references: [id], onDelete: SetNull)
+  contentType        String   // reel | carousel | artist_spotlight | interview | other
+  platform           String?
+  title              String
+  planNotes          String?
+  status             String   @default("planned") // planned | produced | published | cancelled
+  publishUrl         String?
+  publishedAt        DateTime?
+  viewCount          Int?
+  likeCount          Int?
+  commentCount       Int?
+  saveCount          Int?
+  shareCount         Int?
+  productionMinutes  Int?
+  productionCost     Int?
+  metricsMeasuredAt  DateTime?
+  metricsSource      String?
+  provenance         String   @default("OPERATOR_RECORDED")
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  @@index([enrollmentId, status])
+  @@index([artworkId])
+  @@index([publishedAt])
+}
+
+model PromotionGalleryTarget {
+  id                   String   @id @default(cuid())
+  enrollmentId         String
+  enrollment           PromotionEnrollment @relation(fields: [enrollmentId], references: [id], onDelete: Cascade)
+  artworkId            String?
+  artwork              Artwork? @relation(fields: [artworkId], references: [id], onDelete: SetNull)
+  sourceType           String   // directory | gallery_profile | space
+  sourceId             String
+  galleryName          String
+  country              String?
+  city                 String?
+  website              String?
+  officialContact      String?
+  exhibitionFocus      String?
+  representedArtists   String?
+  introductionReason   String?
+  fitRationale         String?
+  sourceLinks          String?
+  researchedAt         DateTime?
+  contactVerifiedAt    DateTime?
+  status               String   @default("candidate") // candidate | selected | hold | excluded
+  holdReason           String?
+  excludeReason        String?
+  contactReady         Boolean  @default(false)
+  contactBlocked       Boolean  @default(false)
+  provenance           String   @default("OPERATOR_RECORDED")
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+  interestWorks        PromotionGalleryTargetWork[]
+
+  @@unique([enrollmentId, sourceType, sourceId])
+  @@index([enrollmentId, status])
+  @@index([country, city])
+  @@index([artworkId])
+}
+
+model PromotionGalleryTargetWork {
+  id         String   @id @default(cuid())
+  targetId   String
+  target     PromotionGalleryTarget @relation(fields: [targetId], references: [id], onDelete: Cascade)
+  artworkId  String
+  artwork    Artwork  @relation(fields: [artworkId], references: [id], onDelete: Cascade)
+  createdAt  DateTime @default(now())
+
+  @@unique([targetId, artworkId])
   @@index([artworkId])
 }

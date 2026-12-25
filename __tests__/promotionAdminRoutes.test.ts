@@ -36,6 +36,10 @@ import { GET as listRoute, POST as createRoute } from "@/app/api/admin/promotion
 import { GET as lookupRoute } from "@/app/api/admin/promotion/lookup/artists/route";
 import { GET as detailRoute } from "@/app/api/admin/promotion/enrollments/[id]/route";
 import { GET as worksRoute, POST as selectWorkRoute } from "@/app/api/admin/promotion/enrollments/[id]/works/route";
+import { GET as contentsRoute } from "@/app/api/admin/promotion/enrollments/[id]/contents/route";
+import { GET as galleriesRoute } from "@/app/api/admin/promotion/enrollments/[id]/galleries/route";
+import { GET as summaryRoute } from "@/app/api/admin/promotion/enrollments/[id]/summary/route";
+import { GET as galleryLookupRoute } from "@/app/api/admin/promotion/lookup/galleries/route";
 import { PromotionError } from "@/lib/promotion/store";
 
 function unauthorized() {
@@ -63,6 +67,12 @@ describe("artist promotion admin routes", () => {
       "app/api/admin/promotion/enrollments/[id]/route.ts",
       "app/api/admin/promotion/enrollments/[id]/works/route.ts",
       "app/api/admin/promotion/lookup/artists/route.ts",
+      "app/api/admin/promotion/lookup/galleries/route.ts",
+      "app/api/admin/promotion/enrollments/[id]/contents/route.ts",
+      "app/api/admin/promotion/enrollments/[id]/contents/[contentId]/route.ts",
+      "app/api/admin/promotion/enrollments/[id]/galleries/route.ts",
+      "app/api/admin/promotion/enrollments/[id]/galleries/[targetId]/route.ts",
+      "app/api/admin/promotion/enrollments/[id]/summary/route.ts",
     ];
     for (const file of files) {
       const source = readFileSync(resolve(file), "utf8");
@@ -84,6 +94,18 @@ describe("artist promotion admin routes", () => {
     expect(works.status).toBe(401);
     expect(listEnrollments).not.toHaveBeenCalled();
     expect(createEnrollment).not.toHaveBeenCalled();
+  });
+
+  it("rejects unauthenticated phase 2 desk access", async () => {
+    unauthorized();
+    const contents = await contentsRoute(new Request("http://localhost/api/admin/promotion/enrollments/e1/contents"), { params: { id: "e1" } });
+    const galleries = await galleriesRoute(new Request("http://localhost/api/admin/promotion/enrollments/e1/galleries"), { params: { id: "e1" } });
+    const summary = await summaryRoute(new Request("http://localhost/api/admin/promotion/enrollments/e1/summary"), { params: { id: "e1" } });
+    const lookup = await galleryLookupRoute(new Request("http://localhost/api/admin/promotion/lookup/galleries?q=paris"));
+    expect(contents.status).toBe(401);
+    expect(galleries.status).toBe(401);
+    expect(summary.status).toBe(401);
+    expect(lookup.status).toBe(401);
   });
 
   it("creates an enrollment for an authenticated admin", async () => {

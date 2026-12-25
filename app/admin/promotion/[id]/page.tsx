@@ -25,7 +25,76 @@ type EnrollmentDetail = {
   consentAt: string | null;
   notes: string | null;
   artist: { artistId: string; name: string };
-  selectedWorks: Array<{ artworkId: string }>;
+  selectedWorks: Array<{
+    artworkId: string;
+    usableForPromotion?: boolean;
+    artwork?: { title: string | null; caption: string | null; isPublic: boolean };
+  }>;
+};
+
+type ContentRow = {
+  id: string;
+  artworkId: string | null;
+  contentType: string;
+  platform: string | null;
+  title: string;
+  planNotes: string | null;
+  status: string;
+  publishUrl: string | null;
+  publishedAt: string | null;
+  productionMinutes: number | null;
+  productionCost: number | null;
+  usableForPromotion: boolean;
+  artwork: { title: string | null; caption: string | null; isPublic: boolean } | null;
+};
+
+type GalleryHit = {
+  sourceType: string;
+  sourceId: string;
+  galleryName: string;
+  country: string | null;
+  city: string | null;
+  website: string | null;
+  officialContact: string | null;
+  contactBlocked: boolean;
+};
+
+type GalleryRow = {
+  id: string;
+  sourceType: string;
+  galleryName: string;
+  country: string | null;
+  city: string | null;
+  website: string | null;
+  officialContact: string | null;
+  introductionReason: string | null;
+  fitRationale: string | null;
+  status: string;
+  contactReady: boolean;
+  contactBlocked: boolean;
+  artwork: { title: string | null; isPublic: boolean } | null;
+};
+
+type Summary = {
+  totals: {
+    contentCount: number;
+    publishedCount: number;
+    productionMinutes: number;
+    productionCost: number;
+    galleryCount: number;
+    selectedGalleryCount: number;
+    blockedGalleryCount: number;
+    withdrawnArtworkContentCount: number;
+  };
+  months: Array<{
+    month: string;
+    contentCount: number;
+    publishedCount: number;
+    productionMinutes: number;
+    productionCost: number;
+    galleryCount: number;
+    selectedGalleryCount: number;
+  }>;
 };
 
 function toDateInput(value: string | null) {
@@ -49,6 +118,23 @@ export default function AdminPromotionDeskPage() {
   const [notes, setNotes] = useState("");
   const [msg, setMsg] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [contents, setContents] = useState<ContentRow[]>([]);
+  const [galleries, setGalleries] = useState<GalleryRow[]>([]);
+  const [summary, setSummary] = useState<Summary | null>(null);
+  const [contentTitle, setContentTitle] = useState("");
+  const [contentType, setContentType] = useState("reel");
+  const [contentPlatform, setContentPlatform] = useState("instagram");
+  const [contentArtworkId, setContentArtworkId] = useState("");
+  const [contentNotes, setContentNotes] = useState("");
+  const [contentMinutes, setContentMinutes] = useState("");
+  const [contentCost, setContentCost] = useState("");
+  const [galleryQuery, setGalleryQuery] = useState("");
+  const [galleryCountry, setGalleryCountry] = useState("");
+  const [galleryCity, setGalleryCity] = useState("");
+  const [galleryHits, setGalleryHits] = useState<GalleryHit[]>([]);
+  const [galleryReason, setGalleryReason] = useState("");
+  const [galleryFit, setGalleryFit] = useState("");
+  const [galleryArtworkId, setGalleryArtworkId] = useState("");
 
   useEffect(() => {
     (async () => {
@@ -68,12 +154,18 @@ export default function AdminPromotionDeskPage() {
   }, [router]);
 
   async function loadDesk() {
-    const [detailRes, worksRes] = await Promise.all([
+    const [detailRes, worksRes, contentsRes, galleriesRes, summaryRes] = await Promise.all([
       fetch(`/api/admin/promotion/enrollments/${params.id}`, { cache: "no-store", credentials: "include" }),
       fetch(`/api/admin/promotion/enrollments/${params.id}/works`, { cache: "no-store", credentials: "include" }),
+      fetch(`/api/admin/promotion/enrollments/${params.id}/contents`, { cache: "no-store", credentials: "include" }),
+      fetch(`/api/admin/promotion/enrollments/${params.id}/galleries`, { cache: "no-store", credentials: "include" }),
+      fetch(`/api/admin/promotion/enrollments/${params.id}/summary`, { cache: "no-store", credentials: "include" }),
     ]);
     const detail = await detailRes.json().catch(() => null);
     const works = await worksRes.json().catch(() => null);
+    const contentData = await contentsRes.json().catch(() => null);
+    const galleryData = await galleriesRes.json().catch(() => null);
+    const summaryData = await summaryRes.json().catch(() => null);
     if (!detailRes.ok || !detail?.enrollment) {
       setMsg(detail?.error || "not_found");
       return;
@@ -85,6 +177,9 @@ export default function AdminPromotionDeskPage() {
     setConsentAt(toDateInput(detail.enrollment.consentAt));
     setNotes(detail.enrollment.notes || "");
     setArtworks(Array.isArray(works?.artworks) ? works.artworks : []);
+    setContents(Array.isArray(contentData?.contents) ? contentData.contents : []);
+    setGalleries(Array.isArray(galleryData?.galleries) ? galleryData.galleries : []);
+    setSummary(summaryData?.summary || null);
   }
 
   useEffect(() => {
@@ -137,6 +232,125 @@ export default function AdminPromotionDeskPage() {
     }
   }
 
+  const selectedPublicWorks = artworks.filter((artwork) => artwork.selected);
+  const withdrawnSelected = (enrollment?.selectedWorks || []).filter((item) => item.usableForPromotion === false);
+
+  async function createContent() {
+    setMsg(null);
+    try {
+      const res = await fetch(`/api/admin/promotion/enrollments/${params.id}/contents`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({
+          title: contentTitle,
+          contentType,
+          platform: contentPlatform,
+          artworkId: contentArtworkId || null,
+          planNotes: contentNotes,
+          productionMinutes: contentMinutes || null,
+          productionCost: contentCost || null,
+          status: "planned",
+        }),
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok) throw new Error(data?.error || "content_create_failed");
+      setContentTitle("");
+      setContentNotes("");
+      setContentMinutes("");
+      setContentCost("");
+      await loadDesk();
+    } catch (e) {
+      setMsg(e instanceof Error ? e.message : "content_create_failed");
+    }
+  }
+
+  async function markContentPublished(item: ContentRow) {
+    const publishUrl = window.prompt(tr("Publish URL", "게시 URL", "公開URL", "URL de publication"), item.publishUrl || "");
+    if (!publishUrl) return;
+    setMsg(null);
+    try {
+      const res = await fetch(`/api/admin/promotion/enrollments/${params.id}/contents/${item.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({
+          status: "published",
+          publishUrl,
+          publishedAt: new Date().toISOString(),
+        }),
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok) throw new Error(data?.error || "content_update_failed");
+      await loadDesk();
+    } catch (e) {
+      setMsg(e instanceof Error ? e.message : "content_update_failed");
+    }
+  }
+
+  async function searchGalleries() {
+    setMsg(null);
+    const paramsQuery = new URLSearchParams();
+    if (galleryQuery.trim()) paramsQuery.set("q", galleryQuery.trim());
+    if (galleryCountry.trim()) paramsQuery.set("country", galleryCountry.trim());
+    if (galleryCity.trim()) paramsQuery.set("city", galleryCity.trim());
+    const res = await fetch(`/api/admin/promotion/lookup/galleries?${paramsQuery.toString()}`, {
+      cache: "no-store",
+      credentials: "include",
+    });
+    const data = await res.json().catch(() => null);
+    setGalleryHits(Array.isArray(data?.galleries) ? data.galleries : []);
+  }
+
+  async function addGallery(hit: GalleryHit) {
+    setMsg(null);
+    try {
+      const res = await fetch(`/api/admin/promotion/enrollments/${params.id}/galleries`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({
+          sourceType: hit.sourceType,
+          sourceId: hit.sourceId,
+          artworkId: galleryArtworkId || null,
+          introductionReason: galleryReason,
+          fitRationale: galleryFit,
+          status: "candidate",
+          interestArtworkIds: galleryArtworkId ? [galleryArtworkId] : [],
+        }),
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok) throw new Error(data?.error || "gallery_create_failed");
+      await loadDesk();
+    } catch (e) {
+      setMsg(e instanceof Error ? e.message : "gallery_create_failed");
+    }
+  }
+
+  async function updateGalleryStatus(row: GalleryRow, nextStatus: string) {
+    setMsg(null);
+    const payload: Record<string, unknown> = { status: nextStatus };
+    if (nextStatus === "selected") {
+      payload.introductionReason = row.introductionReason || galleryReason;
+      payload.fitRationale = row.fitRationale || galleryFit;
+    }
+    if (nextStatus === "hold") payload.holdReason = window.prompt(tr("Hold reason", "보류 사유", "保留理由", "Motif de reserve")) || "";
+    if (nextStatus === "excluded") payload.excludeReason = window.prompt(tr("Exclude reason", "제외 사유", "除外理由", "Motif d exclusion")) || "";
+    try {
+      const res = await fetch(`/api/admin/promotion/enrollments/${params.id}/galleries/${row.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok) throw new Error(data?.error || "gallery_update_failed");
+      await loadDesk();
+    } catch (e) {
+      setMsg(e instanceof Error ? e.message : "gallery_update_failed");
+    }
+  }
+
   if (authenticated === null) {
     return (
       <main style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", background: "#FDFBF7" }}>
@@ -161,7 +375,13 @@ export default function AdminPromotionDeskPage() {
         </h1>
         <p style={{ fontFamily: F, fontSize: 12, color: "#8A8580" }}>
           {enrollment?.artist.artistId}
-          {enrollment ? ` · ${tr("Selected", "선택", "選択", "Selection")} ${enrollment.selectedWorks.length}` : ""}
+          {enrollment
+            ? ` · ${tr("Selected", "선택", "選択", "Selection")} ${selectedPublicWorks.length}${
+                withdrawnSelected.length
+                  ? ` · ${tr("Withdrawn kept", "공개 철회 보존", "非公開を保持", "Retrait conserve")} ${withdrawnSelected.length}`
+                  : ""
+              }`
+            : ""}
         </p>
         <p style={{ fontFamily: F, fontSize: 12, color: "#8A8580", lineHeight: 1.7 }}>
           {tr(
@@ -251,6 +471,158 @@ export default function AdminPromotionDeskPage() {
               </div>
             ))
           )}
+        </section>
+
+        {withdrawnSelected.length > 0 && (
+          <section style={{ marginTop: 28 }}>
+            <h2 style={{ fontFamily: F, fontSize: 12, letterSpacing: "0.12em", textTransform: "uppercase" }}>
+              {tr("Withdrawn selected works", "공개 철회된 선택 작품", "非公開になった選択作品", "Oeuvres retirees")}
+            </h2>
+            <p style={{ fontFamily: F, fontSize: 12, color: "#8A8580" }}>
+              {tr(
+                "Past promotion records stay. These works cannot be used for new content or gallery targeting.",
+                "과거 활동 기록은 남기고, 신규 콘텐츠와 갤러리 연결에는 쓰지 않습니다.",
+                "過去の記録は残し、新しい制作やギャラリー対象には使いません。",
+                "L historique reste, sans nouvel usage promotionnel.",
+              )}
+            </p>
+            {withdrawnSelected.map((item) => (
+              <div key={item.artworkId} style={{ padding: 14, border: "1px solid #E8E3DB", background: "#FFFFFF", marginBottom: 8 }}>
+                <div style={{ fontFamily: F, fontSize: 14 }}>{item.artwork?.title || item.artwork?.caption || item.artworkId}</div>
+              </div>
+            ))}
+          </section>
+        )}
+
+        <section style={{ marginTop: 28, padding: 20, border: "1px solid #E8E3DB", background: "#FFFFFF" }}>
+          <h2 style={{ fontFamily: F, fontSize: 12, letterSpacing: "0.12em", textTransform: "uppercase", marginTop: 0 }}>
+            {tr("Monthly activity", "월별 활동", "月次活動", "Activite mensuelle")}
+          </h2>
+          <p style={{ fontFamily: F, fontSize: 12, color: "#8A8580" }}>
+            {tr("Contents", "콘텐츠", "コンテンツ", "Contenus")} {summary?.totals.contentCount ?? 0}
+            {` · ${tr("Published", "게시", "公開", "Publie")} ${summary?.totals.publishedCount ?? 0}`}
+            {` · ${tr("Minutes", "제작 시간", "制作時間", "Minutes")} ${summary?.totals.productionMinutes ?? 0}`}
+            {` · ${tr("Cost", "비용", "費用", "Cout")} ${summary?.totals.productionCost ?? 0}`}
+            {` · ${tr("Galleries", "갤러리", "ギャラリー", "Galeries")} ${summary?.totals.galleryCount ?? 0}`}
+          </p>
+          {(summary?.months || []).map((month) => (
+            <div key={month.month} style={{ fontFamily: F, fontSize: 12, color: "#8A8580", marginTop: 6 }}>
+              {month.month} · {month.contentCount} / {month.publishedCount} · {month.productionMinutes}m · {month.productionCost} · {month.galleryCount}
+            </div>
+          ))}
+        </section>
+
+        <section style={{ marginTop: 28 }}>
+          <h2 style={{ fontFamily: F, fontSize: 12, letterSpacing: "0.12em", textTransform: "uppercase" }}>
+            {tr("Content history", "콘텐츠 제작 이력", "コンテンツ履歴", "Historique des contenus")}
+          </h2>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))", gap: 8, marginBottom: 12 }}>
+            <input value={contentTitle} onChange={(e) => setContentTitle(e.target.value)} placeholder={tr("Title", "제목", "タイトル", "Titre")} style={{ padding: 8, border: "1px solid #E8E3DB" }} />
+            <select value={contentType} onChange={(e) => setContentType(e.target.value)} style={{ padding: 8, border: "1px solid #E8E3DB" }}>
+              <option value="reel">Reel</option>
+              <option value="carousel">Carousel</option>
+              <option value="artist_spotlight">Artist Spotlight</option>
+              <option value="interview">Interview</option>
+              <option value="other">Other</option>
+            </select>
+            <input value={contentPlatform} onChange={(e) => setContentPlatform(e.target.value)} placeholder={tr("Platform", "플랫폼", "プラットフォーム", "Plateforme")} style={{ padding: 8, border: "1px solid #E8E3DB" }} />
+            <select value={contentArtworkId} onChange={(e) => setContentArtworkId(e.target.value)} style={{ padding: 8, border: "1px solid #E8E3DB" }}>
+              <option value="">{tr("No linked work", "작품 연결 없음", "作品なし", "Sans oeuvre")}</option>
+              {selectedPublicWorks.map((artwork) => (
+                <option key={artwork.id} value={artwork.id}>{artwork.title || artwork.caption || artwork.id}</option>
+              ))}
+            </select>
+            <input value={contentMinutes} onChange={(e) => setContentMinutes(e.target.value)} placeholder={tr("Minutes", "제작 분", "制作分", "Minutes")} style={{ padding: 8, border: "1px solid #E8E3DB" }} />
+            <input value={contentCost} onChange={(e) => setContentCost(e.target.value)} placeholder={tr("Cost", "비용", "費用", "Cout")} style={{ padding: 8, border: "1px solid #E8E3DB" }} />
+          </div>
+          <textarea value={contentNotes} onChange={(e) => setContentNotes(e.target.value)} rows={2} placeholder={tr("Plan notes", "기획 메모", "企画メモ", "Notes")} style={{ width: "100%", padding: 8, border: "1px solid #E8E3DB", marginBottom: 8 }} />
+          <button onClick={createContent} style={{ border: "1px solid #1A1A1A", background: "#1A1A1A", color: "#FDFBF7", padding: "8px 12px", fontFamily: F, fontSize: 11, cursor: "pointer" }}>
+            {tr("Record content", "콘텐츠 기록", "コンテンツ記録", "Enregistrer")}
+          </button>
+          <div style={{ marginTop: 16 }}>
+            {contents.map((item) => (
+              <div key={item.id} style={{ padding: 14, border: "1px solid #E8E3DB", background: "#FFFFFF", marginBottom: 8 }}>
+                <div style={{ fontFamily: F, fontSize: 14 }}>{item.title}</div>
+                <div style={{ fontFamily: F, fontSize: 11, color: "#8A8580", marginTop: 4 }}>
+                  {item.contentType} · {item.platform || "-"} · {item.status}
+                  {item.artwork ? ` · ${item.artwork.title || item.artwork.caption}` : ""}
+                  {!item.usableForPromotion ? ` · ${tr("Withdrawn work", "공개 철회 작품", "非公開作品", "Oeuvre retiree")}` : ""}
+                </div>
+                {item.status !== "published" && item.usableForPromotion && (
+                  <button onClick={() => markContentPublished(item)} style={{ marginTop: 8, border: "1px solid #8B7355", background: "#FFFFFF", color: "#8B7355", padding: "6px 10px", fontFamily: F, fontSize: 11, cursor: "pointer" }}>
+                    {tr("Mark published", "게시 완료", "公開済み", "Marquer publie")}
+                  </button>
+                )}
+              </div>
+            ))}
+          </div>
+        </section>
+
+        <section style={{ marginTop: 28 }}>
+          <h2 style={{ fontFamily: F, fontSize: 12, letterSpacing: "0.12em", textTransform: "uppercase" }}>
+            {tr("Gallery candidates", "갤러리 후보", "ギャラリー候補", "Galeries candidates")}
+          </h2>
+          <p style={{ fontFamily: F, fontSize: 12, color: "#8A8580", lineHeight: 1.7 }}>
+            {tr(
+              "Search existing directory, gallery profiles, and spaces. A candidate needs a reason to introduce this artist, not only a contact.",
+              "기존 디렉터리, 갤러리 프로필, Space를 검색합니다. 연락처만이 아니라 이 작가를 소개할 이유가 있어야 합니다.",
+              "既存ディレクトリから探し、紹介理由を記録します。",
+              "Cherchez dans les sources existantes et notez la raison d introduction.",
+            )}
+          </p>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))", gap: 8 }}>
+            <input value={galleryQuery} onChange={(e) => setGalleryQuery(e.target.value)} placeholder={tr("Name", "이름", "名前", "Nom")} style={{ padding: 8, border: "1px solid #E8E3DB" }} />
+            <input value={galleryCountry} onChange={(e) => setGalleryCountry(e.target.value)} placeholder={tr("Country", "국가", "国", "Pays")} style={{ padding: 8, border: "1px solid #E8E3DB" }} />
+            <input value={galleryCity} onChange={(e) => setGalleryCity(e.target.value)} placeholder={tr("City", "도시", "都市", "Ville")} style={{ padding: 8, border: "1px solid #E8E3DB" }} />
+            <select value={galleryArtworkId} onChange={(e) => setGalleryArtworkId(e.target.value)} style={{ padding: 8, border: "1px solid #E8E3DB" }}>
+              <option value="">{tr("Interest work", "관심 작품", "関心作品", "Oeuvre")}</option>
+              {selectedPublicWorks.map((artwork) => (
+                <option key={artwork.id} value={artwork.id}>{artwork.title || artwork.caption || artwork.id}</option>
+              ))}
+            </select>
+          </div>
+          <textarea value={galleryReason} onChange={(e) => setGalleryReason(e.target.value)} rows={2} placeholder={tr("Why introduce this artist", "이 작가를 소개하려는 이유", "紹介理由", "Raison")} style={{ width: "100%", padding: 8, border: "1px solid #E8E3DB", marginTop: 8 }} />
+          <textarea value={galleryFit} onChange={(e) => setGalleryFit(e.target.value)} rows={2} placeholder={tr("Fit rationale", "적합성 근거", "適合根拠", "Adequation")} style={{ width: "100%", padding: 8, border: "1px solid #E8E3DB", marginTop: 8 }} />
+          <button onClick={searchGalleries} style={{ marginTop: 8, border: "1px solid #1A1A1A", background: "#1A1A1A", color: "#FDFBF7", padding: "8px 12px", fontFamily: F, fontSize: 11, cursor: "pointer" }}>
+            {tr("Search galleries", "갤러리 검색", "ギャラリー検索", "Chercher")}
+          </button>
+          {galleryHits.map((hit) => (
+            <div key={`${hit.sourceType}:${hit.sourceId}`} style={{ display: "flex", justifyContent: "space-between", gap: 12, padding: 12, border: "1px solid #E8E3DB", background: "#FFFFFF", marginTop: 8 }}>
+              <div>
+                <div style={{ fontFamily: F, fontSize: 14 }}>{hit.galleryName}</div>
+                <div style={{ fontFamily: F, fontSize: 11, color: "#8A8580" }}>
+                  {[hit.city, hit.country].filter(Boolean).join(", ")} · {hit.sourceType}
+                  {hit.contactBlocked ? ` · ${tr("Contact blocked", "연락 차단", "連絡停止", "Contact bloque")}` : ""}
+                </div>
+              </div>
+              <button onClick={() => addGallery(hit)} style={{ border: "1px solid #8B7355", background: "#FFFFFF", color: "#8B7355", padding: "8px 12px", fontFamily: F, fontSize: 11, cursor: "pointer" }}>
+                {tr("Add candidate", "후보 추가", "候補追加", "Ajouter")}
+              </button>
+            </div>
+          ))}
+          <div style={{ marginTop: 16 }}>
+            {galleries.map((row) => (
+              <div key={row.id} style={{ padding: 14, border: "1px solid #E8E3DB", background: "#FFFFFF", marginBottom: 8 }}>
+                <div style={{ fontFamily: F, fontSize: 14 }}>{row.galleryName}</div>
+                <div style={{ fontFamily: F, fontSize: 11, color: "#8A8580", marginTop: 4 }}>
+                  {[row.city, row.country].filter(Boolean).join(", ")} · {row.status}
+                  {row.contactBlocked ? ` · ${tr("Unsubscribed or blocked", "수신 거부 또는 차단", "配信停止", "Desabonne")}` : ""}
+                  {row.introductionReason ? ` · ${row.introductionReason}` : ""}
+                </div>
+                <div style={{ display: "flex", gap: 8, marginTop: 8, flexWrap: "wrap" }}>
+                  <button onClick={() => updateGalleryStatus(row, "selected")} disabled={row.contactBlocked} style={{ border: "1px solid #1A1A1A", background: "#1A1A1A", color: "#FDFBF7", padding: "6px 10px", fontFamily: F, fontSize: 11, cursor: "pointer" }}>
+                    {tr("Select", "선정", "選定", "Retenir")}
+                  </button>
+                  <button onClick={() => updateGalleryStatus(row, "hold")} style={{ border: "1px solid #8B7355", background: "#FFFFFF", color: "#8B7355", padding: "6px 10px", fontFamily: F, fontSize: 11, cursor: "pointer" }}>
+                    {tr("Hold", "보류", "保留", "Reserve")}
+                  </button>
+                  <button onClick={() => updateGalleryStatus(row, "excluded")} style={{ border: "1px solid #8B7355", background: "#FFFFFF", color: "#8B7355", padding: "6px 10px", fontFamily: F, fontSize: 11, cursor: "pointer" }}>
+                    {tr("Exclude", "제외", "除外", "Exclure")}
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
         </section>
       </main>
     </>
