@@ -155,8 +155,8 @@ export function enrollmentContactBlockError(input: {
 }): string | null {
   if (input.status === "ended") return "enrollment_ended";
   if (input.status === "paused") return "enrollment_paused";
-  if (input.status !== "active") return "enrollment_not_active";
   if (!input.consentAt) return "consent_withdrawn";
+  if (input.status !== "active") return "enrollment_not_active";
   return null;
 }
 

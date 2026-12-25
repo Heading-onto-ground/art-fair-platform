@@ -125,7 +125,7 @@ describe("promotion policy", () => {
   it("blocks new contact when enrollment ended or consent is missing", () => {
     expect(enrollmentContactBlockError({ status: "ended", consentAt: new Date() })).toBe("enrollment_ended");
     expect(enrollmentContactBlockError({ status: "paused", consentAt: new Date() })).toBe("enrollment_paused");
-    expect(enrollmentContactBlockError({ status: "active", consentAt: null })).toBe("consent_withdrawn");
+    expect(enrollmentContactBlockError({ status: "draft", consentAt: null })).toBe("consent_withdrawn");
     expect(enrollmentContactBlockError({ status: "active", consentAt: new Date() })).toBeNull();
   });
 
