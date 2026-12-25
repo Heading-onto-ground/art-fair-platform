@@ -63,7 +63,9 @@ export async function listGalleryTargets(enrollmentId: string) {
 
   const refreshed = [];
   for (const row of rows) {
-    const blocked = await refreshContactBlocked(row.officialContact, row.sourceId);
+    const source = await resolveGallerySource(row.sourceType as "directory" | "gallery_profile" | "space", row.sourceId);
+    const blocked =
+      Boolean(source?.contactBlocked) || (await refreshContactBlocked(row.officialContact || source?.officialContact || null, row.sourceId));
     if (blocked !== row.contactBlocked || (blocked && row.contactReady)) {
       const updated = await prisma.promotionGalleryTarget.update({
         where: { id: row.id },
@@ -223,7 +225,9 @@ export async function updateGalleryTarget(enrollmentId: string, targetId: string
       ? current.excludeReason
       : sanitizeText(String(input.excludeReason || ""), 1000) || null;
 
-  const contactBlocked = await refreshContactBlocked(officialContact, current.sourceId);
+  const source = await resolveGallerySource(current.sourceType as "directory" | "gallery_profile" | "space", current.sourceId);
+  const contactBlocked =
+    Boolean(source?.contactBlocked) || (await refreshContactBlocked(officialContact || source?.officialContact || null, current.sourceId));
   const requestedReady = input.contactReady === undefined ? current.contactReady : Boolean(input.contactReady);
   if (contactBlocked && (requestedReady || statusRaw === "selected")) {
     throw new PromotionError("gallery_contact_blocked", 403);
