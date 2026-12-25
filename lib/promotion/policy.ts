@@ -127,3 +127,88 @@ export function verifiedContactError(officialContact: string | null, contactVeri
   if (officialContact && !contactVerifiedAt) return "contact_verification_required";
   return null;
 }
+
+export const CONTACT_CHANNELS = ["email", "instagram_dm", "other"] as const;
+export type ContactChannel = (typeof CONTACT_CHANNELS)[number];
+
+export const CONTACT_DRAFT_STATUSES = ["draft", "review", "approved", "rejected"] as const;
+export type ContactDraftStatus = (typeof CONTACT_DRAFT_STATUSES)[number];
+
+export const CONTACT_EVENT_RESULTS = ["sent", "failed"] as const;
+export type ContactEventResult = (typeof CONTACT_EVENT_RESULTS)[number];
+
+export function isContactChannel(value: string): value is ContactChannel {
+  return (CONTACT_CHANNELS as readonly string[]).includes(value);
+}
+
+export function isContactDraftStatus(value: string): value is ContactDraftStatus {
+  return (CONTACT_DRAFT_STATUSES as readonly string[]).includes(value);
+}
+
+export function isContactEventResult(value: string): value is ContactEventResult {
+  return (CONTACT_EVENT_RESULTS as readonly string[]).includes(value);
+}
+
+export function enrollmentContactBlockError(input: {
+  status: string;
+  consentAt: Date | null;
+}): string | null {
+  if (input.status === "ended") return "enrollment_ended";
+  if (input.status === "paused") return "enrollment_paused";
+  if (input.status !== "active") return "enrollment_not_active";
+  if (!input.consentAt) return "consent_withdrawn";
+  return null;
+}
+
+export function draftApprovalError(input: {
+  artistConsentConfirmed: boolean;
+  recipient: string | null;
+  body: string | null;
+  gallerySelected: boolean;
+  galleryBlocked: boolean;
+}): string | null {
+  if (!input.gallerySelected) return "gallery_not_selected";
+  if (input.galleryBlocked) return "gallery_contact_blocked";
+  if (!input.artistConsentConfirmed) return "artist_consent_required";
+  if (!input.recipient) return "recipient_required";
+  if (!input.body) return "body_required";
+  return null;
+}
+
+export function contactSendRecordError(input: {
+  draftStatus: string;
+  currentFingerprint: string;
+  approvedFingerprint: string | null;
+  enrollmentBlock: string | null;
+  galleryBlocked: boolean;
+  artworkPublic: boolean | null;
+}): string | null {
+  if (input.enrollmentBlock) return input.enrollmentBlock;
+  if (input.galleryBlocked) return "gallery_contact_blocked";
+  if (input.artworkPublic === false) return "artwork_not_public";
+  if (input.draftStatus !== "approved") return "draft_not_approved";
+  if (!input.approvedFingerprint || input.approvedFingerprint !== input.currentFingerprint) {
+    return "draft_needs_reapproval";
+  }
+  return null;
+}
+
+export function draftFingerprint(input: {
+  channel: string;
+  recipient: string | null;
+  subject: string | null;
+  body: string;
+  artworkId: string | null;
+  galleryTargetId: string;
+  portfolioUrl: string | null;
+}): string {
+  return [
+    input.channel,
+    input.recipient || "",
+    input.subject || "",
+    input.body,
+    input.artworkId || "",
+    input.galleryTargetId,
+    input.portfolioUrl || "",
+  ].join("\n");
+}

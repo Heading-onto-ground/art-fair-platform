@@ -138,6 +138,8 @@ model Artwork {
   promotionContents   PromotionContentItem[]
   promotionGalleryTargets PromotionGalleryTarget[]
   promotionGalleryInterestWorks PromotionGalleryTargetWork[]
+  promotionContactDrafts PromotionContactDraft[]
+  promotionContactEvents PromotionContactEvent[]
 
   @@index([artistId])
   @@index([seriesId])
@@ -1331,6 +1333,8 @@ model PromotionEnrollment {
   selectedWorks   PromotionSelectedWork[]
   contentItems    PromotionContentItem[]
   galleryTargets  PromotionGalleryTarget[]
+  contactDrafts   PromotionContactDraft[]
+  contactEvents   PromotionContactEvent[]
 
   @@index([status])
   @@index([artistEntityId])
@@ -1416,6 +1420,8 @@ model PromotionGalleryTarget {
   createdAt            DateTime @default(now())
   updatedAt            DateTime @updatedAt
   interestWorks        PromotionGalleryTargetWork[]
+  contactDrafts        PromotionContactDraft[]
+  contactEvents        PromotionContactEvent[]
 
   @@unique([enrollmentId, sourceType, sourceId])
   @@index([enrollmentId, status])
@@ -1432,5 +1438,69 @@ model PromotionGalleryTargetWork {
   createdAt  DateTime @default(now())
 
   @@unique([targetId, artworkId])
+  @@index([artworkId])
+}
+
+// Artist Promotion Desk — Phase 3.
+// Drafts and manual contact logs only. ROB does not send email or Instagram DM.
+// Copying a draft or opening a mail client is not a send record.
+model PromotionContactDraft {
+  id                      String   @id @default(cuid())
+  enrollmentId            String
+  enrollment              PromotionEnrollment @relation(fields: [enrollmentId], references: [id], onDelete: Cascade)
+  galleryTargetId         String
+  galleryTarget           PromotionGalleryTarget @relation(fields: [galleryTargetId], references: [id], onDelete: Cascade)
+  artworkId               String?
+  artwork                 Artwork? @relation(fields: [artworkId], references: [id], onDelete: SetNull)
+  introductionReason      String?
+  fitRationale            String?
+  channel                 String   // email | instagram_dm | other
+  recipient               String?
+  language                String   @default("en")
+  subject                 String?
+  body                    String
+  portfolioUrl            String?
+  status                  String   @default("draft") // draft | review | approved | rejected
+  reviewedBy              String?
+  approvedAt              DateTime?
+  rejectedReason          String?
+  artistConsentConfirmed  Boolean  @default(false)
+  consentScopeNote        String?
+  approvedFingerprint     String?
+  version                 Int      @default(1)
+  provenance              String   @default("OPERATOR_RECORDED")
+  createdAt               DateTime @default(now())
+  updatedAt               DateTime @updatedAt
+  events                  PromotionContactEvent[]
+
+  @@index([enrollmentId, status])
+  @@index([galleryTargetId])
+  @@index([artworkId])
+}
+
+model PromotionContactEvent {
+  id               String   @id @default(cuid())
+  enrollmentId     String
+  enrollment       PromotionEnrollment @relation(fields: [enrollmentId], references: [id], onDelete: Cascade)
+  draftId          String
+  draft            PromotionContactDraft @relation(fields: [draftId], references: [id], onDelete: Cascade)
+  galleryTargetId  String
+  galleryTarget    PromotionGalleryTarget @relation(fields: [galleryTargetId], references: [id], onDelete: Cascade)
+  artworkId        String?
+  artwork          Artwork? @relation(fields: [artworkId], references: [id], onDelete: SetNull)
+  draftVersion     Int
+  channel          String
+  recipient        String
+  sentAt           DateTime
+  operatorEmail    String
+  result           String   // sent | failed
+  followUpAt       DateTime?
+  notes            String?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  @@unique([draftId, draftVersion, result])
+  @@index([enrollmentId, sentAt])
+  @@index([galleryTargetId, sentAt])
   @@index([artworkId])
 }

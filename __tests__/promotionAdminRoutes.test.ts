@@ -40,6 +40,8 @@ import { GET as contentsRoute } from "@/app/api/admin/promotion/enrollments/[id]
 import { GET as galleriesRoute } from "@/app/api/admin/promotion/enrollments/[id]/galleries/route";
 import { GET as summaryRoute } from "@/app/api/admin/promotion/enrollments/[id]/summary/route";
 import { GET as galleryLookupRoute } from "@/app/api/admin/promotion/lookup/galleries/route";
+import { GET as contactsRoute, POST as createContactRoute } from "@/app/api/admin/promotion/enrollments/[id]/contacts/route";
+import { PATCH as patchContactRoute } from "@/app/api/admin/promotion/enrollments/[id]/contacts/[draftId]/route";
 import { PromotionError } from "@/lib/promotion/store";
 
 function unauthorized() {
@@ -73,6 +75,8 @@ describe("artist promotion admin routes", () => {
       "app/api/admin/promotion/enrollments/[id]/galleries/route.ts",
       "app/api/admin/promotion/enrollments/[id]/galleries/[targetId]/route.ts",
       "app/api/admin/promotion/enrollments/[id]/summary/route.ts",
+      "app/api/admin/promotion/enrollments/[id]/contacts/route.ts",
+      "app/api/admin/promotion/enrollments/[id]/contacts/[draftId]/route.ts",
     ];
     for (const file of files) {
       const source = readFileSync(resolve(file), "utf8");
@@ -106,6 +110,22 @@ describe("artist promotion admin routes", () => {
     expect(galleries.status).toBe(401);
     expect(summary.status).toBe(401);
     expect(lookup.status).toBe(401);
+  });
+
+  it("rejects unauthenticated phase 3 contact access", async () => {
+    unauthorized();
+    const list = await contactsRoute(new Request("http://localhost/api/admin/promotion/enrollments/e1/contacts"), { params: { id: "e1" } });
+    const create = await createContactRoute(
+      new Request("http://localhost/api/admin/promotion/enrollments/e1/contacts", { method: "POST", body: "{}" }),
+      { params: { id: "e1" } },
+    );
+    const patch = await patchContactRoute(
+      new Request("http://localhost/api/admin/promotion/enrollments/e1/contacts/d1", { method: "PATCH", body: "{}" }),
+      { params: { id: "e1", draftId: "d1" } },
+    );
+    expect(list.status).toBe(401);
+    expect(create.status).toBe(401);
+    expect(patch.status).toBe(401);
   });
 
   it("creates an enrollment for an authenticated admin", async () => {

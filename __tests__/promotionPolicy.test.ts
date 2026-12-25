@@ -10,6 +10,10 @@ import {
   isNoReplyOutcome,
   publicFactError,
   verifiedContactError,
+  contactSendRecordError,
+  draftApprovalError,
+  draftFingerprint,
+  enrollmentContactBlockError,
 } from "@/lib/promotion/policy";
 
 describe("promotion policy", () => {
@@ -116,5 +120,85 @@ describe("promotion policy", () => {
     expect(isNoReplyOutcome("NO_REPLY")).toBe(true);
     expect(isDeclinedOutcome("NO_REPLY")).toBe(false);
     expect(isDeclinedOutcome("DECLINED")).toBe(true);
+  });
+
+  it("blocks new contact when enrollment ended or consent is missing", () => {
+    expect(enrollmentContactBlockError({ status: "ended", consentAt: new Date() })).toBe("enrollment_ended");
+    expect(enrollmentContactBlockError({ status: "paused", consentAt: new Date() })).toBe("enrollment_paused");
+    expect(enrollmentContactBlockError({ status: "active", consentAt: null })).toBe("consent_withdrawn");
+    expect(enrollmentContactBlockError({ status: "active", consentAt: new Date() })).toBeNull();
+  });
+
+  it("requires selected gallery, consent, recipient, and body before approval", () => {
+    expect(
+      draftApprovalError({
+        artistConsentConfirmed: true,
+        recipient: "info@gallery.test",
+        body: "Hello",
+        gallerySelected: false,
+        galleryBlocked: false,
+      }),
+    ).toBe("gallery_not_selected");
+    expect(
+      draftApprovalError({
+        artistConsentConfirmed: false,
+        recipient: "info@gallery.test",
+        body: "Hello",
+        gallerySelected: true,
+        galleryBlocked: false,
+      }),
+    ).toBe("artist_consent_required");
+  });
+
+  it("blocks send records for unapproved or edited drafts", () => {
+    const fingerprint = draftFingerprint({
+      channel: "email",
+      recipient: "info@gallery.test",
+      subject: "Intro",
+      body: "Hello",
+      artworkId: "work-1",
+      galleryTargetId: "gal-1",
+      portfolioUrl: "https://rob-roleofbridge.com/artist/public/1wh13",
+    });
+    expect(
+      contactSendRecordError({
+        draftStatus: "draft",
+        currentFingerprint: fingerprint,
+        approvedFingerprint: fingerprint,
+        enrollmentBlock: null,
+        galleryBlocked: false,
+        artworkPublic: true,
+      }),
+    ).toBe("draft_not_approved");
+    expect(
+      contactSendRecordError({
+        draftStatus: "approved",
+        currentFingerprint: `${fingerprint}-edited`,
+        approvedFingerprint: fingerprint,
+        enrollmentBlock: null,
+        galleryBlocked: false,
+        artworkPublic: true,
+      }),
+    ).toBe("draft_needs_reapproval");
+    expect(
+      contactSendRecordError({
+        draftStatus: "approved",
+        currentFingerprint: fingerprint,
+        approvedFingerprint: fingerprint,
+        enrollmentBlock: null,
+        galleryBlocked: true,
+        artworkPublic: true,
+      }),
+    ).toBe("gallery_contact_blocked");
+    expect(
+      contactSendRecordError({
+        draftStatus: "approved",
+        currentFingerprint: fingerprint,
+        approvedFingerprint: fingerprint,
+        enrollmentBlock: null,
+        galleryBlocked: false,
+        artworkPublic: false,
+      }),
+    ).toBe("artwork_not_public");
   });
 });

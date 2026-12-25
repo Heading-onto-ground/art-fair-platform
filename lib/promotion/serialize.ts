@@ -118,3 +118,121 @@ export function serializeGalleryTarget(row: {
     updatedAt: row.updatedAt.toISOString(),
   };
 }
+
+export function serializeContactDraft(row: {
+  id: string;
+  enrollmentId: string;
+  galleryTargetId: string;
+  artworkId: string | null;
+  introductionReason: string | null;
+  fitRationale: string | null;
+  channel: string;
+  recipient: string | null;
+  language: string;
+  subject: string | null;
+  body: string;
+  portfolioUrl: string | null;
+  status: string;
+  reviewedBy: string | null;
+  approvedAt: Date | null;
+  rejectedReason: string | null;
+  artistConsentConfirmed: boolean;
+  consentScopeNote: string | null;
+  approvedFingerprint: string | null;
+  version: number;
+  provenance: string;
+  createdAt: Date;
+  updatedAt: Date;
+  galleryTarget: {
+    id: string;
+    galleryName: string;
+    sourceType: string;
+    sourceId: string;
+    officialContact: string | null;
+    status: string;
+    contactBlocked: boolean;
+    introductionReason: string | null;
+    fitRationale: string | null;
+  };
+  artwork: { id: string; title: string | null; caption: string | null; isPublic: boolean; inPortfolio: boolean } | null;
+}) {
+  const currentFingerprint = [
+    row.channel,
+    row.recipient || "",
+    row.subject || "",
+    row.body,
+    row.artworkId || "",
+    row.galleryTargetId,
+    row.portfolioUrl || "",
+  ].join("\n");
+  return {
+    id: row.id,
+    enrollmentId: row.enrollmentId,
+    galleryTargetId: row.galleryTargetId,
+    artworkId: row.artworkId,
+    introductionReason: row.introductionReason,
+    fitRationale: row.fitRationale,
+    channel: row.channel,
+    recipient: row.recipient,
+    language: row.language,
+    subject: row.subject,
+    body: row.body,
+    portfolioUrl: row.portfolioUrl,
+    status: row.status,
+    reviewedBy: row.reviewedBy,
+    approvedAt: row.approvedAt?.toISOString() ?? null,
+    rejectedReason: row.rejectedReason,
+    artistConsentConfirmed: row.artistConsentConfirmed,
+    consentScopeNote: row.consentScopeNote,
+    version: row.version,
+    provenance: row.provenance,
+    needsReapproval: row.status === "approved" && row.approvedFingerprint !== currentFingerprint,
+    usableForPromotion: row.artwork ? row.artwork.isPublic : false,
+    gallery: row.galleryTarget,
+    artwork: row.artwork,
+    createdAt: row.createdAt.toISOString(),
+    updatedAt: row.updatedAt.toISOString(),
+  };
+}
+
+export function serializeContactEvent(row: {
+  id: string;
+  enrollmentId: string;
+  draftId: string;
+  galleryTargetId: string;
+  artworkId: string | null;
+  draftVersion: number;
+  channel: string;
+  recipient: string;
+  sentAt: Date;
+  operatorEmail: string;
+  result: string;
+  followUpAt: Date | null;
+  notes: string | null;
+  createdAt: Date;
+  updatedAt: Date;
+  galleryTarget: { id: string; galleryName: string; sourceType: string; sourceId: string };
+  artwork: { id: string; title: string | null; caption: string | null; isPublic: boolean } | null;
+  draft: { id: string; version: number; subject: string | null; status: string };
+}) {
+  return {
+    id: row.id,
+    enrollmentId: row.enrollmentId,
+    draftId: row.draftId,
+    galleryTargetId: row.galleryTargetId,
+    artworkId: row.artworkId,
+    draftVersion: row.draftVersion,
+    channel: row.channel,
+    recipient: row.recipient,
+    sentAt: row.sentAt.toISOString(),
+    operatorEmail: row.operatorEmail,
+    result: row.result,
+    followUpAt: row.followUpAt?.toISOString() ?? null,
+    notes: row.notes,
+    gallery: row.galleryTarget,
+    artwork: row.artwork,
+    draft: row.draft,
+    createdAt: row.createdAt.toISOString(),
+    updatedAt: row.updatedAt.toISOString(),
+  };
+}
