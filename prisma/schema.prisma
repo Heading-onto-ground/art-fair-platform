@@ -90,6 +90,7 @@ model ArtistProfile {
   artworks     Artwork[]
   exhibitionEntries ExhibitionArtist[]
   artistEntity ArtistEntity?
+  promotionEnrollment PromotionEnrollment?
 }
 
 // ========== 맥락 저장 ==========
@@ -133,6 +134,12 @@ model Artwork {
   comments    ArtworkComment[]
   images      ArtworkImage[]
   communitySubmissions CommunityArtworkSubmission[]
+  promotionSelections PromotionSelectedWork[]
+  promotionContents   PromotionContentItem[]
+  promotionGalleryTargets PromotionGalleryTarget[]
+  promotionGalleryInterestWorks PromotionGalleryTargetWork[]
+  promotionContactDrafts PromotionContactDraft[]
+  promotionContactEvents PromotionContactEvent[]
 
   @@index([artistId])
   @@index([seriesId])
@@ -889,6 +896,7 @@ model ArtistEntity {
   shortlists      ArtistShortlist[]
   privateNotes    PrivateArtistNote[]
   activityAlerts  ActivityAlert[]
+  promotionEnrollments PromotionEnrollment[]
 
   @@index([canonicalName])
 }
@@ -1301,4 +1309,198 @@ model OpportunitySource {
   @@unique([opportunityId, sourceUrl])
   @@unique([legacyOpenCallId])
   @@index([opportunityId])
+}
+
+// Artist Promotion Desk — Phase 1.
+// One enrollment per registered artist. Later phases attach content, outreach,
+// replies, outcomes, and cost records to these stable IDs.
+// provenance: PUBLIC | OPERATOR_RECORDED | AI_INFERRED
+// A missing gallery reply is not a rejection.
+model PromotionEnrollment {
+  id              String   @id @default(cuid())
+  artistProfileId String   @unique
+  artistProfile   ArtistProfile @relation(fields: [artistProfileId], references: [id], onDelete: Cascade)
+  artistEntityId  String?
+  artistEntity    ArtistEntity? @relation(fields: [artistEntityId], references: [id], onDelete: SetNull)
+  status          String   @default("draft") // draft | active | paused | ended
+  startsAt        DateTime?
+  endsAt          DateTime?
+  consentAt       DateTime?
+  notes           String?
+  provenance      String   @default("OPERATOR_RECORDED")
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  selectedWorks   PromotionSelectedWork[]
+  contentItems    PromotionContentItem[]
+  galleryTargets  PromotionGalleryTarget[]
+  contactDrafts   PromotionContactDraft[]
+  contactEvents   PromotionContactEvent[]
+
+  @@index([status])
+  @@index([artistEntityId])
+}
+
+model PromotionSelectedWork {
+  id           String   @id @default(cuid())
+  enrollmentId String
+  enrollment   PromotionEnrollment @relation(fields: [enrollmentId], references: [id], onDelete: Cascade)
+  artworkId    String
+  artwork      Artwork  @relation(fields: [artworkId], references: [id], onDelete: Cascade)
+  sortOrder    Int      @default(0)
+  note         String?
+  provenance   String   @default("OPERATOR_RECORDED")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@unique([enrollmentId, artworkId])
+  @@index([artworkId])
+}
+
+// Artist Promotion Desk — Phase 2.
+// Content history and gallery candidates attach to Phase 1 enrollment IDs.
+// Gallery rows reuse ExternalGalleryDirectory, GalleryProfile, or Space.
+// Unverified contact or program facts must not be stored as PUBLIC.
+model PromotionContentItem {
+  id                 String   @id @default(cuid())
+  enrollmentId       String
+  enrollment         PromotionEnrollment @relation(fields: [enrollmentId], references: [id], onDelete: Cascade)
+  artworkId          String?
+  artwork            Artwork? @relation(fields: [artworkId], references: [id], onDelete: SetNull)
+  contentType        String   // reel | carousel | artist_spotlight | interview | other
+  platform           String?
+  title              String
+  planNotes          String?
+  status             String   @default("planned") // planned | produced | published | cancelled
+  publishUrl         String?
+  publishedAt        DateTime?
+  viewCount          Int?
+  likeCount          Int?
+  commentCount       Int?
+  saveCount          Int?
+  shareCount         Int?
+  productionMinutes  Int?
+  productionCost     Int?
+  metricsMeasuredAt  DateTime?
+  metricsSource      String?
+  provenance         String   @default("OPERATOR_RECORDED")
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  @@index([enrollmentId, status])
+  @@index([artworkId])
+  @@index([publishedAt])
+}
+
+model PromotionGalleryTarget {
+  id                   String   @id @default(cuid())
+  enrollmentId         String
+  enrollment           PromotionEnrollment @relation(fields: [enrollmentId], references: [id], onDelete: Cascade)
+  artworkId            String?
+  artwork              Artwork? @relation(fields: [artworkId], references: [id], onDelete: SetNull)
+  sourceType           String   // directory | gallery_profile | space
+  sourceId             String
+  galleryName          String
+  country              String?
+  city                 String?
+  website              String?
+  officialContact      String?
+  exhibitionFocus      String?
+  representedArtists   String?
+  introductionReason   String?
+  fitRationale         String?
+  sourceLinks          String?
+  researchedAt         DateTime?
+  contactVerifiedAt    DateTime?
+  status               String   @default("candidate") // candidate | selected | hold | excluded
+  holdReason           String?
+  excludeReason        String?
+  contactReady         Boolean  @default(false)
+  contactBlocked       Boolean  @default(false)
+  provenance           String   @default("OPERATOR_RECORDED")
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+  interestWorks        PromotionGalleryTargetWork[]
+  contactDrafts        PromotionContactDraft[]
+  contactEvents        PromotionContactEvent[]
+
+  @@unique([enrollmentId, sourceType, sourceId])
+  @@index([enrollmentId, status])
+  @@index([country, city])
+  @@index([artworkId])
+}
+
+model PromotionGalleryTargetWork {
+  id         String   @id @default(cuid())
+  targetId   String
+  target     PromotionGalleryTarget @relation(fields: [targetId], references: [id], onDelete: Cascade)
+  artworkId  String
+  artwork    Artwork  @relation(fields: [artworkId], references: [id], onDelete: Cascade)
+  createdAt  DateTime @default(now())
+
+  @@unique([targetId, artworkId])
+  @@index([artworkId])
+}
+
+// Artist Promotion Desk — Phase 3.
+// Drafts and manual contact logs only. ROB does not send email or Instagram DM.
+// Copying a draft or opening a mail client is not a send record.
+model PromotionContactDraft {
+  id                      String   @id @default(cuid())
+  enrollmentId            String
+  enrollment              PromotionEnrollment @relation(fields: [enrollmentId], references: [id], onDelete: Cascade)
+  galleryTargetId         String
+  galleryTarget           PromotionGalleryTarget @relation(fields: [galleryTargetId], references: [id], onDelete: Cascade)
+  artworkId               String?
+  artwork                 Artwork? @relation(fields: [artworkId], references: [id], onDelete: SetNull)
+  introductionReason      String?
+  fitRationale            String?
+  channel                 String   // email | instagram_dm | other
+  recipient               String?
+  language                String   @default("en")
+  subject                 String?
+  body                    String
+  portfolioUrl            String?
+  status                  String   @default("draft") // draft | review | approved | rejected
+  reviewedBy              String?
+  approvedAt              DateTime?
+  rejectedReason          String?
+  artistConsentConfirmed  Boolean  @default(false)
+  consentScopeNote        String?
+  approvedFingerprint     String?
+  version                 Int      @default(1)
+  provenance              String   @default("OPERATOR_RECORDED")
+  createdAt               DateTime @default(now())
+  updatedAt               DateTime @updatedAt
+  events                  PromotionContactEvent[]
+
+  @@index([enrollmentId, status])
+  @@index([galleryTargetId])
+  @@index([artworkId])
+}
+
+model PromotionContactEvent {
+  id               String   @id @default(cuid())
+  enrollmentId     String
+  enrollment       PromotionEnrollment @relation(fields: [enrollmentId], references: [id], onDelete: Cascade)
+  draftId          String
+  draft            PromotionContactDraft @relation(fields: [draftId], references: [id], onDelete: Cascade)
+  galleryTargetId  String
+  galleryTarget    PromotionGalleryTarget @relation(fields: [galleryTargetId], references: [id], onDelete: Cascade)
+  artworkId        String?
+  artwork          Artwork? @relation(fields: [artworkId], references: [id], onDelete: SetNull)
+  draftVersion     Int
+  channel          String
+  recipient        String
+  sentAt           DateTime
+  operatorEmail    String
+  result           String   // sent | failed
+  followUpAt       DateTime?
+  notes            String?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  @@unique([draftId, draftVersion, result])
+  @@index([enrollmentId, sentAt])
+  @@index([galleryTargetId, sentAt])
+  @@index([artworkId])
 }
