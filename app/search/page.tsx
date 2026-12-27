@@ -8,6 +8,8 @@ import { artworkHomeCopy } from "@/lib/home/copy";
 import { historyCopy } from "@/lib/history/locale";
 import { historyLocale, pinnedPath } from "@/lib/history/requestLocale";
 import { searchRecentPosts } from "@/lib/instagram/recentSearch";
+import { filterCuratedInstagramPosts, loadConsentedInstagramPosts, toPublicEmbeds } from "@/lib/instagram/publicFeed";
+import { searchPublicInstagramPosts } from "@/lib/instagram/publicSearch";
 import { crawlRobots } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
@@ -22,18 +24,25 @@ export function generateMetadata(): Metadata {
   };
 }
 
-export default function SearchPage({ searchParams }: { searchParams?: { q?: string | string[] } }) {
+export default async function SearchPage({ searchParams }: { searchParams?: { q?: string | string[] } }) {
   const locale = historyLocale();
   const copy = artworkHomeCopy(locale);
   const history = historyCopy(locale);
   const raw = searchParams?.q;
   const query = (Array.isArray(raw) ? raw[0] : raw) ?? "";
-  const posts = searchRecentPosts(query).map((post) => ({
+  const recent = (await filterCuratedInstagramPosts(searchRecentPosts(query))).map((post) => ({
     id: post.id,
     permalink: post.permalink,
     artistName: post.artistName,
     publishedAt: post.publishedAt,
   }));
+  const consented = toPublicEmbeds(searchPublicInstagramPosts(query, await loadConsentedInstagramPosts()).items);
+  const seen = new Set<string>();
+  const posts = [...recent, ...consented].filter((post) => {
+    if (seen.has(post.permalink)) return false;
+    seen.add(post.permalink);
+    return true;
+  });
 
   return (
     <div className="af-page">

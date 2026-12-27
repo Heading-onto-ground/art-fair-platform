@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useParams, useSearchParams } from "next/navigation";
+import InstagramPortfolioEmbed from "./InstagramPortfolioEmbed";
 import Link from "next/link";
 import TopBar from "@/app/components/TopBar";
 import AddExhibitionModal from "./AddExhibitionModal";
@@ -74,6 +75,15 @@ type Data = {
   series: SeriesItem[];
   artEvents: ArtEventItem[];
   artworks?: PublicArtwork[];
+  instagramWorks?: Array<{
+    source: "instagram";
+    id: string;
+    permalink: string;
+    embedUrl: string;
+    artistName: string;
+    caption: string;
+    publishedAt: string;
+  }>;
 };
 
 export default function ArtistProfileV2({ locale = "en", initialData }: { locale?: HistoryLocale; initialData?: Data | null }) {
@@ -507,7 +517,7 @@ export default function ArtistProfileV2({ locale = "en", initialData }: { locale
         </section>
         )}
 
-        {(data.artworks?.length ?? 0) > 0 && (
+        {((data.artworks?.length ?? 0) > 0 || (data.instagramWorks?.length ?? 0) > 0) && (
           <section className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-12">
             <h2 className="artist-heading">{copy.selectedWorks}</h2>
             <div className="portfolio-grid grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -519,12 +529,25 @@ export default function ArtistProfileV2({ locale = "en", initialData }: { locale
                       <img src={work.imageUrl} alt={work.title || ""} />
                     ) : null}
                     <figcaption className="p-4">
+                      <p className="portfolio-source">ROB</p>
                       {work.title ? <h3 className="font-semibold text-[#1A1A1A]">{work.title}</h3> : null}
                       {detail ? <p className="mt-1 text-sm text-[#6B7280]">{detail}</p> : null}
                     </figcaption>
                   </figure>
                 );
               })}
+              {data.instagramWorks?.map((work) => (
+                <figure key={work.id} className="portfolio-room portfolio-room-embed">
+                  <InstagramPortfolioEmbed embedUrl={work.embedUrl} title={work.artistName || "Instagram"} />
+                  <figcaption className="p-4">
+                    <p className="portfolio-source">Instagram</p>
+                    {work.caption ? <p className="text-sm text-[#6B7280]">{work.caption}</p> : null}
+                    <a href={work.permalink} target="_blank" rel="noreferrer" className="mt-1 inline-block text-sm text-[#6B7280]">
+                      Instagram
+                    </a>
+                  </figcaption>
+                </figure>
+              ))}
             </div>
           </section>
         )}

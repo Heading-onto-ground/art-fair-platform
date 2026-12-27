@@ -90,6 +90,8 @@ model ArtistProfile {
   artworks     Artwork[]
   exhibitionEntries ExhibitionArtist[]
   artistEntity ArtistEntity?
+  instagramConnection InstagramConnection?
+  instagramMedia InstagramMedia[]
 }
 
 // ========== 맥락 저장 ==========
@@ -133,6 +135,7 @@ model Artwork {
   comments    ArtworkComment[]
   images      ArtworkImage[]
   communitySubmissions CommunityArtworkSubmission[]
+  instagramSource InstagramMedia?
 
   @@index([artistId])
   @@index([seriesId])
@@ -1301,4 +1304,89 @@ model OpportunitySource {
   @@unique([opportunityId, sourceUrl])
   @@unique([legacyOpenCallId])
   @@index([opportunityId])
+}
+
+// Instagram connection for a ROB member. Not applied to production until a separate approval.
+model InstagramConnection {
+  id              String        @id @default(cuid())
+  artistProfileId String        @unique
+  artistProfile   ArtistProfile @relation(fields: [artistProfileId], references: [id], onDelete: Cascade)
+  igUserId        String        @unique
+  metaUserId      String?
+  igUsername      String
+  accountType     String
+  status          String        @default("ACTIVE")
+  syncMode        String        @default("SELECTED_ONLY")
+  syncTags        String[]
+  autoSyncSince   DateTime?
+  tokenCipher     String?
+  tokenIssuedAt   DateTime?
+  tokenExpiresAt  DateTime?
+  connectedAt     DateTime      @default(now())
+  lastSyncAt      DateTime?
+  lastSyncError   String?
+  disconnectedAt  DateTime?
+  syncLockToken   String?
+  syncLockUntil   DateTime?
+  media           InstagramMedia[]
+
+  @@index([status, tokenExpiresAt])
+  @@index([metaUserId])
+}
+
+model InstagramMedia {
+  id                String        @id @default(cuid())
+  connectionId      String
+  connection        InstagramConnection @relation(fields: [connectionId], references: [id], onDelete: Cascade)
+  artistProfileId   String
+  artistProfile     ArtistProfile @relation(fields: [artistProfileId], references: [id], onDelete: Cascade)
+  externalMediaId   String
+  permalink         String
+  publishedAt       DateTime
+  mediaType         String
+  caption           String?
+  hashtags          String[]
+  mediaUrlCache     String?
+  mediaUrlFetchedAt DateTime?
+  childUrlCache     String[]
+  status            String        @default("CANDIDATE")
+  moderation        String        @default("OK")
+  publishReason     String?
+  consentedAt       DateTime?
+  importedAt        DateTime      @default(now())
+  lastSyncedAt      DateTime
+  promotedArtworkId String?       @unique
+  promotedArtwork   Artwork?      @relation(fields: [promotedArtworkId], references: [id], onDelete: SetNull)
+  promotionKind     String?
+
+  @@unique([connectionId, externalMediaId])
+  @@index([status, publishedAt(sort: Desc), id(sort: Desc)])
+  @@index([artistProfileId, publishedAt(sort: Desc)])
+}
+
+model InstagramDeletionRequest {
+  id               String    @id @default(cuid())
+  confirmationCode String    @unique
+  /// Present only while deletion is still unfinished, so a retry can find the same account. Cleared when the request is completed.
+  igUserId         String?
+  status           String    @default("RECEIVED")
+  createdAt        DateTime  @default(now())
+  completedAt      DateTime?
+
+  @@index([igUserId])
+}
+
+model InstagramApiUsage {
+  id           String   @id @default(cuid())
+  connectionId String
+  source       String
+  calls        Int
+  createdAt    DateTime @default(now())
+
+  @@index([createdAt])
+}
+
+model InstagramApiDailyCounter {
+  day   String @id
+  calls Int    @default(0)
 }

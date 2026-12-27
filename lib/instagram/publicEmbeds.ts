@@ -5,6 +5,8 @@ export type PublicInstagramPost = {
   publishedAt: string;
 };
 
+export type PublicInstagramEmbed = PublicInstagramPost;
+
 const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
 const INSTAGRAM_EPOCH_MS = BigInt("1314220021721");
 

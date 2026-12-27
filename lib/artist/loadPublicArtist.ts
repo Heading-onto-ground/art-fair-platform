@@ -2,6 +2,7 @@ import { prisma } from "@/lib/prisma";
 import { computeArtistTrust } from "@/lib/trustScore";
 import { getVerificationByArtistId } from "@/lib/verification";
 import { publicArtworkImagePath, publicArtworkImagePaths, seriesCoverArtworkId } from "@/lib/artist/publicProfile";
+import { loadSelectedInstagramWorks } from "@/lib/artist/selectedWorks";
 
 type ProfileRow = {
   userId: string;
@@ -109,6 +110,7 @@ export async function loadPublicArtist(artistId: string) {
   const selected = visible.filter((work) => work.inPortfolio);
   const { loadHashtagsForArtworks } = await import("@/lib/artworkHashtags");
   const tagMap = await loadHashtagsForArtworks(selected.map((work) => work.id)).catch(() => new Map<string, string[]>());
+  const instagramWorks = await loadSelectedInstagramWorks(profile.id, selected.map((work) => work.id)).catch(() => []);
   const imagePaths = (work: ArtworkMeta) => {
     const stored = Number(work.imageCount);
     const count = stored > 0 ? stored : work.hasImage ? 1 : 0;
@@ -179,6 +181,7 @@ export async function loadPublicArtist(artistId: string) {
       hashtags: tagMap.get(work.id) ?? [],
       createdAt: iso(work.createdAt),
     })),
+    instagramWorks,
     trustScore: trust.score,
     trustLevel: trust.level,
     trustSignals: trust.signals,

@@ -40,3 +40,20 @@
 .portfolio-room figcaption {
   padding: 14px 4px 0;
 }
+
+.portfolio-source {
+  margin: 0 0 6px;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #8A8580;
+}
+
+.portfolio-room-embed iframe {
+  display: block;
+  width: min(100%, 340px);
+  height: 780px;
+  margin: 0 auto;
+  border: 0;
+  background: #fff;
+}
