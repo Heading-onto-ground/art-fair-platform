@@ -11,6 +11,7 @@ import PostImageGallery from "@/app/components/community/PostImageGallery";
 import TranslateBar from "@/app/components/community/TranslateBar";
 import { formatBoardDate } from "@/lib/community/boardList";
 import { shareCommunityPostInBrowser } from "@/lib/community/sharePost";
+import { prefixPublicPath, splitLocalePath } from "@/lib/history/localeUrl";
 
 type Comment = {
   id: string;
@@ -50,20 +51,32 @@ const shareButtonStyle = {
   cursor: "pointer",
 } as const;
 
+const DELETE_COPY: Record<string, { confirm: string; failed: string }> = {
+  ko: { confirm: "이 글을 삭제할까요? 삭제한 글은 복구할 수 없습니다.", failed: "글을 삭제하지 못했습니다. 다시 시도해 주세요." },
+  en: { confirm: "Delete this post? This cannot be undone.", failed: "Could not delete the post. Please try again." },
+  ja: { confirm: "この投稿を削除しますか？削除した投稿は元に戻せません。", failed: "投稿を削除できませんでした。もう一度お試しください。" },
+  "zh-Hans": { confirm: "要删除这篇文章吗？删除后无法恢复。", failed: "无法删除文章，请重试。" },
+  "zh-Hant": { confirm: "要刪除這篇文章嗎？刪除後無法復原。", failed: "無法刪除文章，請重試。" },
+  fr: { confirm: "Supprimer cette publication ? Cette action est irréversible.", failed: "Impossible de supprimer la publication. Veuillez réessayer." },
+};
+
 export default function PostScreen({
   id,
   initialPost = null,
   initialTopic = null,
+  initialUserId = null,
 }: {
   id: string;
   initialPost?: Post | null;
   initialTopic?: { slug: string; title: string; status: string; room?: string | null } | null;
+  initialUserId?: string | null;
 }) {
   const { lang } = useLanguage();
   const copy = communityText(lang);
   const [post, setPost] = useState<Post | null>(initialPost);
   const [topic, setTopic] = useState<{ slug: string; title: string; status: string; room?: string | null } | null>(initialTopic);
-  const [userId, setUserId] = useState<string | null>(null);
+  const [userId, setUserId] = useState<string | null>(initialUserId);
+  const [deleting, setDeleting] = useState(false);
   const [role, setRole] = useState<string | null>(null);
   const [text, setText] = useState("");
   const [replyTo, setReplyTo] = useState<string | null>(null);
@@ -143,8 +156,21 @@ export default function PostScreen({
   }
 
   async function removePost() {
-    const res = await fetch(`/api/community/posts/${id}`, { method: "DELETE", credentials: "include" });
-    if (res.ok) window.location.href = topic?.room === "reading" ? "/community?board=reading" : topic ? "/community?board=topic" : "/community?board=general";
+    if (deleting) return;
+    const deleteCopy = DELETE_COPY[lang] ?? DELETE_COPY.en;
+    if (!window.confirm(deleteCopy.confirm)) return;
+    setDeleting(true);
+    setError("");
+    setNotice("");
+    try {
+      const res = await fetch(`/api/community/posts/${id}`, { method: "DELETE", credentials: "include" });
+      if (!res.ok) throw new Error("delete failed");
+      const destination = topic?.room === "reading" ? "/community?board=reading" : topic ? "/community?board=topic" : "/community?board=general";
+      window.location.href = prefixPublicPath(destination, splitLocalePath(window.location.pathname).locale);
+    } catch {
+      setError(deleteCopy.failed);
+      setDeleting(false);
+    }
   }
 
   async function changeComment(commentId: string, next: string, method: "PATCH" | "DELETE") {
@@ -233,19 +259,38 @@ export default function PostScreen({
   return (
     <CommunityChrome lang={lang} active={topic?.room === "reading" ? "reading" : topic ? "topics" : "general"} writeHref={topic?.room === "reading" ? "/community/write?board=reading" : topic ? "/community/write?board=topic" : "/community/write?board=general"}>
       {topic && <Link href={topic.room === "reading" ? "/community?board=reading" : "/community?board=topic"} style={{ fontFamily: F, color: colors.textMuted }}>{topic.title}</Link>}
-      <div style={{ display: "flex", alignItems: "flex-start", gap: 12 }}>
+      <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 12 }}>
         <p style={{ fontFamily: F, fontSize: 12, color: colors.textMuted, margin: 0 }}>
           {post.boardNumber ? `${post.boardNumber} · ` : ""}{post.pinned ? `${copy.pinned} · ` : ""}{post.authorName} · {formatBoardDate(post.createdAt)} · {copy.viewsColumn} {post.viewCount ?? 0}
         </p>
-        <ContentMenu
-          lang={lang}
-          signedIn={Boolean(userId)}
-          mine={mine}
-          onEdit={editable ? () => { window.location.href = `/community/posts/${id}/edit`; } : undefined}
-          onDelete={editable ? removePost : undefined}
-          onReport={mine ? undefined : (reason) => report("post", post.id, reason)}
-        />
+        {editable ? (
+          <div style={{ display: "flex", gap: 8, marginLeft: "auto" }}>
+            <button
+              type="button"
+              disabled={deleting}
+              onClick={() => {
+                window.location.href = prefixPublicPath(`/community/posts/${id}/edit`, splitLocalePath(window.location.pathname).locale);
+              }}
+              style={shareButtonStyle}
+            >
+              {menu.edit}
+            </button>
+            <button type="button" disabled={deleting} onClick={removePost} style={shareButtonStyle}>
+              {menu.remove}
+            </button>
+          </div>
+        ) : (
+          <ContentMenu
+            lang={lang}
+            signedIn={Boolean(userId)}
+            mine={mine}
+            onReport={mine ? undefined : (reason) => report("post", post.id, reason)}
+          />
+        )}
       </div>
+      {error === (DELETE_COPY[lang] ?? DELETE_COPY.en).failed && (
+        <p role="alert" style={{ fontFamily: F, color: colors.error, margin: "12px 0 0" }}>{error}</p>
+      )}
       <h2 style={{ fontFamily: S, fontSize: "clamp(32px, 5vw, 48px)", fontWeight: 400, lineHeight: 1.25, letterSpacing: "-0.03em", margin: "20px 0 40px" }}>{shownTitle}</h2>
       <PostImageGallery images={photos} />
       <p style={{ fontFamily: F, fontSize: 17, lineHeight: 1.9, whiteSpace: "pre-wrap", margin: 0 }}>{shownContent}</p>
@@ -315,7 +360,7 @@ export default function PostScreen({
         )}
       </section>
       {notice && <p style={{ fontFamily: F, color: colors.success }}>{notice}</p>}
-      {error && <p style={{ fontFamily: F, color: colors.error }}>{error}</p>}
+      {error && error !== (DELETE_COPY[lang] ?? DELETE_COPY.en).failed && <p style={{ fontFamily: F, color: colors.error }}>{error}</p>}
     </CommunityChrome>
   );
 }
