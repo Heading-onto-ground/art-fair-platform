@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useLanguage } from "@/lib/useLanguage";
-import { communityText } from "@/lib/community/copy";
+import { communityText, reportMenuCopy } from "@/lib/community/copy";
 import { colors, F } from "@/lib/design";
 import { buttonStyle, CommunityChrome, fieldStyle } from "@/app/components/community/CommunityChrome";
 import { communityBoardKey, READING_ROOM_NAME, TOPIC_ROOM_NAME } from "@/lib/community/rooms";
@@ -146,7 +146,7 @@ export default function ComposeScreen({ mode, postId }: { mode: "create" | "edit
     <CommunityChrome lang={lang} active={returnBoard === "general" ? "general" : returnBoard === "reading" ? "reading" : "topics"} writeHref={`/community/write?board=${returnBoard}`}>
       <form onSubmit={submit} style={{ display: "grid", gap: 12, maxWidth: 720 }}>
         <div>
-          <h2 style={{ fontFamily: F, fontSize: 22, fontWeight: 500, margin: 0 }}>{returnBoard === "reading" ? copy.writeReview : copy.write}</h2>
+          <h2 style={{ fontFamily: F, fontSize: 22, fontWeight: 500, margin: 0 }}>{mode === "edit" ? (ko ? "글 수정" : reportMenuCopy(lang).edit) : returnBoard === "reading" ? copy.writeReview : copy.write}</h2>
           <p style={{ fontFamily: F, fontSize: 13, color: colors.textMuted, margin: "6px 0 0" }}>{boardName}</p>
         </div>
         {(mode === "create" || (signedIn && ready)) && (
@@ -156,7 +156,7 @@ export default function ComposeScreen({ mode, postId }: { mode: "create" | "edit
             <PostImagePicker images={images} onChange={setImages} lang={lang} />
             <div style={{ display: "flex", gap: 8 }}>
               <Link href={cancelHref} style={{ ...buttonStyle, background: "transparent", color: colors.textPrimary, border: `1px solid ${colors.border}`, textDecoration: "none" }}>{copy.cancelEdit}</Link>
-              <button type="submit" disabled={busy || (mode === "create" && !boardId)} style={buttonStyle}>{copy.register}</button>
+              <button type="submit" disabled={busy || (mode === "create" && !boardId)} style={buttonStyle}>{mode === "edit" ? copy.save : copy.register}</button>
             </div>
           </>
         )}

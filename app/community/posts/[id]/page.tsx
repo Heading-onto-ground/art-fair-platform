@@ -68,6 +68,7 @@ export default async function CommunityTopicPostPage({ params }: { params: { id:
   return (
     <PostScreen
       id={params.id}
+      initialUserId={viewer.userId ?? null}
       initialPost={serializePost(post, viewer.userId ?? undefined)}
       initialTopic={topic ? { slug: topic.slug, title: topic.title, status: topic.status, room: topic.room } : null}
     />
