@@ -5,6 +5,7 @@ import { useParams, useRouter } from "next/navigation";
 import AdminTopBar from "@/app/components/AdminTopBar";
 import { F, S } from "@/lib/design";
 import { useLanguage } from "@/lib/useLanguage";
+import RelationshipDesk from "./RelationshipDesk";
 
 type ArtworkRow = {
   id: string;
@@ -896,6 +897,19 @@ export default function AdminPromotionDeskPage() {
             </div>
           ))}
         </section>
+
+        {enrollment && (
+          <RelationshipDesk
+            enrollmentId={enrollment.id}
+            refreshKey={JSON.stringify([
+              enrollment.status,
+              enrollment.consentAt,
+              artworks.map((a) => [a.id, a.selected, a.isPublic]),
+              galleries.map((g) => [g.id, g.status, g.contactBlocked]),
+              contactEvents.map((e) => e.id),
+            ])}
+          />
+        )}
       </main>
     </>
   );
