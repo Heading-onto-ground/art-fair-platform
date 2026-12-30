@@ -90,6 +90,10 @@ model ArtistProfile {
   artworks     Artwork[]
   exhibitionEntries ExhibitionArtist[]
   artistEntity ArtistEntity?
+  promotionEnrollment PromotionEnrollment?
+  promotionReplies PromotionReply[] @relation("PromotionReply_artistProfileId")
+  promotionNoReplies PromotionNoReply[] @relation("PromotionNoReply_artistProfileId")
+  promotionOutcomes PromotionOutcome[] @relation("PromotionOutcome_artistProfileId")
 }
 
 // ========== 맥락 저장 ==========
@@ -107,6 +111,8 @@ model ArtworkSeries {
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
   artworks    Artwork[]
+  promotionInterests PromotionInterest[] @relation("PromotionInterest_seriesId")
+
 
   @@index([artistId])
 }
@@ -133,6 +139,14 @@ model Artwork {
   comments    ArtworkComment[]
   images      ArtworkImage[]
   communitySubmissions CommunityArtworkSubmission[]
+  promotionSelections PromotionSelectedWork[]
+  promotionContents   PromotionContentItem[]
+  promotionGalleryTargets PromotionGalleryTarget[]
+  promotionGalleryInterestWorks PromotionGalleryTargetWork[]
+  promotionContactDrafts PromotionContactDraft[]
+  promotionContactEvents PromotionContactEvent[]
+  promotionInterests PromotionInterest[] @relation("PromotionInterest_artworkId")
+
 
   @@index([artistId])
   @@index([seriesId])
@@ -223,6 +237,9 @@ model GalleryProfile {
   profileImage String?  // Base64 data URI or URL
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
+  promotionReplies PromotionReply[] @relation("PromotionReply_galleryProfileId")
+  promotionNoReplies PromotionNoReply[] @relation("PromotionNoReply_galleryProfileId")
+  promotionOutcomes PromotionOutcome[] @relation("PromotionOutcome_galleryProfileId")
 }
 
 model CuratorProfile {
@@ -695,6 +712,8 @@ model ArtEvent {
   isPublic    Boolean      @default(true)
   createdAt   DateTime     @default(now())
   updatedAt   DateTime     @updatedAt
+  promotionOutcomes PromotionOutcome[] @relation("PromotionOutcome_artEventId")
+
 
   @@index([artistId])
 }
@@ -743,6 +762,9 @@ model Space {
   createdAt   DateTime     @default(now())
   exhibitions Exhibition[]
   slugRecord  SpaceSlug?
+  promotionReplies PromotionReply[] @relation("PromotionReply_spaceId")
+  promotionNoReplies PromotionNoReply[] @relation("PromotionNoReply_spaceId")
+  promotionOutcomes PromotionOutcome[] @relation("PromotionOutcome_spaceId")
 }
 
 model Curator {
@@ -777,6 +799,8 @@ model Exhibition {
   historyArtists HistoryParticipation[]
   unresolvedNames HistoryUnresolvedName[]
   activityAlerts ActivityAlert[]
+  promotionOutcomes PromotionOutcome[] @relation("PromotionOutcome_exhibitionId")
+
 
   @@index([createdBy])
 }
@@ -889,6 +913,11 @@ model ArtistEntity {
   shortlists      ArtistShortlist[]
   privateNotes    PrivateArtistNote[]
   activityAlerts  ActivityAlert[]
+  promotionEnrollments PromotionEnrollment[]
+  promotionReplies PromotionReply[] @relation("PromotionReply_artistEntityId")
+  promotionNoReplies PromotionNoReply[] @relation("PromotionNoReply_artistEntityId")
+  promotionOutcomes PromotionOutcome[] @relation("PromotionOutcome_artistEntityId")
+
 
   @@index([canonicalName])
 }
@@ -1302,3 +1331,407 @@ model OpportunitySource {
   @@unique([legacyOpenCallId])
   @@index([opportunityId])
 }
+
+// Artist Promotion Desk — Phase 1.
+// One enrollment per registered artist. Later phases attach content, outreach,
+// replies, outcomes, and cost records to these stable IDs.
+// provenance: PUBLIC | OPERATOR_RECORDED | AI_INFERRED
+// A missing gallery reply is not a rejection.
+model PromotionEnrollment {
+  id              String   @id @default(cuid())
+  artistProfileId String   @unique
+  artistProfile   ArtistProfile @relation(fields: [artistProfileId], references: [id], onDelete: Cascade)
+  artistEntityId  String?
+  artistEntity    ArtistEntity? @relation(fields: [artistEntityId], references: [id], onDelete: SetNull)
+  status          String   @default("draft") // draft | active | paused | ended
+  startsAt        DateTime?
+  endsAt          DateTime?
+  consentAt       DateTime?
+  notes           String?
+  provenance      String   @default("OPERATOR_RECORDED")
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  selectedWorks   PromotionSelectedWork[]
+  contentItems    PromotionContentItem[]
+  galleryTargets  PromotionGalleryTarget[]
+  contactDrafts   PromotionContactDraft[]
+  contactEvents   PromotionContactEvent[]
+  promotionReplies PromotionReply[] @relation("PromotionReply_enrollmentId")
+  promotionNoReplies PromotionNoReply[] @relation("PromotionNoReply_enrollmentId")
+  promotionOutcomes PromotionOutcome[] @relation("PromotionOutcome_enrollmentId")
+  promotionInterests PromotionInterest[] @relation("PromotionInterest_enrollmentId")
+
+
+  @@index([status])
+  @@index([artistEntityId])
+}
+
+model PromotionSelectedWork {
+  id           String   @id @default(cuid())
+  enrollmentId String
+  enrollment   PromotionEnrollment @relation(fields: [enrollmentId], references: [id], onDelete: Cascade)
+  artworkId    String
+  artwork      Artwork  @relation(fields: [artworkId], references: [id], onDelete: Cascade)
+  sortOrder    Int      @default(0)
+  note         String?
+  provenance   String   @default("OPERATOR_RECORDED")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@unique([enrollmentId, artworkId])
+  @@index([artworkId])
+}
+
+// Artist Promotion Desk — Phase 2.
+// Content history and gallery candidates attach to Phase 1 enrollment IDs.
+// Gallery rows reuse ExternalGalleryDirectory, GalleryProfile, or Space.
+// Unverified contact or program facts must not be stored as PUBLIC.
+model PromotionContentItem {
+  id                 String   @id @default(cuid())
+  enrollmentId       String
+  enrollment         PromotionEnrollment @relation(fields: [enrollmentId], references: [id], onDelete: Cascade)
+  artworkId          String?
+  artwork            Artwork? @relation(fields: [artworkId], references: [id], onDelete: SetNull)
+  contentType        String   // reel | carousel | artist_spotlight | interview | other
+  platform           String?
+  title              String
+  planNotes          String?
+  status             String   @default("planned") // planned | produced | published | cancelled
+  publishUrl         String?
+  publishedAt        DateTime?
+  viewCount          Int?
+  likeCount          Int?
+  commentCount       Int?
+  saveCount          Int?
+  shareCount         Int?
+  productionMinutes  Int?
+  productionCost     Int?
+  metricsMeasuredAt  DateTime?
+  metricsSource      String?
+  provenance         String   @default("OPERATOR_RECORDED")
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  @@index([enrollmentId, status])
+  @@index([artworkId])
+  @@index([publishedAt])
+}
+
+model PromotionGalleryTarget {
+  id                   String   @id @default(cuid())
+  enrollmentId         String
+  enrollment           PromotionEnrollment @relation(fields: [enrollmentId], references: [id], onDelete: Cascade)
+  artworkId            String?
+  artwork              Artwork? @relation(fields: [artworkId], references: [id], onDelete: SetNull)
+  sourceType           String   // directory | gallery_profile | space
+  sourceId             String
+  galleryName          String
+  country              String?
+  city                 String?
+  website              String?
+  officialContact      String?
+  exhibitionFocus      String?
+  representedArtists   String?
+  introductionReason   String?
+  fitRationale         String?
+  sourceLinks          String?
+  researchedAt         DateTime?
+  contactVerifiedAt    DateTime?
+  status               String   @default("candidate") // candidate | selected | hold | excluded
+  holdReason           String?
+  excludeReason        String?
+  contactReady         Boolean  @default(false)
+  contactBlocked       Boolean  @default(false)
+  provenance           String   @default("OPERATOR_RECORDED")
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+  interestWorks        PromotionGalleryTargetWork[]
+  contactDrafts        PromotionContactDraft[]
+  contactEvents        PromotionContactEvent[]
+  promotionReplies PromotionReply[] @relation("PromotionReply_galleryTargetId")
+  promotionNoReplies PromotionNoReply[] @relation("PromotionNoReply_galleryTargetId")
+  promotionOutcomes PromotionOutcome[] @relation("PromotionOutcome_galleryTargetId")
+  promotionInterests PromotionInterest[] @relation("PromotionInterest_galleryTargetId")
+
+
+  @@unique([enrollmentId, sourceType, sourceId])
+  @@index([enrollmentId, status])
+  @@index([country, city])
+  @@index([artworkId])
+}
+
+model PromotionGalleryTargetWork {
+  id         String   @id @default(cuid())
+  targetId   String
+  target     PromotionGalleryTarget @relation(fields: [targetId], references: [id], onDelete: Cascade)
+  artworkId  String
+  artwork    Artwork  @relation(fields: [artworkId], references: [id], onDelete: Cascade)
+  createdAt  DateTime @default(now())
+
+  @@unique([targetId, artworkId])
+  @@index([artworkId])
+}
+
+// Artist Promotion Desk — Phase 3.
+// Drafts and manual contact logs only. ROB does not send email or Instagram DM.
+// Copying a draft or opening a mail client is not a send record.
+model PromotionContactDraft {
+  id                      String   @id @default(cuid())
+  enrollmentId            String
+  enrollment              PromotionEnrollment @relation(fields: [enrollmentId], references: [id], onDelete: Cascade)
+  galleryTargetId         String
+  galleryTarget           PromotionGalleryTarget @relation(fields: [galleryTargetId], references: [id], onDelete: Cascade)
+  artworkId               String?
+  artwork                 Artwork? @relation(fields: [artworkId], references: [id], onDelete: SetNull)
+  introductionReason      String?
+  fitRationale            String?
+  channel                 String   // email | instagram_dm | other
+  recipient               String?
+  language                String   @default("en")
+  subject                 String?
+  body                    String
+  portfolioUrl            String?
+  status                  String   @default("draft") // draft | review | approved | rejected
+  reviewedBy              String?
+  approvedAt              DateTime?
+  rejectedReason          String?
+  artistConsentConfirmed  Boolean  @default(false)
+  consentScopeNote        String?
+  approvedFingerprint     String?
+  version                 Int      @default(1)
+  provenance              String   @default("OPERATOR_RECORDED")
+  createdAt               DateTime @default(now())
+  updatedAt               DateTime @updatedAt
+  events                  PromotionContactEvent[]
+
+  @@index([enrollmentId, status])
+  @@index([galleryTargetId])
+  @@index([artworkId])
+}
+
+model PromotionContactEvent {
+  id               String   @id @default(cuid())
+  enrollmentId     String
+  enrollment       PromotionEnrollment @relation(fields: [enrollmentId], references: [id], onDelete: Cascade)
+  draftId          String
+  draft            PromotionContactDraft @relation(fields: [draftId], references: [id], onDelete: Cascade)
+  galleryTargetId  String
+  galleryTarget    PromotionGalleryTarget @relation(fields: [galleryTargetId], references: [id], onDelete: Cascade)
+  artworkId        String?
+  artwork          Artwork? @relation(fields: [artworkId], references: [id], onDelete: SetNull)
+  draftVersion     Int
+  channel          String
+  recipient        String
+  sentAt           DateTime
+  operatorEmail    String
+  result           String   // sent | failed
+  followUpAt       DateTime?
+  notes            String?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+  promotionReplies PromotionReply[] @relation("PromotionReply_contactEventId")
+  promotionNoReplies PromotionNoReply[] @relation("PromotionNoReply_contactEventId")
+  promotionOutcomes PromotionOutcome[] @relation("PromotionOutcome_contactEventId")
+
+
+  @@unique([draftId, draftVersion, result])
+  @@index([enrollmentId, sentAt])
+  @@index([galleryTargetId, sentAt])
+  @@index([artworkId])
+}
+
+// Artist Promotion Desk — Phase 4.
+// Operator-recorded summaries only. No mailbox collection or raw email storage.
+// No Reply is stored separately from actual replies.
+model PromotionReply {
+  id String @id @default(cuid())
+  enrollmentId String
+  enrollment PromotionEnrollment @relation("PromotionReply_enrollmentId", fields: [enrollmentId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  artistProfileId String
+  artistProfile ArtistProfile @relation("PromotionReply_artistProfileId", fields: [artistProfileId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  artistEntityId String?
+  artistEntity ArtistEntity? @relation("PromotionReply_artistEntityId", fields: [artistEntityId], references: [id], onDelete: SetNull, onUpdate: Cascade)
+  galleryTargetId String
+  galleryTarget PromotionGalleryTarget @relation("PromotionReply_galleryTargetId", fields: [galleryTargetId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  contactEventId String
+  contactEvent PromotionContactEvent @relation("PromotionReply_contactEventId", fields: [contactEventId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  galleryProfileId String?
+  galleryProfile GalleryProfile? @relation("PromotionReply_galleryProfileId", fields: [galleryProfileId], references: [id], onDelete: SetNull, onUpdate: Cascade)
+  spaceId String?
+  space Space? @relation("PromotionReply_spaceId", fields: [spaceId], references: [id], onDelete: SetNull, onUpdate: Cascade)
+  directoryId String?
+  artistEntityRef String?
+  galleryProfileRef String?
+  spaceRef String?
+  repliedAt DateTime
+  channel String
+  status String
+  summary String
+  informationRequest String?
+  meetingRequest String?
+  declineReason String?
+  followUpRequest String?
+  followUpAt DateTime?
+  followUpCompletedAt DateTime?
+  evidence String
+  dedupeKey String @unique
+  provenance String @default("OPERATOR_RECORDED")
+  recordedBy String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  outcomes PromotionOutcome[] @relation("PromotionOutcome_replyId")
+  interests PromotionInterest[] @relation("PromotionInterest_replyId")
+
+  @@index([enrollmentId, repliedAt])
+  @@index([galleryTargetId])
+  @@index([contactEventId])
+  @@index([artistProfileId])
+  @@index([artistEntityId])
+  @@index([galleryProfileId])
+  @@index([spaceId])
+}
+
+model PromotionNoReply {
+  id String @id @default(cuid())
+  enrollmentId String
+  enrollment PromotionEnrollment @relation("PromotionNoReply_enrollmentId", fields: [enrollmentId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  artistProfileId String
+  artistProfile ArtistProfile @relation("PromotionNoReply_artistProfileId", fields: [artistProfileId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  artistEntityId String?
+  artistEntity ArtistEntity? @relation("PromotionNoReply_artistEntityId", fields: [artistEntityId], references: [id], onDelete: SetNull, onUpdate: Cascade)
+  galleryTargetId String
+  galleryTarget PromotionGalleryTarget @relation("PromotionNoReply_galleryTargetId", fields: [galleryTargetId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  contactEventId String @unique
+  contactEvent PromotionContactEvent @relation("PromotionNoReply_contactEventId", fields: [contactEventId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  galleryProfileId String?
+  galleryProfile GalleryProfile? @relation("PromotionNoReply_galleryProfileId", fields: [galleryProfileId], references: [id], onDelete: SetNull, onUpdate: Cascade)
+  spaceId String?
+  space Space? @relation("PromotionNoReply_spaceId", fields: [spaceId], references: [id], onDelete: SetNull, onUpdate: Cascade)
+  directoryId String?
+  artistEntityRef String?
+  galleryProfileRef String?
+  spaceRef String?
+  checkedAt DateTime
+  notes String?
+  evidence String
+  followUpAt DateTime?
+  followUpCompletedAt DateTime?
+  provenance String @default("OPERATOR_RECORDED")
+  recordedBy String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([enrollmentId, checkedAt])
+  @@index([galleryTargetId])
+  @@index([artistProfileId])
+  @@index([artistEntityId])
+  @@index([galleryProfileId])
+  @@index([spaceId])
+}
+
+model PromotionOutcome {
+  id String @id @default(cuid())
+  enrollmentId String
+  enrollment PromotionEnrollment @relation("PromotionOutcome_enrollmentId", fields: [enrollmentId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  artistProfileId String
+  artistProfile ArtistProfile @relation("PromotionOutcome_artistProfileId", fields: [artistProfileId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  artistEntityId String?
+  artistEntity ArtistEntity? @relation("PromotionOutcome_artistEntityId", fields: [artistEntityId], references: [id], onDelete: SetNull, onUpdate: Cascade)
+  galleryTargetId String
+  galleryTarget PromotionGalleryTarget @relation("PromotionOutcome_galleryTargetId", fields: [galleryTargetId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  contactEventId String
+  contactEvent PromotionContactEvent @relation("PromotionOutcome_contactEventId", fields: [contactEventId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  galleryProfileId String?
+  galleryProfile GalleryProfile? @relation("PromotionOutcome_galleryProfileId", fields: [galleryProfileId], references: [id], onDelete: SetNull, onUpdate: Cascade)
+  spaceId String?
+  space Space? @relation("PromotionOutcome_spaceId", fields: [spaceId], references: [id], onDelete: SetNull, onUpdate: Cascade)
+  directoryId String?
+  artistEntityRef String?
+  galleryProfileRef String?
+  spaceRef String?
+  replyId String?
+  reply PromotionReply? @relation("PromotionOutcome_replyId", fields: [replyId], references: [id], onDelete: SetNull, onUpdate: Cascade)
+  exhibitionId String?
+  exhibition Exhibition? @relation("PromotionOutcome_exhibitionId", fields: [exhibitionId], references: [id], onDelete: SetNull, onUpdate: Cascade)
+  artEventId String?
+  artEvent ArtEvent? @relation("PromotionOutcome_artEventId", fields: [artEventId], references: [id], onDelete: SetNull, onUpdate: Cascade)
+  replyRef String?
+  exhibitionRef String?
+  artEventRef String?
+  category String
+  stage String
+  title String
+  summary String?
+  occurredAt DateTime
+  scheduledAt DateTime?
+  confirmed Boolean @default(false)
+  closureReason String?
+  followUpAt DateTime?
+  followUpCompletedAt DateTime?
+  evidence String
+  dedupeKey String @unique
+  provenance String @default("OPERATOR_RECORDED")
+  recordedBy String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  history PromotionOutcomeHistory[] @relation("PromotionOutcomeHistory_outcomeId")
+  interests PromotionInterest[] @relation("PromotionInterest_outcomeId")
+
+  @@index([enrollmentId, stage])
+  @@index([galleryTargetId])
+  @@index([contactEventId])
+  @@index([exhibitionId])
+  @@index([artistProfileId])
+  @@index([artistEntityId])
+  @@index([galleryProfileId])
+  @@index([spaceId])
+  @@index([replyId])
+  @@index([artEventId])
+}
+
+model PromotionOutcomeHistory {
+  id String @id @default(cuid())
+  outcomeId String
+  outcome PromotionOutcome @relation("PromotionOutcomeHistory_outcomeId", fields: [outcomeId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  previousStage String?
+  stage String
+  confirmed Boolean @default(false)
+  occurredAt DateTime
+  summary String?
+  evidence String
+  provenance String @default("OPERATOR_RECORDED")
+  recordedBy String
+  createdAt DateTime @default(now())
+
+  @@index([outcomeId, createdAt])
+}
+
+model PromotionInterest {
+  id String @id @default(cuid())
+  enrollmentId String
+  enrollment PromotionEnrollment @relation("PromotionInterest_enrollmentId", fields: [enrollmentId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  galleryTargetId String
+  galleryTarget PromotionGalleryTarget @relation("PromotionInterest_galleryTargetId", fields: [galleryTargetId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  replyId String?
+  reply PromotionReply? @relation("PromotionInterest_replyId", fields: [replyId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  outcomeId String?
+  outcome PromotionOutcome? @relation("PromotionInterest_outcomeId", fields: [outcomeId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  artworkId String?
+  artwork Artwork? @relation("PromotionInterest_artworkId", fields: [artworkId], references: [id], onDelete: SetNull, onUpdate: Cascade)
+  seriesId String?
+  series ArtworkSeries? @relation("PromotionInterest_seriesId", fields: [seriesId], references: [id], onDelete: SetNull, onUpdate: Cascade)
+  kind String
+  referenceId String
+  parentKey String
+  recordedBy String
+  createdAt DateTime @default(now())
+
+  @@index([enrollmentId])
+  @@index([galleryTargetId])
+  @@index([replyId])
+  @@index([outcomeId])
+  @@index([artworkId])
+  @@index([seriesId])
+  @@unique([parentKey, kind, referenceId])
+}
+
