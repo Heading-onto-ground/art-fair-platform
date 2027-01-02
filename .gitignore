@@ -52,6 +52,9 @@ backups/
 
 # local credential exports (never commit)
 scripts/output/*.csv
+
+# Meta review recordings stay on this machine. Do not publish them.
+docs/meta/*.mp4
 scripts/output/*.txt
 scripts/partners.csv
 

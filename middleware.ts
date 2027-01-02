@@ -21,6 +21,15 @@ async function previewDigest(password: string) {
 }
 
 async function previewAccessResponse(req: NextRequest): Promise<NextResponse | null> {
+  const { path } = splitLocalePath(req.nextUrl.pathname);
+  const publicReviewPath =
+    path === "/privacy" ||
+    path === "/terms" ||
+    path === "/data-deletion" ||
+    path.startsWith("/data-deletion/") ||
+    path === "/api/instagram/data-deletion" ||
+    path === "/api/instagram/deauthorize";
+  if (publicReviewPath) return null;
   const password = process.env.PREVIEW_ACCESS_PASSWORD || "";
   if (!password) {
     return new NextResponse("Preview access is not configured.", { status: 401 });

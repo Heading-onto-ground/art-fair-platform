@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import TopBar from "@/app/components/TopBar";
 import ProfileImageUpload from "@/app/components/ProfileImageUpload";
 import ArtworkPortfolioPicker from "@/app/components/ArtworkPortfolioPicker";
+import InstagramConnectionPanel from "@/app/components/InstagramConnectionPanel";
 import ArtistBottomNav from "@/app/components/ArtistBottomNav";
 import { useLanguage } from "@/lib/useLanguage";
 import { t } from "@/lib/translate";
@@ -540,6 +541,8 @@ export default function ArtistMePage() {
             {tab === "works" && panel == null && <>
             {!adminReadOnly && (
               <div id="artwork_studio" style={{ marginBottom: 40 }}>
+                <InstagramConnectionPanel />
+                <div style={{ height: 28 }} />
                 <ArtworkPortfolioPicker
                   lang={lang}
                   onChanged={() => {
